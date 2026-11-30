@@ -1,0 +1,175 @@
+{
+ "schema": "dlx-ref/1",
+ "code": "RP261130-ADRECRUIT",
+ "kind": "report",
+ "brand": "송해온",
+ "updated": "2026-11-30T13:22:42+09:00",
+ "repo": {
+  "url": "https://github.com/hoonk740-dotcom/sitelumi-design",
+  "dir": "ads/RP261130-ADRECRUIT/ref/"
+ },
+ "title": "송해온 광고주 모집 30초 영상 제작 보고서 — 기획·콘티·시안·영상",
+ "post": {
+  "site": "디씨젼랩(decisionlabx.com)",
+  "labels": [
+   "광고제작보고서",
+   "송해온"
+  ]
+ },
+ "version": "v1",
+ "status": "시안 v1 · 확인 요청",
+ "advertiser": {
+  "name": "송해온",
+  "kind": "자체 광고 (광고주 모집)"
+ },
+ "plan": {
+  "code": "PL261125-ADRECRUIT",
+  "url": "https://www.decisionlabx.com/2026/11/songhaeon-advertiser-30s-plan.html"
+ },
+ "media": {
+  "formats": [
+   "3840x2160 30fps",
+   "2160x3840 30fps",
+   "1080x1920 30fps"
+  ],
+  "duration": 30,
+  "audio": "silent AAC track"
+ },
+ "design": {
+  "bg": "#17140F",
+  "accent": "#D9B866",
+  "fonts": [
+   "Nanum Myeongjo 800",
+   "Pretendard 600-800"
+  ],
+  "head": "100px css @2x",
+  "small": "56px css @2x"
+ },
+ "generator": {
+  "files": [
+   "timeline.html",
+   "render.js",
+   "assets/quads.json"
+  ],
+  "render": "node render.js h|v --video out.mp4 (Playwright 1920x1080/1080x1920 @2x, ffmpeg libx264 26M)"
+ },
+ "sources": {
+  "flow": "Google Flow Nano Banana 2.1 2K: scene1 cafe, scene2 restaurant, scene4 laptop/phone, scene5 consult, jjim photo 18 + 2 monitors edit",
+  "photos": "songhaeon KakaoTalk_20231123_114016283_01/_03/_18, monitor photo 2026-11-30 (left screen replaced, small portrait monitor blurred)",
+  "crop": "Flow images cropped to top-left 93% to remove mark, upscaled Lanczos"
+ },
+ "pending": [
+  "찜질방 합성 모니터 위치·크기 확인",
+  "수정 요청 본인 확인 번호 미등록"
+ ],
+ "history": [
+  [
+   "2026-11-30",
+   "기획서 v3 반영, 시안 v1 · 4K 영상 v1 제작, 디씨젼랩 보고서 발행"
+  ]
+ ],
+ "howToEdit": "문구·타이밍은 timeline.html 의 build()/seek() 수정 후 node render.js h|v --video 로 다시 렌더, assets 는 ref 사진 목록 참조",
+ "outputs": [
+  {
+   "name": "송해온_광고주모집_가로_30초_4K_v1.mp4",
+   "where": "user PC Downloads",
+   "sha256": "7df1554408c9465f55e7c6aaf1589757ec28dddffd64a2a703671f44f31713d2",
+   "bytes": 84458703,
+   "spec": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 3840,
+    "height": 2160,
+    "r_frame_rate": "30/1",
+    "color_primaries": "bt709",
+    "duration": 30.0,
+    "bitrate": 22522320
+   }
+  },
+  {
+   "name": "송해온_광고주모집_세로_키오스크_30초_4K_v1.mp4",
+   "where": "user PC Downloads",
+   "sha256": "86f4d0ce444ac72016c2638a4a91861ede14dd00a0fa0ebe8880d9a43ad186bb",
+   "bytes": 85008072,
+   "spec": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 2160,
+    "height": 3840,
+    "r_frame_rate": "30/1",
+    "color_primaries": "bt709",
+    "duration": 30.0,
+    "bitrate": 22668819
+   }
+  },
+  {
+   "name": "송해온_광고주모집_세로_릴스_30초_1080x1920_v1.mp4",
+   "where": "user PC Downloads",
+   "sha256": "bf1350ded7d54053ce6b294b866f8a8711cf556e2da2f94f5e5eaff3a1c54017",
+   "bytes": 52601195,
+   "spec": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1080,
+    "height": 1920,
+    "r_frame_rate": "30/1",
+    "color_primaries": "bt709",
+    "duration": 30.016,
+    "bitrate": 14019508
+   }
+  },
+  {
+   "name": "web_h.mp4",
+   "repo": "ads/RP261130-ADRECRUIT/web_h.mp4",
+   "sha256": "cbb1d0bb92d9fcfcc6f5bf46247421e378bcdbe65b507c00b81a1d51e2365ab2",
+   "bytes": 2596876,
+   "spec": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 1280,
+    "height": 720,
+    "r_frame_rate": "30/1",
+    "color_primaries": "bt709",
+    "duration": 30.0,
+    "bitrate": 692500
+   }
+  },
+  {
+   "name": "web_v.mp4",
+   "repo": "ads/RP261130-ADRECRUIT/web_v.mp4",
+   "sha256": "dbbebbdf6a8e6070aa9ccdf33177e7348e5c1fec2910434b1cb286fe982bd8e6",
+   "bytes": 2414108,
+   "spec": {
+    "codec_name": "h264",
+    "profile": "High",
+    "width": 720,
+    "height": 1280,
+    "r_frame_rate": "30/1",
+    "color_primaries": "bt709",
+    "duration": 30.0,
+    "bitrate": 643762
+   }
+  }
+ ],
+ "files": [
+  {
+   "path": "frames/h_14.4.jpg",
+   "role": "reference-frame",
+   "sha256": "f07c37c5137bc5fe21bcb414cb69d0a52bb1fd49a4ee3fdab6bebfaa4d07de8c",
+   "bytes": 150058
+  },
+  {
+   "path": "gen/timeline.html",
+   "role": "generator",
+   "sha256": "5d084b0e5f77d46d71223525e0bff10373a6836ae73e7864a167116937d14e8f",
+   "bytes": 21462
+  },
+  {
+   "path": "gen/render.js",
+   "role": "generator",
+   "sha256": "7cfcde4fdd87349909378b87d8051db4a99c5485f535248720f0b7356a60e6fe",
+   "bytes": 2574
+  }
+ ],
+ "integrity": "sha256-d0537a93428ba60c236c1dd32705465a3adf76470e2fde2e8fca298a57a30668"
+}
