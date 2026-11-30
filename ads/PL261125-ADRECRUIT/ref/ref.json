@@ -1,0 +1,125 @@
+{
+ "schema": "dlx-ref/1",
+ "code": "PL261125-ADRECRUIT",
+ "kind": "plan",
+ "brand": "송해온",
+ "updated": "2026-11-30T12:33:05+09:00",
+ "repo": {
+  "url": "https://github.com/hoonk740-dotcom/sitelumi-design",
+  "dir": "ads/PL261125-ADRECRUIT/ref/"
+ },
+ "title": "송해온 매장 화면 광고 — 광고주 모집 30초 영상 기획서",
+ "post": {
+  "url": "https://www.decisionlabx.com/2026/11/songhaeon-advertiser-30s-plan.html",
+  "site": "디씨젼랩(decisionlabx.com)",
+  "labels": [
+   "기획",
+   "송해온"
+  ],
+  "bloggerPostId": "8957591000328365977"
+ },
+ "version": "v3",
+ "status": "기획 확정 · 이미지 제작 중",
+ "advertiser": {
+  "name": "송해온",
+  "kind": "자체 광고 (광고주 모집)"
+ },
+ "media": {
+  "name": "송해온(songhaeon.co.kr) 매장 모니터 + 웹사이트·릴스",
+  "formats": [
+   "3840x2160 30fps",
+   "2160x3840 30fps"
+  ],
+  "duration": 30,
+  "audio": "무음 (나레이션 없음)"
+ },
+ "concept": "매장에서 보고, 웹사이트에서 다시 찾는다",
+ "cuts": [
+  {
+   "n": 1,
+   "t": "0-4",
+   "role": "훅",
+   "copy": "매달 3만 9천 명이 / 우리 가게 옆을 / 그냥 지나갑니다",
+   "source": "AI 실사풍 카페"
+  },
+  {
+   "n": 2,
+   "t": "4-9",
+   "role": "문제",
+   "copy": "전단은 버려지고 / 블로그는 묻히고",
+   "source": "AI 실사풍 식당"
+  },
+  {
+   "n": 3,
+   "t": "9-15",
+   "role": "해결 매장",
+   "copy": "송해온 손님에게 / 우리 가게를 보여 드립니다",
+   "source": "송해온 사진 01·03·18(모니터 2대 합성)·모니터 정면(2026-11-30)"
+  },
+  {
+   "n": 4,
+   "t": "15-21",
+   "role": "해결 웹",
+   "copy": "웹사이트 배너까지 함께 / 한 번 계약으로 두 곳에",
+   "source": "배너 예시 화면(광고 중인 업체 제외) + 기기 이미지"
+  },
+  {
+   "n": 5,
+   "t": "21-26",
+   "role": "증거",
+   "copy": "하루 3,000원 / 선착순 20곳",
+   "small": "월 9만 원 · 12개월 선납 · 부가세 별도 / 업종별 1곳",
+   "source": "AI 실사풍 상담"
+  },
+  {
+   "n": 6,
+   "t": "26-30",
+   "role": "CTA",
+   "copy": "우리 가게 광고, / 송해온에서 시작하세요",
+   "source": "그래픽 + QR(송해온 광고 안내 페이지)"
+  }
+ ],
+ "design": {
+  "bg": "#17140F",
+  "accent": "#D9B866",
+  "text": "#FFFFFF",
+  "small": "#F6F0E5",
+  "fonts": [
+   "Nanum Myeongjo ExtraBold",
+   "Pretendard Bold"
+  ],
+  "safe": "5%",
+  "minText": {
+   "head": 194,
+   "body": 140,
+   "small": 108
+  }
+ },
+ "sources": [
+  "https://www.songhaeon.co.kr/p/songhaeon-ad.html",
+  "https://www.songhaeon.co.kr/2026/11/songhaeon-advertiser-recruitment.html",
+  "https://www.songhaeon.co.kr/p/4k.html"
+ ],
+ "rules": [
+  "현재 광고 중인 업체 광고·배너 사용 금지",
+  "손님 얼굴 나오는 컷 없음",
+  "나레이션 없음"
+ ],
+ "pending": [
+  "찜질방 합성 모니터가 현재 모니터 사진과 맞는지 완성 후 확인"
+ ],
+ "history": [
+  [
+   "2026-11-25",
+   "v1·v2 동네 가게의 하루 6컷 기획"
+  ],
+  [
+   "2026-11-30",
+   "v3 통합 노출 콘셉트, 송해온 실제 사진·배너 예시 화면, 가로·세로"
+  ]
+ ],
+ "howToEdit": "문구는 cuts[].copy, 색·글꼴은 design 을 고치고 같은 번호로 다시 build → embed → 글 갱신",
+ "outputs": [],
+ "files": [],
+ "integrity": "sha256-b628d898f00752c9382bb97bc5dae1d3964fd7f575004f635d80a60c62bfd642"
+}
