@@ -104,6 +104,12 @@ function STEP3_migrateCard() {
         var res = UrlFetchApp.fetch(v[1], { muteHttpExceptions: true, followRedirects: true });
         if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
         var blob = res.getBlob(), type = String(blob.getContentType() || '');
+        if (/^text\//.test(type)) {   // 디씨젼랩 접수 사진 주소: 글자로 된 data:image/…;base64 (사진은 블로그에만 두고 드라이브는 쓰지 않음)
+          var dm = res.getContentText().trim().match(/^data:image\/(webp|png|jpeg);base64,([A-Za-z0-9+\/=]+)$/);
+          if (!dm) throw new Error('사진 아님 (' + res.getContentText().slice(0, 20) + ')');
+          tokens.push({ id: id, v: v[0], fmt: dm[1] === 'webp' ? 'w' : dm[1] === 'png' ? 'p' : 'j', b64: dm[2] });
+          return;
+        }
         var fmt = /webp/.test(type) ? 'w' : /png/.test(type) ? 'p' : 'j';
         tokens.push({ id: id, v: v[0], fmt: fmt, b64: Utilities.base64Encode(blob.getBytes()) });
       } catch (e) {

@@ -5,7 +5,7 @@
  * 관리자 모드 「세팅 요청 복사」(Miipick.gs mpKit_)가 만든 「라벨: 값」 블록을 읽어
  *  - 새 명함: 접수 내용으로 명함을 새로 만듦
  *  - v1 이전: 이미 변환한 명함 위에 접수에 적힌 칸만 덮어씀 (비운 칸은 기존 값 유지)
- * 사진은 드라이브 링크 공개 사본 주소(lh3) → media.src 로 넣음 → 고객 GAS STEP3 가 받아 블로그 사진 페이지로 옮김.
+ * 사진은 접수함 블로그 사진의 기간 한정 주소 → media.src 로 넣음 → 고객 GAS STEP3 가 받아 고객 블로그 정적 페이지(검색 제외)로 옮김. 드라이브는 쓰지 않음.
  */
 var MP = require('../src/schema.js');
 
@@ -53,7 +53,9 @@ function apply(text, base, opt) {
   var seq = 0, rep = [];
   function media(url, ratio) {
     var id = 'in' + (++seq) + Math.random().toString(36).slice(2, 6);
-    card.media[id] = { post: '', src: lh3(url, 1280), srcThumb: lh3(url, 480), thumb: true, w: 0, h: 0, fmt: 'jpeg' };
+    var drive = /googleusercontent\.com\/d\//.test(url);   // 예전 접수(드라이브 사본)만 크기별 주소, 새 접수는 블로그 사진 주소 1개
+    card.media[id] = drive ? { post: '', src: lh3(url, 1280), srcThumb: lh3(url, 480), thumb: true, w: 0, h: 0, fmt: 'jpeg' }
+      : { post: '', src: url, thumb: false, w: 0, h: 0, fmt: 'jpeg' };
     return { id: id, ratio: ratio || 'auto' };
   }
   function set(obj, k, v, label) { if (v) { obj[k] = v; rep.push(label || k); } }
