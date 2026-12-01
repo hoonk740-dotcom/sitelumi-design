@@ -16,8 +16,10 @@
  *   "source": "rtdb-export.json",                 // v1 Firebase 내보내기({card:{...}}). 없으면 null → 빈 명함
  *   "industry": "service",
  *   "telFromMobile": true,                        // [전화] 버튼을 휴대폰 번호로
- *   "ogImage": "https://blogger.googleusercontent.com/..."   // 카톡 미리보기 기본 사진 (선택)
+ *   "ogImage": "https://blogger.googleusercontent.com/...",  // 카톡 미리보기 기본 사진 (선택)
+ *   "intake": "intake.txt"                        // 디씨젼랩 접수 블록(관리자 모드 「세팅 요청 복사」) — 있으면 명함 내용·사진에 반영
  * }
+ * intake 가 있으면 name·short·account·blogUrl 은 비워도 접수 블록 값으로 채움.
  *
  * 결과: <출력폴더>/gas/ (Code.gs, appsscript.json, HTML 6개), theme/<id>-shell-theme.xml, card.v2.json
  * Code.gs 의 WEBAPP_URL 은 비워 둠 → 웹 앱 배포 후 채움.
@@ -32,6 +34,16 @@ var cfgPath = process.argv[2], out = process.argv[3];
 if (!cfgPath || !out) { console.error('사용법: node tools/customer-setup.js <설정.json> <출력폴더>'); process.exit(1); }
 var cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
 var base = path.dirname(path.resolve(cfgPath));
+var IC = require(path.join(ROOT, 'tools/intake-card.js'));
+var intakeText = cfg.intake ? fs.readFileSync(path.resolve(base, cfg.intake), 'utf8') : '';
+if (intakeText) {
+  var I0 = IC.parse(intakeText);
+  cfg.name = cfg.name || I0['명함 이름'] || '';
+  cfg.short = cfg.short || I0['홈 화면 이름'] || '';
+  cfg.account = cfg.account || I0['고객 구글 계정'] || I0.first || '';
+  cfg.blogUrl = cfg.blogUrl || I0['고객 블로그'] || '';
+  if (cfg.telFromMobile == null) cfg.telFromMobile = !/대표/.test(I0['[전화] 버튼'] || '');
+}
 ['id', 'blogUrl', 'account', 'firebase'].forEach(function (k) { if (!cfg[k]) { console.error('설정에 ' + k + ' 가 없습니다'); process.exit(1); } });
 if (!/^[a-z0-9-]{2,40}$/.test(cfg.id)) { console.error('id 는 영문 소문자·숫자·- 만'); process.exit(1); }
 var blog = cfg.blogUrl.replace(/\/?$/, '/');
@@ -45,6 +57,9 @@ if (cfg.source) {
 } else {
   card = MP.normalize({ v: 2, id: cfg.id, plan: 'indie', profile: { name: cfg.name || '' } });
 }
+/* 접수 블록 반영 (v1 이전이면 적힌 칸만 덮어씀) */
+var applied = null;
+if (intakeText) { var ir = IC.apply(intakeText, cfg.source ? card : null, { id: cfg.id }); card = ir.card; applied = ir.applied; }
 /* 고객 공통 보정 */
 var mob = ((card.contact || []).filter(function (x) { return x.key === 'mobile'; })[0] || {}).value || '';
 var digits = function (s) { return String(s || '').replace(/\D/g, ''); };
@@ -86,4 +101,4 @@ if (cfg.ogImage) th = th.replace(/(<b:with value='&quot;)(https:\/\/blogger\.goo
 fs.writeFileSync(path.join(T, cfg.id + '-shell-theme.xml'), th);
 
 fs.writeFileSync(path.join(out, 'card.v2.json'), JSON.stringify(card, null, 2));
-console.log(JSON.stringify({ ok: true, out: out, blocks: card.blocks.map(function (b) { return b.type + ':' + b.title; }), media: Object.keys(card.media || {}).length, review: report && report.review }, null, 1));
+console.log(JSON.stringify({ ok: true, out: out, blocks: card.blocks.map(function (b) { return b.type + ':' + b.title; }), media: Object.keys(card.media || {}).length, review: report && report.review, intake: applied }, null, 1));

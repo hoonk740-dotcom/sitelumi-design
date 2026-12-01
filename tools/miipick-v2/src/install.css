@@ -81,7 +81,7 @@ html.mpi-lock, html.mpi-lock body { overflow: hidden; }
 .mpi-btn.pri { background: var(--sig); color: var(--sig-ink); }
 .mpi-btn.pri:hover { background: color-mix(in srgb, var(--sig) 88%, #000); }
 .mpi-btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
-.mpi-send.soft .mpi-btn, .mpi-nav .mpi-btn:not(.pri) { background: var(--surf); box-shadow: 0 1px 2px rgba(27,34,54,.08); }
+.mpi-send.soft .mpi-btn:not(.pri), .mpi-nav .mpi-btn:not(.pri) { background: var(--surf); box-shadow: 0 1px 2px rgba(27,34,54,.08); }
 .mpi-btn.ghost { background: var(--well) !important; box-shadow: none !important; }
 
 .mpi-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -114,6 +114,10 @@ html.mpi-lock, html.mpi-lock body { overflow: hidden; }
 .mpi-pick button.on { background: var(--ink); color: #fff; }
 .mpi-pick button.on small { color: rgba(255,255,255,.7); }
 .mpi-empty { text-align: left; }
+.mpi-intake { margin-bottom: 4px; }
+.mpi-intake textarea { width: 100%; min-height: 4.6em; max-height: 40vh; field-sizing: content; resize: none; border: 0; border-radius: 12px; padding: 12px 14px; background: var(--surf); font-size: 15px; line-height: 1.55; margin-bottom: 10px; outline: none; }
+.mpi-intake textarea:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sig) 35%, transparent); }
+.mpi-note { margin: 0 0 10px; font-size: 14px; color: var(--sub); }
 
 .mpi-toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 12px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px;
   box-shadow: 0 12px 30px -10px rgba(27,34,54,.5); animation: mpiIn .2s ease; z-index: 2; }

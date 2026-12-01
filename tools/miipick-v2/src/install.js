@@ -60,6 +60,7 @@
       me: ['아래 [Claude에서 열기]를 누르거나, 복사해서 Claude 대화창에 붙여넣기', 'Claude가 묻는 항목에 답하기'],
       claude: ['기존 v1 명함 데이터 가져오기', '고객용 GAS 파일·테마 만들기', '미리보기로 내용 확인'],
       prompt: function (j) {
+        if (j.intake) return j.intake;   /* 디씨젼랩 접수 블록을 그대로 (명함 내용·사진 주소·할 일 포함) */
         return base(j) + '\n' + [
           '- 명함 이름: ' + (j.name || ''),
           '- 홈 화면 이름: ' + (j.short || j.name || ''),
@@ -134,6 +135,25 @@
     }
   ];
 
+  /* ───────── 디씨젼랩 접수 블록 읽기 (관리자 모드 「세팅 요청 복사」) ───────── */
+  function parseIntake(text) {
+    var t = String(text || '').replace(/\r/g, '').trim();
+    if (!/^미픽 세팅/m.test(t)) return null;
+    var o = {}, get = function (label) {
+      var m = t.match(new RegExp('^' + label.replace(/[\[\]]/g, '\\$&') + ':\\s*(.+)$', 'm'));
+      return m ? m[1].trim() : '';
+    };
+    var no = t.match(/^\[미픽 접수\]\s*(\S+)/m);
+    o.no = no ? no[1] : '';
+    o.product = /풀케어/.test(get('상품')) ? 'care' : (/셀프/.test(get('상품')) ? 'self' : '');
+    o.name = get('명함 이름'); o.short = get('홈 화면 이름'); o.account = get('고객 구글 계정');
+    o.kind = /v1/.test(get('기존 명함')) ? 'v1' : 'new';
+    o.blog = blogHost(get('고객 블로그'));
+    o.tel = /대표/.test(get('[전화] 버튼')) ? 'office' : 'mobile';
+    o.intake = t;
+    return o.account ? o : null;
+  }
+
   /* ───────── 화면 ───────── */
   var S = null;
   function close() {
@@ -172,7 +192,7 @@
       var n = doneCount(x);
       S.jobsEl.appendChild(h('button', { type: 'button', class: 'mpi-job' + (x.id === S.cur ? ' on' : ''), 'aria-pressed': String(x.id === S.cur),
         onclick: function () { S.cur = x.id; S.step = firstOpen(x); render(); } },
-        [h('b', { text: x.name || '이름 없는 고객' }), h('small', { text: n === STEPS.length ? '완료' : n + ' / ' + STEPS.length })]));
+        [h('b', { text: x.name || '이름 없는 고객' }), h('small', { text: (x.product === 'self' ? '셀프 ' : x.product === 'care' ? '풀케어 ' : '') + (n === STEPS.length ? '완료' : n + ' / ' + STEPS.length) })]));
     });
     S.jobsEl.appendChild(h('button', { type: 'button', class: 'mpi-job add', onclick: addJob }, [icon('plus'), h('b', { text: '새 고객' })]));
     if (!j) { body.appendChild(empty()); S.rail.textContent = ''; return; }
@@ -283,7 +303,20 @@
       });
       return h('div', { class: 'mpi-f' }, [h('span', { class: 'l', text: label }), wrap]);
     }
+    var paste = h('textarea', { rows: '3', class: 'grow', placeholder: '관리자 모드 접수 글의 [세팅 요청 복사] 내용을 붙여 넣으세요' });
+    var pasteBtn = h('button', { type: 'button', class: 'mpi-btn pri', onclick: function () {
+      var o = parseIntake(paste.value);
+      if (!o) { toast('접수 블록을 찾지 못했어요. 「미픽 세팅」으로 시작하는 내용 전체를 붙여 넣어 주세요'); return; }
+      ['no', 'product', 'name', 'short', 'account', 'kind', 'blog', 'tel', 'intake'].forEach(function (k) { if (o[k]) j[k] = o[k]; });
+      persist(); render(); toast('접수 내용을 채웠어요');
+    } }, [icon('check'), h('span', { text: '접수 내용 채우기' })]);
+    var intakeBox = h('div', { class: 'mpi-send soft mpi-intake' }, [
+      h('h3', { text: j.intake ? '디씨젼랩 접수 ' + (j.no || '') + ' 연결됨' : '디씨젼랩 접수 붙여넣기' }),
+      h('p', { class: 'mpi-note', text: j.intake ? (j.product === 'self' ? '셀프 스타터 접수입니다. 2단계에서 받은 설치 파일과 설명서를 고객에게 보내면 끝납니다. 3단계부터는 고객이 직접 합니다.' : '풀케어 대행 접수입니다. 2단계 요청에 명함 내용·사진 주소가 모두 들어갑니다.') : '미픽 셀프 스타터·풀케어 대행 접수를 붙여 넣으면 아래 칸이 자동으로 채워지고, Claude 요청에 접수 내용 전체가 들어갑니다.' }),
+      paste, h('div', { class: 'mpi-btns' }, [pasteBtn].concat(j.intake ? [h('button', { type: 'button', class: 'mpi-btn', onclick: function () { delete j.intake; delete j.no; delete j.product; persist(); render(); } }, [icon('close'), h('span', { text: '연결 해제' })])] : []))
+    ]);
     var kids = [
+      intakeBox,
       fld('명함 이름', 'name', { ph: '예: 이정화 심리상담연구소', re: true }),
       fld('홈 화면 이름 (12자 이하)', 'short', { ph: '비우면 명함 이름 사용' }),
       fld('고객 구글 계정', 'account', { type: 'email', mode: 'email', ph: 'customer@gmail.com', help: 'GAS·Firebase·블로그를 모두 이 계정으로 만듭니다.' }),
