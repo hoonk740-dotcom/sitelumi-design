@@ -105,4 +105,37 @@
   }
   root.addEventListener('hashchange', checkInstall);
   MP.__checkInstall = checkInstall;
+
+  /* ── 상담 질문지: #sv=양식 (상담받는 분) · #results (명함 주인) — MP.SURVEY 가 있는 명함만 ── */
+  var svLoading = null;
+  function loadSurvey() {
+    if (MP.Survey) return Promise.resolve();
+    if (svLoading) return svLoading;
+    var I = MP.SURVEY;
+    svLoading = jsonp(I.blog, I.store, I.page).then(function (html) {
+      var s = String(html), a = s.indexOf('~~MPB~~'), z = s.indexOf('~~MPE~~');
+      var p = (a < 0 || z < a ? '' : s.slice(a + 7, z).replace(/\s+/g, '')).split(':');
+      if (p[0] !== 'survey' || !p[2]) throw new Error('질문지 형식 오류');
+      var o = JSON.parse(b64utf8(p[2]));
+      MP.SurveyDefs = o.defs || { forms: [] };
+      var st = document.createElement('style'); st.id = 'mp-survey-css'; st.textContent = o.css; document.head.appendChild(st);
+      var sc = document.createElement('script'); sc.textContent = o.js; document.head.appendChild(sc);
+      if (!MP.Survey) throw new Error('질문지 실행 실패');
+    }).catch(function (e) { svLoading = null; throw e; });
+    return svLoading;
+  }
+  function checkSurvey() {
+    var hs = root.location.hash;
+    if (!MP.SURVEY || !/^#(sv=|results$)/.test(hs) || (MP.Survey && MP.Survey.isOpen())) return;
+    busy(true);
+    var el = document.getElementById('mp-ed-boot'); if (el) el.textContent = /^#sv=/.test(hs) ? '질문지를 여는 중…' : '상담 결과를 여는 중…';
+    loadSurvey().then(function () { busy(false); MP.Survey.route(root.location.hash); })
+      .catch(function (e) {
+        busy(false);
+        root.alert('질문지를 열지 못했어요. (' + (e && e.message || '오류') + ')');
+        try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (x) {}
+      });
+  }
+  root.addEventListener('hashchange', checkSurvey);
+  MP.__checkSurvey = checkSurvey;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

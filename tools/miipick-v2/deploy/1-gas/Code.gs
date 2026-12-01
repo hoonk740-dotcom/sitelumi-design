@@ -22,7 +22,7 @@ var CONFIG = {
   FIREBASE_PROJECT_ID: '여기에_FIREBASE_프로젝트ID',
   PAGE_LIMIT: 900000,                                 // 페이지 1개당 최대 글자 수 (측정 한계 2,000,000의 절반 이하)
   BLOG_ID: '',                                        // 비워두면 BLOG_URL로 자동 확인
-  WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbw4OFPsB79n4Fy-v3g8WnteicL4vctbpZon5fJ9E186ClPk87j8wB9nVYUiIbtpnMSh/exec'  // 이 GAS의 웹 앱 주소 (연락처 저장용)
+  WEBAPP_URL: ''  // 이 GAS의 웹 앱 주소 (연락처 저장용)
 };
 
 var PROPS = PropertiesService.getScriptProperties();
@@ -68,10 +68,19 @@ function STEP2_deployCore() {
   var edId = upsert_('mp-editor', 'editor', edPayload, PROPS.getProperty('PAGE_EDITOR'));
   PROPS.setProperty('PAGE_EDITOR', edId);
 
+  /* 상담 질문지(선택): survey_js·survey_css·survey_defs 파일이 있는 명함만. 질문지를 연 사람만 받음 */
+  var svId = '', svPayload = '';
+  if (hasFile_('survey_js')) {
+    svPayload = 'survey:' + ver + ':' + Utilities.base64Encode(JSON.stringify({ v: ver, js: file_('survey_js'), css: file_('survey_css'), defs: JSON.parse(file_('survey_defs')) }), Utilities.Charset.UTF_8);
+    svId = upsert_('mp-survey', 'survey', svPayload, PROPS.getProperty('PAGE_SURVEY'));
+    PROPS.setProperty('PAGE_SURVEY', svId);
+  }
+
   var app = webAppUrl_();
   if (!app) log_('⚠️ 웹 앱 주소가 없습니다 → 연락처 저장·편집 저장이 동작하지 않음 (CONFIG.WEBAPP_URL 확인)');
   js += '\n;window.MP&&(window.MP.VCF_URL=window.MP.API=' + JSON.stringify(app) +
-    ',window.MP.EDITOR=' + JSON.stringify({ blog: CONFIG.BLOG_URL.replace(/\/$/, ''), store: store_(), page: edId }) + ');';
+    ',window.MP.EDITOR=' + JSON.stringify({ blog: CONFIG.BLOG_URL.replace(/\/$/, ''), store: store_(), page: edId }) +
+    (svId ? ',window.MP.SURVEY=' + JSON.stringify({ blog: CONFIG.BLOG_URL.replace(/\/$/, ''), store: store_(), page: svId }) : '') + ');';
   var corePayload = buildCorePayload_(js, css, ver);
   var qrPayload = 'qr:' + ver + ':' + Utilities.base64Encode(qr, Utilities.Charset.UTF_8);
 
@@ -85,6 +94,9 @@ function STEP2_deployCore() {
   log_((ok3 ? '✅' : '❌') + ' 편집기 배포: ' + Math.round(edPayload.length / 1024) + 'KB · 페이지 ID ' + edId);
   log_((ok1 ? '✅' : '❌') + ' 코어 코드 배포: 버전 ' + ver + ' · ' + Math.round(corePayload.length / 1024) + 'KB · 페이지 ID ' + coreId);
   log_((ok2 ? '✅' : '❌') + ' QR 코드 배포: 페이지 ID ' + qrId);
+  var ok4 = !svId || readPublic_(svId, 6) === svPayload;
+  if (svId) log_((ok4 ? '✅' : '❌') + ' 상담 질문지 배포: 페이지 ID ' + svId);
+  ok3 = ok3 && ok4;
   if (ok1 && ok2 && ok3) log_('🎉 STEP2 통과 (처음이면 → STEP3_migrateCard, 이미 했으면 끝)');
 }
 
@@ -221,6 +233,9 @@ function doPost(e) {
     if (req.a === 'whoami') out = whoami_(req);
     else if (req.a === 'save') out = save_(req);
     else if (req.a === 'claim') out = claim_(req);
+    else if (req.a === 'survey') out = surveySave_(req);
+    else if (req.a === 'surveyList') out = surveyList_(req);
+    else if (req.a === 'surveyDel') out = surveyDel_(req);
     else out = { ok: false, code: 'BAD_ACTION' };
   } catch (err) {
     out = { ok: false, code: err.code || 'ERROR', msg: err.code ? err.message : '저장 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.' };
@@ -380,6 +395,65 @@ function setPhotoPages_(page, ids) {
   if (page === PROPS.getProperty('PAGE_DATA')) PROPS.setProperty('PAGE_PHOTOS', JSON.stringify(ids));
 }
 function ownerOf_(page) { return PROPS.getProperty('OWNER_' + page) || ''; }
+function hasFile_(name) { try { return !!HtmlService.createHtmlOutputFromFile(name).getContent(); } catch (e) { return false; } }
+
+/* ═════════════ 상담 질문지 결과 ═════════════
+ * 결과는 이 블로그의 「비공개 임시글」(라벨 mp-survey)로 저장 → 공개·검색되지 않음, 명함 주인만 읽음.
+ *   { a:'survey', form, title, info:{name,age,sex,grade,cls}, answers:[[번호,[답,…]],…] }  → 누구나 (10분 40건 제한)
+ *   { a:'surveyList', idToken }  /  { a:'surveyDel', idToken, id }                        → 명함 주인만
+ */
+var SV_MB = '~~MPB~~', SV_ME = '~~MPE~~';
+function surveyOwner_(req) {
+  var uid = verifyToken_(req.idToken), page = PROPS.getProperty('PAGE_DATA') || '';
+  if (!page || ownerOf_(page) !== uid) fail_('NOT_OWNER', '명함 주인만 볼 수 있어요.');
+}
+function surveySave_(req) {
+  if (req.hp) return { ok: true };                                    // 자동 입력 봇
+  var form = String(req.form || ''), info = req.info || {}, ans = req.answers;
+  if (!/^[a-z0-9_-]{1,30}$/.test(form) || !Array.isArray(ans) || ans.length > 120) fail_('BAD', '질문지 내용이 올바르지 않아요.');
+  var clean = function (v, n) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, n); };
+  var data = {
+    v: 1, form: form, title: clean(req.title, 60), at: new Date().toISOString(),
+    info: { name: clean(info.name, 30), age: clean(info.age, 4), sex: clean(info.sex, 2), grade: clean(info.grade, 4), cls: clean(info.cls, 4) },
+    answers: ans.map(function (a) { return [Number(a && a[0]) || 0, (Array.isArray(a && a[1]) ? a[1] : []).slice(0, 6).map(function (x) { return clean(x, 1000); })]; })
+  };
+  if (!data.info.name) fail_('BAD', '이름을 적어 주세요.');
+  var json = JSON.stringify(data);
+  if (json.length > 90000) fail_('BAD', '내용이 너무 길어요.');
+  var cache = CacheService.getScriptCache(), n = Number(cache.get('sv_rate') || 0);
+  if (n >= 40) fail_('BUSY', '잠시 후 다시 보내 주세요.');
+  cache.put('sv_rate', String(n + 1), 600);
+  var when = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy-MM-dd HH:mm');
+  api_('post', '/posts', {
+    title: '상담 결과 · ' + (data.title || form) + ' · ' + data.info.name + ' · ' + when,
+    labels: ['mp-survey'],
+    content: '<div class="mp-sv" style="display:none">' + SV_MB + 'sv:' + Utilities.base64Encode(json, Utilities.Charset.UTF_8) + SV_ME + '</div>'
+  }, { isDraft: 'true' });
+  return { ok: true };
+}
+function surveyList_(req) {
+  surveyOwner_(req);
+  var r = api_('get', '/posts', null, { status: 'draft', labels: 'mp-survey', view: 'ADMIN', fetchBodies: 'true', maxResults: '100', orderBy: 'published' });
+  var items = (r.items || []).map(function (p) {
+    var c = String(p.content || ''), a = c.indexOf(SV_MB), z = c.indexOf(SV_ME), data = null;
+    if (a >= 0 && z > a) {
+      var b = c.slice(a + SV_MB.length, z).replace(/\s+/g, '');
+      if (b.indexOf('sv:') === 0) data = safeJson_(Utilities.newBlob(Utilities.base64Decode(b.slice(3))).getDataAsString('UTF-8'));
+    }
+    return { id: String(p.id), title: p.title || '', published: p.published || p.updated || '', data: data };
+  }).filter(function (x) { return x.data; });
+  items.sort(function (p, q) { return String(q.data.at || q.published).localeCompare(String(p.data.at || p.published)); });
+  return { ok: true, items: items };
+}
+function surveyDel_(req) {
+  surveyOwner_(req);
+  var id = String(req.id || '');
+  if (!/^\d{5,30}$/.test(id)) fail_('BAD', '지울 결과를 찾지 못했어요.');
+  var p = api_('get', '/posts/' + id, null, { view: 'ADMIN', fetchBody: 'false' });
+  if ((p.labels || []).indexOf('mp-survey') < 0) fail_('BAD', '상담 결과가 아니에요.');
+  api_('delete', '/posts/' + id);
+  return { ok: true };
+}
 
 /** Firebase 로그인 토큰 확인 → uid */
 function verifyToken_(idToken) {

@@ -17,6 +17,7 @@
  *   "industry": "service",
  *   "telFromMobile": true,                        // [전화] 버튼을 휴대폰 번호로
  *   "ogImage": "https://blogger.googleusercontent.com/...",  // 카톡 미리보기 기본 사진 (선택)
+ *   "surveys": "surveys.json",                    // 상담 질문지 양식(선택) — 있으면 survey_* 파일 생성
  *   "intake": "intake.txt"                        // 디씨젼랩 접수 블록(관리자 모드 「세팅 요청 복사」) — 있으면 명함 내용·사진에 반영
  * }
  * intake 가 있으면 name·short·account·blogUrl 은 비워도 접수 블록 값으로 채움.
@@ -82,6 +83,14 @@ var D = path.join(ROOT, 'deploy/1-gas');
 fs.copyFileSync(path.join(D, 'appsscript.json'), path.join(G, 'appsscript.json'));
 var b64 = Buffer.from(JSON.stringify(card, null, 2), 'utf8').toString('base64');
 fs.writeFileSync(path.join(G, 'card_json.html'), 'MPB64:' + b64.match(/.{1,100}/g).join('\n') + '\n');
+/* 상담 질문지(선택): cfg.surveys = 양식 정의 JSON 파일 → survey_js·survey_css·survey_defs */
+if (cfg.surveys) {
+  var mpb = function (txt) { return 'MPB64:' + Buffer.from(txt, 'utf8').toString('base64').match(/.{1,100}/g).join('\n') + '\n'; };
+  var defsTxt = fs.readFileSync(path.resolve(base, cfg.surveys), 'utf8'); JSON.parse(defsTxt);
+  fs.writeFileSync(path.join(G, 'survey_js.html'), mpb(fs.readFileSync(path.join(ROOT, 'deploy/raw/survey_js.txt'), 'utf8')));
+  fs.writeFileSync(path.join(G, 'survey_css.html'), mpb(fs.readFileSync(path.join(ROOT, 'deploy/raw/survey_css.txt'), 'utf8')));
+  fs.writeFileSync(path.join(G, 'survey_defs.html'), mpb(defsTxt));
+}
 var code = fs.readFileSync(path.join(D, 'Code.gs'), 'utf8');
 code = code.replace(/BLOG_URL: '[^']*',[^\n]*/, "BLOG_URL: '" + blog + "',     // 고객 " + (cfg.name || cfg.id) + " (독립형, 소유 계정 " + cfg.account + ")")
   .replace(/FIREBASE_SERVER_KEY: '[^']*'/, "FIREBASE_SERVER_KEY: '" + cfg.firebase.webKey + "'")

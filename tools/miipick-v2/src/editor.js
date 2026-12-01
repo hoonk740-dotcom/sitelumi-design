@@ -688,6 +688,7 @@
   /** 로그인한 사람이 이 명함 주인인지 → true 또는 안내 문구 */
   function checkOwner(t) {
     return api({ a: 'whoami', idToken: t, page: cfg().dataPage }).then(function (r) {
+      try { if (r.ok && r.owner) localStorage.setItem('mp:owner', '1'); } catch (e) {}
       if (r.ok && r.owner) return true;
       if (r.ok) { authSet(null); return '이 번호는 이 명함의 주인이 아니에요. 명함 주인 번호로 로그인해 주세요.'; }
       if (r.code === 'AUTH') authSet(null);

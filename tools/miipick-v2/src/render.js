@@ -41,6 +41,7 @@
     play: 'M8 5l11 7-11 7z',
     edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
     install: 'M12 3v11M8 10l4 4 4-4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+    doc: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
     insta: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17.5 6.5h.01',
     youtube: 'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9l5 3-5 3z',
     blog: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',
@@ -721,7 +722,9 @@
     /* ── 바로가기 칩 ── */
     function chips(visBlocks) {
       var seller = !opts.preview && MP.sellerInstall && MP.sellerInstall();
-      if (visBlocks.length < 4 && !seller) return null;
+      var counsel = false;   /* 상담 질문지를 쓰는 명함 + 이 기기에서 주인으로 로그인한 적 있을 때만 [상담 결과] 탭 */
+      try { counsel = !opts.preview && !!MP.SURVEY && localStorage.getItem('mp:owner') === '1'; } catch (e) {}
+      if (visBlocks.length < 4 && !seller && !counsel) return null;
       var nav = h('nav', { class: 'mp-chips', 'aria-label': '바로가기' }, (visBlocks.length < 4 ? [] : visBlocks).map(function (b) {
         return h('button', { class: 'mp-chip', type: 'button', 'data-for': 'mp-' + b.id, text: b.title || '보기', onclick: function () {
           var t = rootEl.querySelector('#mp-' + b.id); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -730,6 +733,8 @@
       /* 판매자 블로그에서만: 맨 앞에 [명함 설치] 탭 (고객 블로그 코어에는 MP.INSTALL 이 없어 나타나지 않음) */
       if (seller) nav.insertBefore(h('button', { class: 'mp-chip mp-chip-install', type: 'button', onclick: function () { root.location.hash = 'install'; } },
         [icon('install'), h('span', { text: '명함 설치' })]), nav.firstChild);
+      if (counsel) nav.insertBefore(h('button', { class: 'mp-chip mp-chip-install', type: 'button', onclick: function () { root.location.hash = 'results'; } },
+        [icon('doc'), h('span', { text: '상담 결과' })]), nav.firstChild);
       if (io && visBlocks.length >= 4) {
         var spy = new IntersectionObserver(function (es) {
           es.forEach(function (e) {
@@ -763,6 +768,7 @@
       var year = now.getFullYear();
       return h('footer', { class: 'mp-foot' }, [
         h('button', { class: 'edit', type: 'button', onclick: function () { if (opts.onEdit) opts.onEdit(); else root.location.hash = 'edit'; } }, [icon('edit'), h('span', { text: '내 명함 고치기' })]),
+        MP.SURVEY && !opts.preview ? h('button', { class: 'edit', type: 'button', onclick: function () { root.location.hash = 'results'; } }, [icon('doc'), h('span', { text: '상담 결과 (상담사 전용)' })]) : null,
         h('div', { text: '© ' + year + ' ' + (card.profile.org || card.profile.name || '') }),
         card.plan === 'free' ? h('a', { class: 'make', href: 'https://miipick.blogspot.com/', target: '_blank', rel: 'noopener', text: '미픽으로 내 명함 무료로 만들기' }) : null
       ]);
@@ -782,6 +788,7 @@
       rootEl.setAttribute('data-surface', card.style.surface);
       rootEl.setAttribute('data-shape', card.style.photoShape);
       rootEl.setAttribute('data-btn', card.style.buttonShape);
+      if (!opts.preview) MP.__card = card;
       var pal = palette(card.style.color, dark);
       Object.keys(pal).forEach(function (k) { rootEl.style.setProperty(k, pal[k]); });
 
@@ -832,6 +839,7 @@
       MP.current = api;
       if (MP.__checkEdit) setTimeout(MP.__checkEdit, 0);
       if (MP.__checkInstall) setTimeout(MP.__checkInstall, 0);
+      if (MP.__checkSurvey) setTimeout(MP.__checkSurvey, 0);
     }
     return api;
   }
