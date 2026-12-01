@@ -1,0 +1,72 @@
+/**
+ * 미픽 v2 · 편집기 불러오기 (코어에 포함, 아주 작음)
+ * ------------------------------------------------------------
+ * 주소 끝이 #edit 이 되면(= [내 명함 고치기]) 편집기 페이지(mp-editor)를 그때 받아 실행.
+ * 방문자는 편집기 코드를 받지 않으므로 명함 속도에 영향 없음.
+ * MP.EDITOR = { blog, store, page }, MP.API 는 GAS STEP2 가 코어에 넣어 줌.
+ */
+(function (root) {
+  'use strict';
+  var MP = root.MP;
+  if (!MP) return;
+  var loading = null, seq = 0;
+
+  function jsonp(origin, kind, id) {
+    return new Promise(function (res, rej) {
+      var cb = '__mped' + (++seq) + Date.now().toString(36), s = document.createElement('script');
+      var t = setTimeout(function () { done(); rej(new Error('시간 초과')); }, 15000);
+      function done() { clearTimeout(t); try { delete root[cb]; } catch (e) { root[cb] = undefined; } s.remove(); }
+      root[cb] = function (j) { done(); res((j && j.entry && j.entry.content && j.entry.content.$t) || ''); };
+      s.onerror = function () { done(); rej(new Error('불러오기 실패')); };
+      s.src = origin + '/feeds/' + (kind === 'posts' ? 'posts' : 'pages') + '/default/' + encodeURIComponent(id) +
+        '?alt=json-in-script&callback=' + cb + '&t=' + Date.now();
+      document.head.appendChild(s);
+    });
+  }
+  function b64utf8(b) {
+    var bin = atob(b), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(u);
+  }
+
+  function loadEditor() {
+    if (MP.Editor) return Promise.resolve();
+    if (loading) return loading;
+    var E = MP.EDITOR;
+    if (!E || !E.page) return Promise.reject(new Error('편집기 설정이 없어요'));
+    loading = jsonp(E.blog, E.store, E.page).then(function (html) {
+      var s = String(html), a = s.indexOf('~~MPB~~'), z = s.indexOf('~~MPE~~');
+      var p = (a < 0 || z < a ? '' : s.slice(a + 7, z).replace(/\s+/g, '')).split(':');
+      if (p[0] !== 'editor' || !p[2]) throw new Error('편집기 형식 오류');
+      var o = JSON.parse(b64utf8(p[2]));
+      var st = document.createElement('style'); st.id = 'mp-editor-css'; st.textContent = o.css; document.head.appendChild(st);
+      var sc = document.createElement('script'); sc.textContent = o.js; document.head.appendChild(sc);
+      if (!MP.Editor) throw new Error('편집기 실행 실패');
+    }).catch(function (e) { loading = null; throw e; });
+    return loading;
+  }
+
+  function busy(on) {
+    var el = document.getElementById('mp-ed-boot');
+    if (!on) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement('div'); el.id = 'mp-ed-boot';
+    el.setAttribute('style', 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(15,18,25,.35);font:600 15px/1.4 system-ui,sans-serif;color:#fff');
+    el.textContent = '편집기를 여는 중…';
+    document.body.appendChild(el);
+  }
+
+  function check() {
+    if (root.location.hash !== '#edit' || !MP.current || (MP.Editor && MP.Editor.isOpen && MP.Editor.isOpen())) return;
+    busy(true);
+    loadEditor().then(function () { busy(false); MP.Editor.open(MP.current); })
+      .catch(function (e) {
+        busy(false);
+        root.alert('편집기를 열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.\n(' + (e && e.message || '오류') + ')');
+        try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (x) {}
+      });
+  }
+  root.addEventListener('hashchange', check);
+  MP.__checkEdit = check;
+  MP.loadEditor = loadEditor;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

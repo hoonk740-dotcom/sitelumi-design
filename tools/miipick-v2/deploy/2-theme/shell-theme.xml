@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' expr:dir='data:blog.languageDirection' expr:lang='data:blog.locale' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+<meta charset='utf-8'/>
+<meta content='width=device-width, initial-scale=1, viewport-fit=cover' name='viewport'/>
+<meta content='#ffffff' name='theme-color'/>
+<b:include data='blog' name='all-head-content'/>
+
+<!-- =================================================
+     미픽 v2 셸 테마 (이 테마는 화면 틀만 담당, 명함 화면은 '미픽 로더' 가젯이 그림)
+     [수정 가능 1] 카톡 미리보기 기본 이미지 주소 (1200×630 권장)
+================================================= -->
+<b:with value='&quot;https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgMxcW2IVpEhox65icUJMxrAw3ly3L-XZ5f7TYIBB_oo8yw8CQnCbps8ml4jqgMGXSOLma2e0ge-n4IQyPUk_ysgffg7VIX_5a3-b6OAAJ36V32Xki4Oae_yJQuIV1y9oe7sl_6F_dE2EsxHh6c_IJZiG_-IkVZFT5tZmkYPkY29kszArbgGrS9Cjph7mob/s600/miipick.png&quot;' var='mpDefaultImg'>
+<b:with value='data:view.featuredImage ? resizeImage(data:view.featuredImage, 1200, &quot;1200:630&quot;) : data:mpDefaultImg' var='ogImg'>
+<meta expr:content='data:ogImg' property='og:image'/>
+<meta expr:content='data:ogImg' name='twitter:image'/>
+</b:with>
+</b:with>
+<meta content='summary_large_image' name='twitter:card'/>
+<meta content='ko_KR' property='og:locale'/>
+<meta expr:content='data:blog.title' property='og:site_name'/>
+
+<!-- 정적 페이지(데이터·사진·코드 저장용)는 검색에서 제외 -->
+<b:if cond='data:view.isPage'>
+<meta content='noindex, nofollow' name='robots'/>
+</b:if>
+
+<title><b:if cond='data:view.isHomepage'><data:blog.title.escaped/><b:else/><data:view.title.escaped/> | <data:blog.title.escaped/></b:if></title>
+
+<!-- 첫 방문 속도: 코어가 있는 블로그와 미리 연결 -->
+<link href='https://miipick-lab.blogspot.com' rel='preconnect'/>
+
+<b:skin><![CDATA[
+/* 셸 기본 스타일 — 명함 화면 스타일은 코어(mp-core 페이지)에서 불러옴 */
+html, body { margin: 0; padding: 0; background: #ffffff; }
+body { font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #111318; -webkit-text-size-adjust: 100%; }
+@media (min-width: 520px) { html, body { background: #eceef2; } }
+.mp-store { display: none !important; }
+
+/* 불러오는 동안 / 실패 시 */
+.mp-boot { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #9aa0aa; font-size: 14px; text-align: center; padding: 24px; }
+.mp-boot button { font: inherit; font-weight: 800; color: #fff; background: #3b5bdb; border: 0; border-radius: 12px; padding: 12px 20px; }
+
+/* 명함 화면(첫 화면·정적 페이지)에서는 블로그 본문 영역을 숨김 */
+body.is-card #mp-blog { display: none; }
+/* 블로그 글(소식) 화면에서는 명함 대신 글을 보여줌 */
+body.is-post #mp-shell { display: none; }
+#mp-blog { max-width: 720px; margin: 0 auto; padding: 24px 18px 80px; background: #fff; min-height: 100vh; box-sizing: border-box; line-height: 1.75; }
+#mp-blog .post-title { font-size: 26px; line-height: 1.35; margin: 8px 0 18px; }
+#mp-blog img { max-width: 100%; height: auto; }
+#mp-blog .mp-back { display: inline-block; margin-bottom: 8px; font-size: 14px; font-weight: 700; color: #3b5bdb; text-decoration: none; }
+
+/* 레이아웃 편집 화면에서 영역이 보이도록 */
+body#layout #mp-shell, body#layout #mp-blog { display: block !important; min-height: 0; padding: 10px; }
+body#layout .section h4 { margin: 0 0 6px; }
+]]></b:skin>
+
+<b:template-skin><![CDATA[
+body#layout { width: 600px; }
+body#layout div.section { margin: 0 0 16px; }
+]]></b:template-skin>
+</head>
+
+<body expr:class='data:view.isPost ? &quot;is-post&quot; : &quot;is-card&quot;'>
+
+<!-- 명함 영역: 미픽 로더 (테마에 직접 포함 — 가젯이 사라지는 문제 방지)
+     [수정 가능 2] 아래 window.MP_CONFIG 값만 고치면 됨 (독립형 고객은 dataPage 를 고객 값으로) -->
+<div id='mp-shell'>
+<div aria-busy='true' id='mp-root'><div class='mp-boot'>불러오는 중…</div></div>
+<script>//<![CDATA[
+/* ===== 미픽 설정: GAS에서 STEP5_gadgetConfig 실행 → 나온 내용을 이 자리에 통째로 붙여넣기 ===== */
+window.MP_CONFIG = {
+  "coreBlog": "https://miipick-lab.blogspot.com",
+  "store": "pages",
+  "corePage": "5491246052864844026",
+  "qrPage": "8609455417635208",
+  "dataPage": "6320212524100709102",
+  "fbKey": "여기에_FIREBASE_웹키"
+};
+/* ===== 아래는 수정하지 마세요 (미픽 로더 v2) ===== */
+(function () {
+  'use strict';
+  var C = window.MP_CONFIG || {}, root = document.getElementById('mp-root');
+  var MB = '~~MPB~~', ME = '~~MPE~~', KIND = C.store === 'posts' ? 'posts' : 'pages';
+  var seq = 0;
+
+  function extract(s) {
+    s = String(s || ''); var a = s.indexOf(MB), z = s.indexOf(ME);
+    return a < 0 || z < a ? null : s.slice(a + MB.length, z).replace(/\s+/g, '');
+  }
+  function b64utf8(b) {
+    var bin = atob(b), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(u);
+  }
+  /* 다른 도메인에서도 읽히는 JSONP 방식으로 페이지 본문 읽기 (실패 시 1회 재시도) */
+  function readPage(origin, id, retry) {
+    return new Promise(function (res, rej) {
+      if (!id || /^여기에/.test(id)) return rej(new Error('설정 없음'));
+      var cb = '__mpcb' + (++seq) + Date.now().toString(36), s = document.createElement('script');
+      var t = setTimeout(function () { done(); rej(new Error('시간 초과')); }, 12000);
+      function done() { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); }
+      window[cb] = function (j) { done(); res((j && j.entry && j.entry.content && j.entry.content.$t) || ''); };
+      s.onerror = function () { done(); rej(new Error('불러오기 실패')); };
+      s.src = origin + '/feeds/' + KIND + '/default/' + encodeURIComponent(id) + '?alt=json-in-script&callback=' + cb + (retry ? '&r=' + Date.now() : '');
+      document.head.appendChild(s);
+    }).catch(function (e) { if (!retry && e.message !== '설정 없음') return readPage(origin, id, true); throw e; });
+  }
+  function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+
+  /* ── 코어 코드: 기기에 저장된 것으로 즉시 실행, 새 버전은 뒤에서 받아 다음 방문부터 ── */
+  function fetchCore() {
+    return readPage(C.coreBlog, C.corePage).then(function (html) {
+      var p = (extract(html) || '').split(':');
+      if (p[0] !== 'core' || !p[2]) throw new Error('코어 형식 오류');
+      var obj = JSON.parse(b64utf8(p[2]));
+      if (!obj.js || !obj.css) throw new Error('코어 내용 없음');
+      store('mp:core', obj);
+      return obj;
+    });
+  }
+  function install(core) {
+    var st = document.getElementById('mp-core-css') || document.createElement('style');
+    st.id = 'mp-core-css'; st.textContent = core.css; document.head.appendChild(st);
+    var sc = document.createElement('script'); sc.textContent = core.js; document.head.appendChild(sc);
+    if (!window.MP || !window.MP.render) throw new Error('코어 실행 실패');
+  }
+  function loadCore() {
+    var cached = store('mp:core');
+    if (cached && cached.js) {
+      try { install(cached); fetchCore().catch(function () {}); return Promise.resolve(); }
+      catch (e) { store('mp:core', null); }
+    }
+    return fetchCore().then(install);
+  }
+
+  /* ── 명함 데이터: 지금 페이지에 들어 있으면 바로, 아니면 대표 명함 페이지에서 ── */
+  function parseData(raw) {
+    var p = (raw || '').split(':');
+    if (p[0] !== 'data' || !p[2]) return null;
+    return JSON.parse(b64utf8(p[2]));
+  }
+  /* 가젯은 본문보다 위에 있으므로, 페이지 안의 데이터는 문서를 다 읽은 뒤에 찾음 */
+  function domReady() {
+    return document.readyState !== 'loading' ? Promise.resolve()
+      : new Promise(function (r) { document.addEventListener('DOMContentLoaded', r, { once: true }); });
+  }
+  function loadData() { return domReady().then(loadDataNow); }
+  function loadDataNow() {
+    var here = document.querySelector('.mp-store[data-kind="data"]');
+    if (here) { var d = parseData(extract(here.textContent)); if (d) return Promise.resolve({ card: d, fresh: null }); }
+    var key = 'mp:data:' + C.dataPage, cached = store(key);
+    var fresh = readPage(location.origin, C.dataPage).then(function (html) {
+      var d = parseData(extract(html)); if (!d) throw new Error('명함 데이터 형식 오류');
+      store(key, d); return d;
+    });
+    if (cached) return Promise.resolve({ card: cached, fresh: fresh });
+    return fresh.then(function (d) { return { card: d, fresh: null }; });
+  }
+
+  function fail(msg) {
+    root.removeAttribute('aria-busy');
+    root.innerHTML = '';
+    var box = document.createElement('div'); box.className = 'mp-boot';
+    var p = document.createElement('p'); p.textContent = '명함을 불러오지 못했어요. (' + msg + ')';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = '다시 시도';
+    b.onclick = function () { location.reload(); };
+    box.appendChild(p); box.appendChild(b); root.appendChild(box);
+  }
+
+  /* 사진 페이지 = 같은 블로그, QR = 중앙 블로그 */
+  var opts = {
+    pageUrl: location.origin + location.pathname,
+    fetchPost: function (id) { return readPage(location.origin, id); },
+    loadQr: function () {
+      if (window.qrcode) return Promise.resolve(window.qrcode);
+      return readPage(C.coreBlog, C.qrPage).then(function (html) {
+        var p = (extract(html) || '').split(':'), s = document.createElement('script');
+        s.textContent = b64utf8(p[2]); document.head.appendChild(s);
+        if (!window.qrcode) throw new Error('QR 실패');
+        return window.qrcode;
+      });
+    },
+    onEdit: function () { location.hash = 'edit'; }
+  };
+
+  /* 옛 미픽(v1) 흔적 정리: 예전 서비스워커·캐시 키 */
+  try {
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+    ['MIIPICK_LOCAL_DB_2024', 'MP_RECENT_POSTS_FIXED_V4'].forEach(function (k) { localStorage.removeItem(k); });
+    sessionStorage.removeItem('MIIPICK_DB_CACHE');
+  } catch (e) {}
+
+  Promise.all([loadCore(), loadData()]).then(function (r) {
+    var got = r[1];
+    root.removeAttribute('aria-busy');
+    var view = window.MP.render(root, got.card, opts);
+    if (got.fresh) got.fresh.then(function (d) {
+      if (JSON.stringify(d) !== JSON.stringify(got.card)) view.update(d);      /* 바뀐 내용이 있으면 바로 반영 */
+    }).catch(function () {});
+  }).catch(function (e) { fail(e && e.message ? e.message : '오류'); });
+})();
+//]]></script>
+</div>
+
+<!-- 블로그 글(소식) 영역: 독립형 고객의 블로그 글이 여기에 표시됨 -->
+<div id='mp-blog'>
+<b:if cond='data:view.isPost'>
+<a class='mp-back' expr:href='data:blog.homepageUrl'>← 명함으로</a>
+</b:if>
+<b:section class='main' id='main' maxwidgets='1' name='블로그 글' showaddelement='no'>
+<b:widget id='Blog1' locked='true' title='블로그 게시물' type='Blog' version='2' visible='true'/>
+</b:section>
+</div>
+
+</body>
+</html>
