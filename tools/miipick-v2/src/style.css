@@ -35,9 +35,17 @@
 
 /* ── 사진 틀: 가이드와 같은 규칙 (container 단위로 모서리 비율 고정) ── */
 .mp-img { position: relative; overflow: hidden; background: var(--well); container-type: inline-size; }
-.mp-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s ease; }
+.mp-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: blur(10px); transform: scale(1.03);
+  transition: opacity .45s cubic-bezier(.2,.7,.2,1), filter .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1); }
 .mp-img img.crop { inset: auto; height: auto; max-width: none; object-fit: fill; }
-.mp-img img.on { opacity: 1; }
+.mp-img img.on { opacity: 1; filter: none; transform: none; }
+/* 사진 불러오는 동안: 흐린 미리보기 또는 반짝이는 자리 표시 */
+.mp-img .lq { position: absolute; inset: -8%; background-size: cover; background-position: center; filter: blur(14px) saturate(1.1); transform: scale(1.05); transition: opacity .5s ease .1s; }
+.mp-img.ld .lq { opacity: 0; }
+.mp-img.wait:not(.ld):not(.has-lq)::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--surface) 70%, transparent) 50%, transparent 80%) var(--well);
+  background-size: 220% 100%; animation: mpShimmer 1.3s ease-in-out infinite; }
+@keyframes mpShimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 .mp-img[data-ratio="1:1"] { aspect-ratio: 1 / 1; }
 .mp-img[data-ratio="4:3"] { aspect-ratio: 4 / 3; }
 .mp-img[data-ratio="3:4"] { aspect-ratio: 3 / 4; }
@@ -104,7 +112,7 @@
 .mp-hero.paper { padding: 28px 18px 4px; }
 .mp-paper { position: relative; aspect-ratio: 9 / 5; background: var(--surface); border: var(--border); border-radius: 16px; padding: 7% 7% 6%;
   box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 12px 32px rgba(16,24,40,.10); display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto; gap: 8px 16px; overflow: hidden; container-type: inline-size; }
-.mp-paper::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c); }
+.mp-paper::before { content: ""; position: absolute; right: -18%; top: -40%; width: 60%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, var(--c-soft), transparent); pointer-events: none; }
 .mp-paper .mp-name { font-size: clamp(20px, 7.4cqi, 28px); }
 .mp-paper .mp-org { font-size: clamp(12px, 4cqi, 15px); margin-top: 4px; }
 .mp-paper .mp-ph { width: clamp(52px, 19cqi, 84px); align-self: start; }
@@ -135,8 +143,9 @@
 
 /* ── 연락처 ── */
 .mp-contact { margin: 14px 16px 0; background: var(--surface); border: var(--border); box-shadow: var(--shadow); border-radius: var(--r); overflow: hidden; }
-.mp-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; text-align: left; border-top: 1px solid var(--line); min-height: 52px; }
-.mp-row:first-child { border-top: 0; }
+.mp-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 16px; text-align: left; min-height: 52px; border-radius: calc(var(--r) - 6px); transition: background-color .15s ease; }
+.mp-contact { padding: 4px; }
+.mp-row:is(a, button):hover, .mp-row:is(a, button):active { background: var(--well); }
 .mp-row .ic { color: var(--faint); width: 20px; height: 20px; }
 .mp-row .k { font-size: 12px; color: var(--faint); font-weight: 700; }
 .mp-row .v { font-size: 15px; font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -150,6 +159,8 @@
 .mp-chips::-webkit-scrollbar { display: none; }
 .mp-chip { flex: none; padding: 7px 14px; border-radius: 99px; background: var(--surface); border: var(--border); box-shadow: var(--shadow); font-size: 13px; font-weight: 700; color: var(--sub); }
 .mp-chip.on { background: var(--ink); color: var(--bg); border-color: transparent; }
+.mp-chip-install { display: inline-flex; align-items: center; gap: 6px; background: var(--c); color: var(--c-ink); border-color: transparent; box-shadow: none; }
+.mp-chip-install svg { width: 15px; height: 15px; }
 
 /* ── 칸(블록) 공통 ── */
 .mp-blocks { padding: 4px 16px 0; }
@@ -165,7 +176,8 @@
 .mp-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 10px 16px; border-radius: var(--btn-r); background: var(--c-soft); color: var(--c-deep); font-size: 14px; font-weight: 800; }
 .mp-text a { color: var(--c-deep); text-decoration: underline; text-underline-offset: 2px; }
 
-.mp-notice .mp-body { border-left: 4px solid var(--c); }
+.mp-notice .mp-body { background: var(--c-wash); }
+.mp-notice.tint .mp-body { background: transparent; }
 .mp-notice.tint { background: var(--nb); color: var(--nf); border-color: transparent; }
 .mp-notice.tint .mp-text, .mp-notice.tint .mp-more { color: var(--nf); }
 .mp-notice.tint .mp-text { opacity: .82; }
@@ -186,16 +198,17 @@
 .mp-link .u { display: block; font-size: 12px; color: var(--faint); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp-links .mp-card + .mp-card { margin-top: 8px; }
 
-.mp-faq details { border-top: 1px solid var(--line); }
-.mp-faq details:first-child { border-top: 0; }
+.mp-card.mp-faq, .mp-card.mp-hours { padding: 4px; }
+.mp-faq details { border-radius: calc(var(--r) - 6px); transition: background-color .15s ease; }
+.mp-faq details[open] { background: var(--well); }
 .mp-faq summary { list-style: none; padding: 15px 16px; font-weight: 700; display: flex; justify-content: space-between; gap: 10px; cursor: pointer; }
 .mp-faq summary::-webkit-details-marker { display: none; }
 .mp-faq summary::after { content: "+"; color: var(--faint); font-weight: 800; }
 .mp-faq details[open] summary::after { content: "−"; }
 .mp-faq .a { padding: 0 16px 16px; color: var(--sub); white-space: pre-line; font-size: 15px; }
 
-.mp-hours .r { display: flex; justify-content: space-between; padding: 12px 16px; border-top: 1px solid var(--line); font-size: 15px; }
-.mp-hours .r:first-child { border-top: 0; }
+.mp-hours .r { display: flex; justify-content: space-between; padding: 11px 16px; font-size: 15px; border-radius: 10px; }
+.mp-hours .r.today { background: var(--c-wash); }
 .mp-hours .r.today { font-weight: 800; color: var(--c-deep); }
 
 .mp-video { position: relative; aspect-ratio: 16 / 9; background: #000; }
@@ -210,7 +223,7 @@
 .mp-foot .make { display: block; margin-top: 8px; font-weight: 800; color: var(--c-deep); }
 
 .mp-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; transform: translateY(110%); transition: transform .25s ease; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-  background: var(--bg); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+  background: var(--bg); background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 -8px 24px rgba(16,24,40,.08); }
 .mp-dock.show { transform: none; }
 .mp-dock .in { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 52px; gap: 8px; }
 .mp-dock button, .mp-dock a { height: 52px; border-radius: var(--btn-r); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 800; }

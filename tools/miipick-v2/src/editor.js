@@ -125,6 +125,25 @@
     var d = c.toDataURL(WEBP ? 'image/webp' : 'image/jpeg', q);
     return { b64: d.slice(d.indexOf(',') + 1), w: w, h: hh, fmt: WEBP ? 'w' : 'j' };
   }
+  /* 흐린 미리보기(LQIP): 16px 아주 작은 사진 → 명함 데이터에 함께 저장, 첫 방문에도 사진 자리가 바로 보임 */
+  function lqipOf(img) {
+    try {
+      var W = img.naturalWidth, H = img.naturalHeight, s = 16 / Math.max(W, H);
+      var w = Math.max(1, Math.round(W * s)), hh = Math.max(1, Math.round(H * s));
+      var c = doc.createElement('canvas'); c.width = w; c.height = hh;
+      var x = c.getContext('2d'); x.drawImage(img, 0, 0, w, hh);
+      var d = c.toDataURL(WEBP ? 'image/webp' : 'image/jpeg', 0.5);
+      return d.length <= 400 ? d : '';
+    } catch (e) { return ''; }
+  }
+  function fillLqip(card) {
+    var miss = Object.keys(card.media || {}).filter(function (id) { return !card.media[id].lqip; });
+    if (!miss.length) return Promise.resolve();
+    var jobs = miss.map(function (id) {
+      return imageUrl(id).then(loadImg).then(function (img) { var q = lqipOf(img); if (q) card.media[id].lqip = q; }).catch(function () {});
+    });
+    return Promise.race([Promise.all(jobs), new Promise(function (r) { setTimeout(r, 6000); })]);
+  }
   function b64Url(b64, mime) {
     var bin = atob(b64), u = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -139,12 +158,13 @@
       var full = encode(img, 1280, 0.82), n = 0;
       while (full.b64.length > 650000 && n++ < 4) full = encode(img, Math.round(1280 * Math.pow(0.82, n)), 0.76);
       var th = encode(img, 480, 0.72);
+      var lq = lqipOf(img);
       URL.revokeObjectURL(src);
       var id = rid('n');
       S.pending[id] = { f: full.b64, t: th.b64, fmt: full.fmt, w: full.w, h: full.h };
       MP.__pend[id + '.f'] = b64Url(full.b64, MIME[full.fmt]);
       MP.__pend[id + '.t'] = b64Url(th.b64, MIME[full.fmt]);
-      S.draft.media[id] = { post: '', w: full.w, h: full.h, fmt: full.fmt === 'w' ? 'webp' : 'jpeg', thumb: true };
+      S.draft.media[id] = { post: '', w: full.w, h: full.h, fmt: full.fmt === 'w' ? 'webp' : 'jpeg', thumb: true, lqip: lq };
       return { id: id, url: MP.__pend[id + '.f'] };
     }, function (e) { URL.revokeObjectURL(src); throw e; });
   }
@@ -241,7 +261,19 @@
     if (o.mode) inp.setAttribute('inputmode', o.mode);
     inp.setAttribute('autocomplete', 'off');
     inp.addEventListener('input', function () { obj[key] = inp.value; changed(); if (o.after) o.after(inp.value); });
+    if (o.multi) autoGrow(inp);
     return field(label, inp, o.help);
+  }
+  /* 긴 글 칸: 쓰는 만큼 높이가 늘어남 (최신 브라우저는 CSS field-sizing, 나머지는 스크립트로) */
+  var FIELD_SIZING = !!(root.CSS && CSS.supports && CSS.supports('field-sizing', 'content'));
+  function autoGrow(ta) {
+    ta.classList.add('mpe-grow');
+    if (FIELD_SIZING) return;
+    function fit() { ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
+    ta.addEventListener('input', fit);
+    ta.addEventListener('focus', fit);
+    if (root.ResizeObserver) { var ro = new ResizeObserver(function () { if (ta.isConnected && ta.offsetWidth) { fit(); } }); ro.observe(ta); }
+    root.requestAnimationFrame && root.requestAnimationFrame(fit);
   }
   function sw(label, obj, key, o) {
     o = o || {};
@@ -681,7 +713,7 @@
     var n = Object.keys(uploads).length;
     S.saving = true; syncTop();
     var stop = busy(n ? '사진 ' + n + '장과 함께 저장하는 중… (조금 걸려요)' : '저장하는 중…');
-    token().then(function (t) {
+    fillLqip(card).then(token).then(function (t) {
       if (t) return t;
       stop(); return loginSheet('저장하려면 다시 로그인해 주세요.').then(function (ok) { stop = busy('저장하는 중…'); return ok ? token() : null; });
     }).then(function (t) {
@@ -697,7 +729,7 @@
       S.orig = clone(saved); S.draft = clone(saved); S.pending = {}; S.dirty = false;
       S.view.update(S.draft);
       stop(); S.saving = false; syncTop();
-      toast('저장했어요! 손님에게도 바로 이렇게 보여요 😊', 3200);
+      toast('저장했어요. 손님에게도 바로 이렇게 보여요.', 3200);
     }).catch(function (e) {
       stop(); S.saving = false; syncTop();
       root.alert(e.message || '저장하지 못했어요.');

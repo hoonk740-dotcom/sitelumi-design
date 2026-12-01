@@ -69,4 +69,40 @@
   root.addEventListener('hashchange', check);
   MP.__checkEdit = check;
   MP.loadEditor = loadEditor;
+
+  /* ── 판매자 전용 명함 설치 마법사: 판매자 블로그 + MP.INSTALL 이 있을 때만 ── */
+  var SELLER_HOSTS = /^(miipick-lab|miipick)\.blogspot\.com$/;
+  MP.sellerInstall = function () {
+    var I = MP.INSTALL;
+    return !!(I && I.page && root.location && SELLER_HOSTS.test(root.location.hostname));
+  };
+  var instLoading = null;
+  function loadInstaller() {
+    if (MP.Installer) return Promise.resolve();
+    if (instLoading) return instLoading;
+    var I = MP.INSTALL;
+    instLoading = jsonp(I.blog, I.store, I.page).then(function (html) {
+      var s = String(html), a = s.indexOf('~~MPB~~'), z = s.indexOf('~~MPE~~');
+      var p = (a < 0 || z < a ? '' : s.slice(a + 7, z).replace(/\s+/g, '')).split(':');
+      if (p[0] !== 'install' || !p[2]) throw new Error('설치 화면 형식 오류');
+      var o = JSON.parse(b64utf8(p[2]));
+      var st = document.createElement('style'); st.id = 'mp-install-css'; st.textContent = o.css; document.head.appendChild(st);
+      var sc = document.createElement('script'); sc.textContent = o.js; document.head.appendChild(sc);
+      if (!MP.Installer) throw new Error('설치 화면 실행 실패');
+    }).catch(function (e) { instLoading = null; throw e; });
+    return instLoading;
+  }
+  function checkInstall() {
+    if (root.location.hash !== '#install' || !MP.sellerInstall() || (MP.Installer && MP.Installer.isOpen())) return;
+    busy(true);
+    var el = document.getElementById('mp-ed-boot'); if (el) el.textContent = '설치 화면을 여는 중…';
+    loadInstaller().then(function () { busy(false); MP.Installer.open(); })
+      .catch(function (e) {
+        busy(false);
+        root.alert('설치 화면을 열지 못했어요. (' + (e && e.message || '오류') + ')');
+        try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (x) {}
+      });
+  }
+  root.addEventListener('hashchange', checkInstall);
+  MP.__checkInstall = checkInstall;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

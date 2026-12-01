@@ -10,6 +10,9 @@ npx --yes terser /tmp/mpb/editor.js -c -m -o $R/editor_js.txt
 [ -f $R/core_css.txt ] && [ $R/core_css.txt -nt src/style.css ] || npx --yes lightningcss-cli --minify --targets ">= 0.5%" src/style.css -o $R/core_css.txt
 npx --yes lightningcss-cli --minify --targets '>= 0.5%' src/editor.css -o $R/editor_css.txt
 cp vendor/qrcode.min.js $R/qrcode_js.txt
+# 판매자 전용 설치 마법사 (고객 GAS 패키지에는 넣지 않음: deploy/1-gas 로 내보내지 않음)
+npx --yes terser src/install.js -c -m -o $R/install_js.txt
+npx --yes lightningcss-cli --minify --targets '>= 0.5%' src/install.css -o $R/install_css.txt
 for f in core_js core_css editor_js editor_css qrcode_js card_json; do
   [ -f $R/$f.txt ] || continue
   python3 - "$R/$f.txt" "$G/$f.html" <<'PY'

@@ -1,0 +1,155 @@
+<style>
+.mpg{font-size:17px;line-height:1.8;color:#1d2939;max-width:860px;margin:0 auto}
+.mpg h2{font-size:22px;font-weight:800;margin:40px 0 12px;padding:0;color:#101828}
+.mpg h3{font-size:18px;font-weight:700;margin:28px 0 8px;padding:0;color:#1d2939}
+.mpg p{margin:0 0 14px}
+.mpg ol,.mpg ul{margin:0 0 16px;padding-left:22px}
+.mpg li{margin:4px 0}
+.mpg .tw{overflow-x:auto;margin:12px 0 24px}
+.mpg table{border-collapse:collapse;width:100%;min-width:560px;font-size:15px}
+.mpg th,.mpg td{padding:10px 12px;text-align:left;vertical-align:top}
+.mpg tbody tr:nth-child(odd) td{background:#f6f7f9}
+.mpg th{background:#eceef2;font-weight:700;white-space:nowrap}
+.mpg code{background:#f2f4f7;border-radius:6px;padding:1px 6px;font-size:14px;word-break:break-all}
+.mpg pre{background:#101828;color:#f2f4f7;border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13.5px;line-height:1.6;margin:10px 0 18px}
+.mpg pre code{background:none;padding:0;color:inherit}
+.mpg .box{border-radius:14px;padding:14px 16px;margin:16px 0;background:#eef2fb}
+.mpg .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:18px 0 26px}
+.mpg .meta div{border-radius:12px;padding:12px 14px;font-size:15px;background:#f6f7f9}
+.mpg .meta b{display:block;font-size:13px;color:#667085;font-weight:600}
+</style>
+<div class="mpg">
+<p>미픽 v2 모바일 명함을 <b>고객 본인 구글 계정</b>에 독립형으로 세팅하는 판매자용 기술서입니다. 기존 미픽 v1(Firebase) 명함을 쓰는 고객은 내용과 사진을 그대로 옮깁니다.</p>
+<div class="meta">
+<div><b>구조</b>Blogspot(화면·데이터·사진) + GAS(실행) + Firebase(로그인)</div>
+<div><b>소유 계정</b>고객 본인 구글 계정</div>
+<div><b>소요 시간</b>약 30~40분 (자동 세팅 시 고객 로그인 대기 포함)</div>
+<div><b>판매자 데모</b>miipick-lab.blogspot.com</div>
+</div>
+
+<h2>1. 구조</h2>
+<div class="tw"><table><thead><tr><th>구성</th><th>역할</th><th>위치</th></tr></thead><tbody>
+<tr><td>셸 테마</td><td>방문자 화면 뼈대, 로더(캐시 후 새 버전 확인), 카톡 미리보기</td><td>고객 블로그 테마</td></tr>
+<tr><td>mp-core 페이지</td><td>명함 화면 코드(CSS·JS) — 버전이 바뀌면 방문자 기기가 새로 받음</td><td>고객 블로그 정적 페이지</td></tr>
+<tr><td>mp-editor 페이지</td><td>「내 명함 고치기」 편집기 — 버튼을 누른 사람만 받음</td><td>고객 블로그 정적 페이지</td></tr>
+<tr><td>mp-qr 페이지</td><td>QR 코드 생성기</td><td>고객 블로그 정적 페이지</td></tr>
+<tr><td>mp-data 페이지</td><td>명함 내용(JSON)</td><td>고객 블로그 정적 페이지</td></tr>
+<tr><td>mp-photo-N 페이지</td><td>사진(압축 후 텍스트로 저장, 해시로 손상 확인)</td><td>고객 블로그 정적 페이지</td></tr>
+<tr><td>GAS 웹 앱</td><td>편집 저장, 초대 코드 가입, 연락처(vCard) 파일</td><td>고객 계정 Apps Script</td></tr>
+<tr><td>Firebase Authentication</td><td>휴대폰 번호 + 비밀번호 6자리 로그인</td><td>고객 계정 Firebase 프로젝트</td></tr>
+</tbody></table></div>
+
+<h2>2. 준비물</h2>
+<ul>
+<li>고객 구글 계정과, 고객이 직접 로그인할 수 있는 환경(비밀번호는 판매자·AI가 입력하지 않음)</li>
+<li>고객 블로그 주소 (기존 v1 명함 블로그 또는 새 블로그)</li>
+<li>v1 고객: v1 테마 또는 편집 페이지 코드 — <code>MIIPICK_CONFIG</code>에서 Firebase 프로젝트 ID, 웹 키, RTDB 주소, 관리자 이메일 확인</li>
+<li>새 고객: 고객 계정으로 Firebase 프로젝트 생성 후 웹 앱 추가(웹 키 발급)</li>
+<li>도구: GitHub <code>hoonk740-dotcom/sitelumi-design</code> 의 <code>tools/miipick-v2</code></li>
+</ul>
+
+<h2>3. 자동 세팅 (Claude)</h2>
+<p>Claude 대화창에 <b>「미픽 세팅 고객@gmail.com」</b>처럼 고객 구글 계정을 입력하면 miipick-setup 스킬이 아래 순서로 진행합니다. 고객 로그인과 비밀번호 입력만 사람이 하고, 나머지는 Claude가 내장 브라우저와 작업 공간에서 처리합니다.</p>
+<ol>
+<li><b>접수</b>: 블로그 주소, v1 여부, 앱 이름, [전화] 버튼 번호를 한 번에 확인</li>
+<li><b>v1 데이터 가져오기</b>: 고객 블로그에서 Firebase RTDB 내용을 읽어 저장</li>
+<li><b>설치 패키지 생성</b>: <code>tools/customer-setup.js</code> 로 GAS 파일 8개와 고객 테마 생성, 미리보기 확인</li>
+<li><b>고객 로그인 요청</b>: 내장 브라우저에 고객 계정 로그인 화면을 띄우고 대기</li>
+<li><b>콘솔 설정</b>: Firebase 이메일/비밀번호 로그인, Blogger API·Identity Toolkit API, OAuth 동의 화면, 웹 키 허용 주소</li>
+<li><b>GAS 생성</b>: 고객 계정으로 프로젝트 생성·업로드·웹 앱 배포, Firebase 프로젝트 연결</li>
+<li><b>실행</b>: STEP1 확인 → STEP2 코드 배포 → STEP3 데이터·사진 이전 → STEP6 초대 코드</li>
+<li><b>테마 교체</b>: 기존 테마 백업 후 페이지 번호를 넣은 새 테마 적용</li>
+<li><b>확인</b>: STEP4, 모바일 화면, 연락처 저장, 편집기 로그인·저장</li>
+</ol>
+<div class="box">비밀번호 입력과 Google 권한 승인 창(로그인, 스크립트 권한, 약관 동의)은 고객이 직접 누릅니다. Claude는 화면을 띄우고 어디를 누르면 되는지 안내한 뒤 기다립니다.</div>
+
+<h3>판매자 설치 탭으로 진행하기</h3>
+<p>판매자 데모 블로그(miipick-lab.blogspot.com) 첫 화면의 바로가기 줄 맨 앞 <b>[명함 설치]</b>를 누르면 설치 화면이 열립니다. 고객마다 진행 상황이 따로 저장되고, 단계마다 「내가 할 일」, 「Claude가 하는 일」, Claude에 보낼 요청이 나옵니다. <b>[Claude에서 열기]</b>를 누르면 요청이 채워진 새 Claude 대화가 열리고, 끝나면 확인 항목에 표시한 뒤 다음 단계로 넘어갑니다. 고객 블로그에는 이 탭이 나타나지 않습니다.</p>
+<h2>4. 수동 세팅</h2>
+<p>자동 세팅을 쓸 수 없을 때는 고객 계정으로 로그인한 브라우저에서 아래 순서로 진행합니다.</p>
+
+<h3>4-1. 설치 패키지 만들기</h3>
+<pre><code>git clone --depth 1 https://github.com/hoonk740-dotcom/sitelumi-design.git
+cd sitelumi-design/tools/miipick-v2
+node tools/customer-setup.js setup.json pkg</code></pre>
+<p><code>setup.json</code> 항목: <code>id</code>(영문), <code>name</code>(명함 이름), <code>short</code>(12자 이하), <code>account</code>(고객 계정), <code>blogUrl</code>, <code>firebase.projectId</code>, <code>firebase.webKey</code>, <code>source</code>(v1 내보내기 파일, 없으면 null), <code>telFromMobile</code>, <code>ogImage</code>(선택).</p>
+
+<h3>4-2. Firebase · Google Cloud (같은 프로젝트)</h3>
+<ol>
+<li>Firebase 콘솔 › Authentication › 로그인 방법 › <b>이메일/비밀번호</b> 사용 설정</li>
+<li>Google Cloud 콘솔 › API 라이브러리 › <b>Blogger API v3</b>, <b>Identity Toolkit API</b> 사용 설정</li>
+<li>OAuth 동의 화면: 외부 · 앱 이름 「미픽」 · 테스트 사용자에 고객 계정</li>
+<li>사용자 인증 정보 › 웹 키: HTTP 리퍼러에 <code>https://고객블로그.blogspot.com/*</code>, API 제한이 있으면 Identity Toolkit API · Token Service API 포함</li>
+<li>대시보드에서 <b>프로젝트 번호</b> 확인</li>
+</ol>
+
+<h3>4-3. Blogger</h3>
+<ul>
+<li>설정 › 사이트 피드 › 블로그 피드 허용 <b>「전체」</b> (요약이면 데이터가 잘림)</li>
+</ul>
+
+<h3>4-4. GAS</h3>
+<ol>
+<li>script.google.com › 새 프로젝트 › <code>pkg/gas/Code.gs</code> 붙여넣기</li>
+<li>프로젝트 설정 › 「appsscript.json 매니페스트 표시」 → <code>appsscript.json</code> 교체</li>
+<li>[+] › HTML 로 <code>core_js</code> · <code>core_css</code> · <code>qrcode_js</code> · <code>card_json</code> · <code>editor_js</code> · <code>editor_css</code> 만들고 각 내용 붙여넣기</li>
+<li>프로젝트 설정 › Google Cloud Platform 프로젝트 › 프로젝트 변경 → 4-2의 프로젝트 번호</li>
+<li>배포 › 새 배포 › 웹 앱 (실행: 나 · 액세스: 모든 사용자) → 주소를 <code>WEBAPP_URL</code>에 넣고 저장 → 배포 관리 › 새 버전</li>
+</ol>
+
+<h3>4-5. 실행</h3>
+<div class="tw"><table><thead><tr><th>순서</th><th>함수</th><th>통과 기준</th></tr></thead><tbody>
+<tr><td>1</td><td><code>STEP1_check</code></td><td>블로그 연결, Firebase 키, 정적 페이지 저장·읽기 통과 (처음 실행 때 권한 승인)</td></tr>
+<tr><td>2</td><td><code>STEP2_deployCore</code></td><td>편집기 · 코어 · QR 배포 통과</td></tr>
+<tr><td>3</td><td><code>STEP3_migrateCard</code></td><td>사진 · 명함 데이터 페이지 통과 (1~2분)</td></tr>
+<tr><td>4</td><td><code>STEP5_gadgetConfig</code></td><td><code>window.MP_CONFIG = {…};</code> 블록 출력</td></tr>
+<tr><td>5</td><td><code>STEP6_inviteCode</code></td><td>초대 코드 6자리 (7일 유효) → 고객에게 전달</td></tr>
+</tbody></table></div>
+<p>STEP1에서 정적 페이지 저장이 확인되지 않으면 <code>STORE: 'pages'</code>를 <code>'posts'</code>로 바꾸고 다시 실행합니다.</p>
+
+<h3>4-6. 테마 교체</h3>
+<ol>
+<li>Blogger › 테마 › 백업 (되돌리기용)</li>
+<li><code>pkg/theme/고객id-shell-theme.xml</code> 의 <code>window.MP_CONFIG</code> 블록을 STEP5 결과로 교체</li>
+<li>테마 › HTML 편집 › 전체 교체 › 저장</li>
+<li>GAS <code>STEP4_verify</code> 실행 → 모두 통과</li>
+</ol>
+
+<h2>5. 완료 확인</h2>
+<ul>
+<li>휴대폰에서 명함 · 사진 · 공지가 보임</li>
+<li>바로가기 칩 줄이 아래 칸들과 같은 좌우 여백(16px)</li>
+<li>[전화] · [문자] · 링크 버튼 동작, 하단 바 [연락처 저장] → 주소록 저장</li>
+<li>공유 › 홈 화면 추가 시 고객 명함 이름 표시</li>
+<li>「내 명함 고치기」 › 처음이에요 › 초대 코드 + 휴대폰 번호 + 비밀번호 6자리 → 저장 → 새로고침 반영</li>
+</ul>
+
+<h2>6. v1 고객 데이터 이전 기준</h2>
+<div class="tw"><table><thead><tr><th>v1</th><th>v2</th></tr></thead><tbody>
+<tr><td>info (이름·소속·직함·연락처)</td><td>대문 프로필 + 연락처 목록 (휴대폰과 같은 번호의 '전화' 줄은 숨김)</td></tr>
+<tr><td>actions (전화·문자·카톡·링크)</td><td>연락 버튼 (켜진 것만 표시)</td></tr>
+<tr><td>broadcast.notice · banner</td><td>공지 칸 (맨 위 고정)</td></tr>
+<tr><td>gallery · services · guide · event · etc · sns</td><td>갤러리 · 서비스 · 자주 묻는 질문형 · 이력 · 기타 · SNS 칸 (메뉴 순서·표시 여부 유지)</td></tr>
+<tr><td>Firebase Storage 사진</td><td>STEP3가 받아 Blogspot 사진 페이지로 옮김</td></tr>
+<tr><td>pwaConfig (기본값 「miipick 미픽」)</td><td>고객 명함 이름으로 교체</td></tr>
+</tbody></table></div>
+<p>v1 Firebase 데이터와 예전 편집 페이지는 지우지 않습니다. 안정화 후 예전 편집 페이지는 초안으로 되돌립니다.</p>
+
+<h2>7. 업그레이드</h2>
+<ul>
+<li>엔진 수정 → <code>tools/build.sh</code> 로 GAS용 HTML 재생성 → 저장소 커밋</li>
+<li>판매자 블로그(miipick-lab 등): 디씨젼 관리자 GAS의 <code>mpCorePatch</code>로 mp-core 코드 일부를 바로 교체. 방문자는 두 번째 방문부터 새 버전을 받습니다.</li>
+<li>독립형 고객: 고객 GAS에 새 HTML 파일을 올리고 <code>STEP2_deployCore</code> 재실행 (페이지 번호가 그대로라 테마는 그대로)</li>
+</ul>
+
+<h2>8. 문제 해결</h2>
+<div class="tw"><table><thead><tr><th>증상</th><th>원인과 조치</th></tr></thead><tbody>
+<tr><td>STEP1 Blogger 403</td><td>Blogger API 미사용 또는 GAS가 Firebase GCP 프로젝트에 연결 안 됨</td></tr>
+<tr><td>STEP1 Firebase 키 실패</td><td>웹 키 리퍼러에 고객 블로그 없음, API 제한에 Identity Toolkit 없음</td></tr>
+<tr><td>초대 코드 가입 실패</td><td>Firebase 이메일/비밀번호 로그인이 꺼져 있음</td></tr>
+<tr><td>명함 대신 빈 화면</td><td>테마 MP_CONFIG 페이지 번호 오류 → STEP5 결과로 다시 교체</td></tr>
+<tr><td>사진 일부가 안 보임</td><td>STEP3 「받지 못한 사진」 목록 확인 후 편집기에서 다시 올림</td></tr>
+<tr><td>고친 화면이 바로 안 보임</td><td>로더 캐시 — 두 번째 방문부터 반영 (정상)</td></tr>
+</tbody></table></div>
+<p style="font-size:14px;color:#667085">디씨젼 · 미픽 v2 독립형 세팅 기술서 · 2026-12-01</p>
+</div>
