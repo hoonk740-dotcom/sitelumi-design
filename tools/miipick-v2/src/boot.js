@@ -29,6 +29,22 @@
     return new TextDecoder().decode(u);
   }
 
+  /* ── 로그인 공통: 휴대폰 번호 + 비밀번호(4자리 이상). Firebase 는 6자 이상만 받으므로 앞에 정해진 글자를 붙여 저장
+   *    (예전에 6자리로 정한 계정은 원래 비밀번호로도 한 번 더 시도) ── */
+  MP.pwKey = function (pin) { return 'mp!' + String(pin || ''); };
+  MP.fbSignIn = function (key, phone, pin) {
+    function go(pw) {
+      return fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(key), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: phone + '@miipick.card', password: pw, returnSecureToken: true })
+      }).then(function (r) { return r.json(); });
+    }
+    return go(MP.pwKey(pin)).then(function (j) {
+      if (j.error && String(pin).length >= 6 && /INVALID|NOT_FOUND/.test(String(j.error.message))) return go(String(pin));
+      return j;
+    });
+  };
+
   function loadEditor() {
     if (MP.Editor) return Promise.resolve();
     if (loading) return loading;
@@ -126,9 +142,9 @@
   }
   function checkSurvey() {
     var hs = root.location.hash;
-    if (!MP.SURVEY || !/^#(sv=|results$)/.test(hs) || (MP.Survey && MP.Survey.isOpen())) return;
+    if (!MP.SURVEY || !/^#(sv=|svsend=|results$|account$)/.test(hs) || (MP.Survey && MP.Survey.isOpen())) return;
     busy(true);
-    var el = document.getElementById('mp-ed-boot'); if (el) el.textContent = /^#sv=/.test(hs) ? '질문지를 여는 중…' : '상담 결과를 여는 중…';
+    var el = document.getElementById('mp-ed-boot'); if (el) el.textContent = /^#sv=/.test(hs) ? '질문지를 여는 중…' : /^#svsend=/.test(hs) ? '보내기 화면을 여는 중…' : /^#account/.test(hs) ? '계정 설정을 여는 중…' : '상담 결과를 여는 중…';
     loadSurvey().then(function () { busy(false); MP.Survey.route(root.location.hash); })
       .catch(function (e) {
         busy(false);

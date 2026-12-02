@@ -289,3 +289,29 @@
 .mp-crop .chint.avatar { width: 30.8%; aspect-ratio: 1 / 1; left: 34.6%; bottom: -15.4%; border: 2px dashed rgba(255,255,255,.9); border-radius: 22%; background: rgba(255,255,255,.12); }
 .mp-crop[data-shape="circle"] .chint.avatar { border-radius: 50%; }
 .mp-crop[data-shape="square"] .chint.avatar { border-radius: 6%; }
+
+/* 상담사 전용 패널: 질문지 보내기(위) · 받은 결과(아래) */
+.mp-counsel { margin: 14px 16px 0; padding: 16px; background: var(--surface); border: var(--border); box-shadow: var(--shadow); border-radius: var(--r); }
+.mp-cs-h { display: flex; gap: 12px; align-items: flex-start; }
+.mp-cs-h > .ic { flex: none; width: 36px; height: 36px; padding: 8px; border-radius: 12px; color: var(--c-ink); background: var(--c); }
+.mp-cs-h h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--ink); }
+.mp-cs-h p { margin: 3px 0 0; font-size: 13px; line-height: 1.5; color: var(--sub); }
+.mp-cs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.mp-cs-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 92px; padding: 14px 6px; border: 0; border-radius: var(--btn-r); background: var(--well); color: var(--ink); font: inherit; cursor: pointer; transition: transform .15s, background .15s; }
+.mp-cs-btn .ic { width: 26px; height: 26px; color: var(--c-deep); }
+.mp-cs-btn b { font-size: 15px; font-weight: 800; }
+.mp-cs-btn small { font-size: 12px; color: var(--faint); }
+.mp-cs-btn:hover { background: color-mix(in srgb, var(--c) 12%, var(--well)); }
+.mp-cs-btn:active { transform: scale(.97); }
+.mp-cs-btn:focus-visible, .mp-cs-open:focus-visible, .mp-cs-sub button:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.mp-cs-res { padding: 6px; }
+.mp-cs-open { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 0; border-radius: calc(var(--r) - 4px); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.mp-cs-open > .ic:first-child { flex: none; width: 36px; height: 36px; padding: 8px; border-radius: 12px; color: var(--c-ink); background: var(--c); }
+.mp-cs-open span { flex: 1; display: flex; flex-direction: column; }
+.mp-cs-open b { font-size: 16px; font-weight: 800; }
+.mp-cs-open small { font-size: 12px; color: var(--faint); margin-top: 2px; }
+.mp-cs-open .go { width: 18px; height: 18px; color: var(--faint); }
+.mp-cs-sub { display: flex; justify-content: space-between; gap: 8px; padding: 4px 8px 6px; }
+.mp-cs-sub button { display: inline-flex; align-items: center; gap: 5px; padding: 6px 4px; border: 0; background: none; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--sub); cursor: pointer; }
+.mp-cs-sub .ic { width: 14px; height: 14px; }
+@media (prefers-reduced-motion: reduce) { .mp-cs-btn { transition: none; } }

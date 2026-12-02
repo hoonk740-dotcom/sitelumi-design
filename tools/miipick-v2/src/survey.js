@@ -2,7 +2,8 @@
  * 미픽 v2 · 상담 질문지 (문장완성검사 등)
  * ------------------------------------------------------------
  *  #sv=<양식id>[&to=이름]  → 상담받는 분이 작성하는 질문지 (로그인 없음)
- *  #results                 → 명함 주인(상담사)만: 받은 결과 보기 · 질문지 보내기 (휴대폰 번호 + 비밀번호 6자리)
+ *  #results                 → 명함 주인(상담사)만: 받은 결과 보기 (휴대폰 번호 + 비밀번호 4자리 이상)
+ *  #svsend=양식 · #account   → 명함 주인만: 질문지 하나 보내기 · 아이디·비밀번호 바꾸기
  * 결과는 고객 GAS 가 고객 블로그의 비공개 임시글(라벨 mp-survey)에 저장 → 공개되지 않고 검색되지 않음.
  * 양식 정의는 MP.SurveyDefs = { forms:[{ id, title, short, intro, fields, items:[{ n, lead?, parts:[{pre, post?}] }] }] }
  */
@@ -82,7 +83,7 @@
     doc.removeEventListener('keydown', S.onKey);
     var el = S.el; S = null;
     el.remove(); doc.documentElement.classList.remove('sv-lock');
-    if (!silent && /^#(sv=|results)/.test(root.location.hash)) { try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) {} }
+    if (!silent && /^#(sv=|svsend=|results|account)/.test(root.location.hash)) { try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) {} }
   }
   function toast(msg) {
     var t = h('div', { class: 'sv-toast', role: 'status', text: msg });
@@ -214,10 +215,7 @@
     }).catch(function () { return null; });
   }
   function login(phone, pin) {
-    return fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(cfg().fbKey), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: phone + '@miipick.card', password: pin, returnSecureToken: true })
-    }).then(function (r) { return r.json(); }, function () { throw new Error('인터넷 연결을 확인해 주세요.'); }).then(function (j) {
+    return MP.fbSignIn(cfg().fbKey, phone, pin).then(null, function () { throw new Error('인터넷 연결을 확인해 주세요.'); }).then(function (j) {
       if (j.error) throw new Error(/INVALID|NOT_FOUND/.test(j.error.message) ? '휴대폰 번호나 비밀번호가 맞지 않아요.' : /TOO_MANY/.test(j.error.message) ? '여러 번 틀려서 잠시 막혔어요. 몇 분 뒤에 다시 해 주세요.' : '로그인하지 못했어요.');
       authSet({ uid: j.localId, id: j.idToken, rt: j.refreshToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000, phone: phone });
       return j.idToken;
@@ -231,13 +229,19 @@
   }
 
   var O = null;   // 상담사 화면 상태
-  function openResults() {
-    var el = sheet('sv-owner', '상담 결과');
-    O = { el: el, tab: 'list', items: null, open: null, to: '' };
+  /* 상담사 화면: mode = list(받은 결과) · send(질문지 하나 보내기) · account(아이디·비밀번호 바꾸기) — 모두 주인 로그인 필요 */
+  function openOwner(mode, formId) {
+    var el = sheet('sv-owner', mode === 'send' ? '질문지 보내기' : mode === 'account' ? '아이디·비밀번호' : '상담 결과');
+    O = { el: el, mode: mode, form: formId || '', items: null, open: null, to: '' };
     el.appendChild(h('div', { class: 'sv-wrap' }, [h('p', { class: 'sv-muted', text: '확인하는 중…' })]));
     token().then(function (t) { return t ? owned(t).catch(function () { return false; }) : false; })
-      .then(function (ok) { if (ok) { O.tab = 'list'; drawOwner(); load(); } else drawLogin(); });
+      .then(function (ok) { if (ok) enter(); else drawLogin(); });
   }
+  function enter() {
+    if (O.mode === 'list') { drawOwner(); load(); } else drawOwner();
+    if (MP.current && MP.current.update && MP.current.card) { try { MP.current.update(MP.current.card()); } catch (e) {} }   /* 첫 화면에 상담사 메뉴가 바로 보이게 */
+  }
+  function openResults() { openOwner('list'); }
   function ownerHead(title, back) {
     return h('header', { class: 'sv-ohead' }, [
       back ? h('button', { type: 'button', class: 'sv-ic', 'aria-label': '목록으로', onclick: back }, [icon('left')]) : null,
@@ -248,26 +252,26 @@
   function drawLogin() {
     var el = O.el; el.textContent = '';
     var ph = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'username', placeholder: '휴대폰 번호', maxlength: '13' });
-    var pin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'current-password', placeholder: '비밀번호 6자리', maxlength: '6' });
+    var pin = h('input', { type: 'password', autocomplete: 'current-password', placeholder: '비밀번호', maxlength: '20' });
     var msg = h('p', { class: 'sv-err', role: 'alert' });
     var go = h('button', { type: 'submit', class: 'sv-btn pri' }, [h('span', { text: '들어가기' })]);
     var f = h('form', { class: 'sv-login' }, [
       h('div', { class: 'sv-lock-ic' }, [icon('lock')]),
       h('h2', { text: '명함 주인만 볼 수 있어요' }),
-      h('p', { class: 'sv-muted', text: '「내 명함 고치기」와 같은 휴대폰 번호와 비밀번호로 들어갑니다.' }),
+      h('p', { class: 'sv-muted', text: '상담사 아이디(휴대폰 번호)와 비밀번호로 들어갑니다. 「내 명함 고치기」와 같아요.' }),
       ph, pin, msg, go
     ]);
     f.addEventListener('submit', function (e) {
       e.preventDefault();
-      var p = ph.value.replace(/\D/g, ''), n = pin.value.replace(/\D/g, '');
-      if (!/^01\d{8,9}$/.test(p) || n.length !== 6) { msg.textContent = '휴대폰 번호와 비밀번호 6자리를 확인해 주세요.'; return; }
+      var p = ph.value.replace(/\D/g, ''), n = pin.value;
+      if (!/^01\d{8,9}$/.test(p) || n.length < 4) { msg.textContent = '휴대폰 번호와 비밀번호(4자리 이상)를 확인해 주세요.'; return; }
       go.disabled = true; msg.textContent = '';
       login(p, n).then(owned).then(function (ok) {
         if (!ok) throw new Error('이 명함의 주인 번호가 아니에요.');
-        O.tab = 'list'; drawOwner(); load();
+        enter();
       }).catch(function (x) { go.disabled = false; msg.textContent = x.message; });
     });
-    el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead('상담 결과'), f]));
+    el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead(O.mode === 'send' ? '질문지 보내기' : O.mode === 'account' ? '아이디·비밀번호' : '상담 결과'), f]));
     setTimeout(function () { ph.focus(); }, 50);
   }
   function load() {
@@ -279,12 +283,11 @@
   function drawOwner() {
     var el = O.el; el.textContent = '';
     if (O.open) return drawDetail(O.open);
-    var tabs = h('div', { class: 'sv-tabs', role: 'tablist' }, [['list', '받은 결과'], ['send', '질문지 보내기']].map(function (t) {
-      return h('button', { type: 'button', role: 'tab', 'aria-selected': String(O.tab === t[0]), onclick: function () { O.tab = t[0]; drawOwner(); } }, [h('span', { text: t[1] })]);
-    }));
-    var body = h('div', { class: 'sv-obody' });
-    if (O.tab === 'send') drawSend(body); else drawList(body);
-    el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead('상담 결과'), tabs, body]));
+    var body = h('div', { class: 'sv-obody' }), F = formOf(O.form);
+    if (O.mode === 'send') { drawSend(body, O.form); el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead((F ? F.title : '질문지') + ' 보내기'), body])); return; }
+    if (O.mode === 'account') { drawAccount(body); el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead('아이디·비밀번호 바꾸기'), body])); return; }
+    drawList(body);
+    el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead('받은 상담 결과'), body]));
   }
   function answered(d) { var n = 0; (d.answers || []).forEach(function (a) { (a[1] || []).forEach(function (x) { if (String(x || '').trim()) n++; }); }); return n; }
   function totalOf(d) { var F = formOf(d.form); return F ? F.items.reduce(function (s, it) { return s + it.parts.length; }, 0) : 0; }
@@ -297,8 +300,7 @@
     body.appendChild(top);
     if (O.err) body.appendChild(h('p', { class: 'sv-err', text: O.err }));
     if (!O.items.length) {
-      body.appendChild(h('div', { class: 'sv-empty' }, [h('h2', { text: '아직 받은 결과가 없어요' }), h('p', { text: '「질문지 보내기」에서 링크를 복사해 상담받는 분께 보내면, 작성이 끝나는 대로 여기에 쌓입니다.' }),
-        h('button', { type: 'button', class: 'sv-btn pri', onclick: function () { O.tab = 'send'; drawOwner(); } }, [icon('send'), h('span', { text: '질문지 보내기' })])]));
+      body.appendChild(h('div', { class: 'sv-empty' }, [h('h2', { text: '아직 받은 결과가 없어요' }), h('p', { text: '명함 첫 화면의 「상담 질문지 보내기」에서 질문지를 보내면, 작성이 끝나는 대로 여기에 쌓입니다.' })]));
       return;
     }
     body.appendChild(h('ul', { class: 'sv-list' }, O.items.map(function (it) {
@@ -353,11 +355,11 @@
     fb();
     function fb() { var ta = h('textarea', { style: 'position:fixed;left:-9999px;top:0' }); ta.value = text; doc.body.appendChild(ta); ta.select(); try { doc.execCommand('copy'); ok(); } catch (e) { root.prompt('복사해서 쓰세요', text); } ta.remove(); }
   }
-  function drawSend(body) {
+  function drawSend(body, only) {
     var who = h('input', { type: 'text', placeholder: '받는 분 이름 (선택)', maxlength: '20', value: O.to || '' });
     who.addEventListener('input', function () { O.to = who.value.trim(); cards.forEach(function (c) { c.update(); }); });
     body.appendChild(h('label', { class: 'sv-f wide sv-to' }, [h('span', { text: '받는 분 이름' }), who, h('small', { text: '적으면 질문지의 이름 칸이 미리 채워져요.' })]));
-    var cards = defs().map(function (F) {
+    var cards = defs().filter(function (F) { return !only || F.id === only; }).map(function (F) {
       var linkEl = h('code', { class: 'sv-link' });
       function link() { return root.location.origin + '/#sv=' + encodeURIComponent(F.id) + (O.to ? '&to=' + encodeURIComponent(O.to) : ''); }
       function msg() { return '[' + ownerName() + '] ' + (O.to ? O.to + ' 님, ' : '') + '상담 전에 ' + F.title + '를 부탁드립니다. 아래 링크에서 작성해 주세요. 작성 내용은 상담 선생님만 볼 수 있습니다.\n' + link(); }
@@ -380,11 +382,51 @@
     });
   }
 
+  /* 아이디(휴대폰 번호)·비밀번호 바꾸기 → GAS 가 Firebase 계정을 고침 (명함 주인 연결은 그대로) */
+  function drawAccount(body) {
+    var a = authGet() || {};
+    var ph = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'username', maxlength: '13', value: a.phone ? String(a.phone).replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : '' });
+    var p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '4~20자', maxlength: '20' });
+    var p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '한 번 더', maxlength: '20' });
+    var msg = h('p', { class: 'sv-err', role: 'alert' });
+    var go = h('button', { type: 'submit', class: 'sv-btn pri' }, [h('span', { text: '바꾸기' })]);
+    var f = h('form', { class: 'sv-login sv-acct' }, [
+      h('p', { class: 'sv-muted', text: '아이디는 휴대폰 번호예요. 바꾸면 다음부터 새 번호와 새 비밀번호로 들어갑니다. 받은 결과와 명함은 그대로 남아요.' }),
+      h('label', { class: 'sv-f wide' }, [h('span', { text: '아이디 (휴대폰 번호)' }), ph]),
+      h('label', { class: 'sv-f wide' }, [h('span', { text: '새 비밀번호' }), p1]),
+      h('label', { class: 'sv-f wide' }, [h('span', { text: '새 비밀번호 확인' }), p2]),
+      msg, go
+    ]);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p = ph.value.replace(/\D/g, ''), n = p1.value;
+      if (!/^01\d{8,9}$/.test(p)) { msg.textContent = '휴대폰 번호를 확인해 주세요.'; ph.focus(); return; }
+      if (n.length < 4 || n.length > 20) { msg.textContent = '비밀번호는 4~20자로 정해 주세요.'; p1.focus(); return; }
+      if (/^(.)\1+$/.test(n) || '0123456789'.indexOf(n) >= 0) { msg.textContent = '1111, 1234 같은 쉬운 번호는 쓸 수 없어요.'; p1.focus(); return; }
+      if (n !== p2.value) { msg.textContent = '새 비밀번호 두 칸이 서로 달라요.'; p2.focus(); return; }
+      go.disabled = true; msg.textContent = '';
+      token().then(function (t) {
+        if (!t) throw Object.assign(new Error('다시 로그인해 주세요.'), { code: 'AUTH' });
+        return api({ a: 'account', idToken: t, page: cfg().dataPage, phone: p, pin: n });
+      }).then(function () { return login(p, n); }).then(function () {
+        toast('바꿨어요. 다음부터 새 아이디와 비밀번호로 들어가요');
+        setTimeout(function () { close(); }, 1600);
+      }).catch(function (x) {
+        go.disabled = false; msg.textContent = x.message;
+        if (x.code === 'AUTH' || x.code === 'NOT_OWNER') { authSet(null); setTimeout(drawLogin, 1200); }
+      });
+    });
+    body.appendChild(f);
+  }
+
   MP.Survey = {
     route: function (hash) {
       var m = /^#sv=([^&]+)(?:&to=([^&]*))?/.exec(hash || '');
       if (m) { var to = ''; try { to = decodeURIComponent(m[2] || ''); } catch (e) {} openForm(decodeURIComponent(m[1]), to.slice(0, 20)); return true; }
+      var sm = /^#svsend=([^&]+)/.exec(hash || '');
+      if (sm) { openOwner('send', decodeURIComponent(sm[1])); return true; }
       if (hash === '#results') { openResults(); return true; }
+      if (hash === '#account') { openOwner('account'); return true; }
       return false;
     },
     isOpen: function () { return !!S; },

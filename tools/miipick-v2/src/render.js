@@ -42,6 +42,11 @@
     edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
     install: 'M12 3v11M8 10l4 4 4-4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
     doc: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
+    send: 'M4 12l16-8-6 16-2-7z',
+    lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3',
+    user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0',
+    teen: 'M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M6 21a6 6 0 0 1 12 0',
+    child: 'M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6M8 21a4 4 0 0 1 8 0M7 5l2 2M17 5l-2 2',
     insta: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17.5 6.5h.01',
     youtube: 'M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM10 9l5 3-5 3z',
     blog: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3',
@@ -723,7 +728,7 @@
     function chips(visBlocks) {
       var seller = !opts.preview && MP.sellerInstall && MP.sellerInstall();
       var counsel = false;   /* 상담 질문지를 쓰는 명함 + 이 기기에서 주인으로 로그인한 적 있을 때만 [상담 결과] 탭 */
-      try { counsel = !opts.preview && !!MP.SURVEY && localStorage.getItem('mp:owner') === '1'; } catch (e) {}
+      /* 상담사 메뉴는 첫 화면 패널(질문지 보내기·받은 결과)로 옮김 → 칩은 쓰지 않음 */
       if (visBlocks.length < 4 && !seller && !counsel) return null;
       var nav = h('nav', { class: 'mp-chips', 'aria-label': '바로가기' }, (visBlocks.length < 4 ? [] : visBlocks).map(function (b) {
         return h('button', { class: 'mp-chip', type: 'button', 'data-for': 'mp-' + b.id, text: b.title || '보기', onclick: function () {
@@ -752,6 +757,44 @@
       return nav;
     }
 
+    /* ── 상담사 전용 패널 (상담 질문지를 쓰는 명함 + 이 기기에서 주인으로 로그인했을 때만) ── */
+    function isCounselor() {
+      if (opts.preview || !MP.SURVEY) return false;
+      try { return localStorage.getItem('mp:owner') === '1' && !!localStorage.getItem('mp:auth'); } catch (e) { return false; }
+    }
+    function svForms() {
+      var f = MP.SURVEY && MP.SURVEY.forms;
+      return f && f.length ? f : [{ id: 'adult', short: '성인용' }, { id: 'teen', short: '청소년용' }, { id: 'child', short: '아동용' }];
+    }
+    var SV_IC = { adult: 'user', teen: 'teen', child: 'child' };
+    function counselSend() {
+      if (!isCounselor()) return null;
+      return h('section', { class: 'mp-counsel', 'aria-label': '상담 질문지 보내기' }, [
+        h('div', { class: 'mp-cs-h' }, [icon('send'), h('div', null, [h('h2', { text: '상담 질문지 보내기' }),
+          h('p', { text: '눌러서 상담받는 분께 링크를 보내세요. 작성이 끝나면 맨 아래 「받은 상담 결과」에 쌓여요.' })])]),
+        h('div', { class: 'mp-cs-grid' }, svForms().map(function (f) {
+          return h('button', { type: 'button', class: 'mp-cs-btn', onclick: function () { root.location.hash = 'svsend=' + encodeURIComponent(f.id); } }, [
+            icon(SV_IC[f.id] || 'doc'), h('b', { text: f.short || f.title || f.id }), f.n ? h('small', { text: f.n + '문항' }) : null
+          ]);
+        }))
+      ]);
+    }
+    function counselResults() {
+      if (!isCounselor()) return null;
+      return h('section', { class: 'mp-counsel mp-cs-res', 'aria-label': '받은 상담 결과' }, [
+        h('button', { type: 'button', class: 'mp-cs-open', onclick: function () { root.location.hash = 'results'; } }, [
+          icon('doc'), h('span', null, [h('b', { text: '받은 상담 결과' }), h('small', { text: '상담사만 볼 수 있어요' })]), icon('chev', 'go')
+        ]),
+        h('div', { class: 'mp-cs-sub' }, [
+          h('button', { type: 'button', onclick: function () { root.location.hash = 'account'; } }, [icon('lock'), h('span', { text: '아이디·비밀번호 바꾸기' })]),
+          h('button', { type: 'button', onclick: function () {
+            try { localStorage.removeItem('mp:auth'); localStorage.removeItem('mp:owner'); } catch (e) {}
+            draw();
+          } }, [h('span', { text: '로그아웃' })])
+        ])
+      ]);
+    }
+
     /* ── 하단 고정 바 ── */
     function dock() {
       var first = card.actions.filter(function (a) { return a.show && ['tel', 'sms', 'kakao'].indexOf(a.type) >= 0; })[0];
@@ -768,7 +811,7 @@
       var year = now.getFullYear();
       return h('footer', { class: 'mp-foot' }, [
         h('button', { class: 'edit', type: 'button', onclick: function () { if (opts.onEdit) opts.onEdit(); else root.location.hash = 'edit'; } }, [icon('edit'), h('span', { text: '내 명함 고치기' })]),
-        MP.SURVEY && !opts.preview ? h('button', { class: 'edit', type: 'button', onclick: function () { root.location.hash = 'results'; } }, [icon('doc'), h('span', { text: '상담 결과 (상담사 전용)' })]) : null,
+        MP.SURVEY && !opts.preview && !isCounselor() ? h('button', { class: 'edit', type: 'button', onclick: function () { root.location.hash = 'results'; } }, [icon('lock'), h('span', { text: '상담사 로그인' })]) : null,
         h('div', { text: '© ' + year + ' ' + (card.profile.org || card.profile.name || '') }),
         card.plan === 'free' ? h('a', { class: 'make', href: 'https://miipick.blogspot.com/', target: '_blank', rel: 'noopener', text: '미픽으로 내 명함 무료로 만들기' }) : null
       ]);
@@ -798,10 +841,12 @@
       wrap.appendChild(hero());
       var a = actions(); if (a) wrap.appendChild(a);
       var c = contactEl(); if (c) wrap.appendChild(c);
+      var cs1 = counselSend(); if (cs1) wrap.appendChild(cs1);
       var ch = chips(visBlocks); if (ch) wrap.appendChild(ch);
       var blocksEl = h('div', { class: 'mp-blocks' });
       card.blocks.forEach(function (b, i) { if (visBlocks.indexOf(b) >= 0) { var el = blockEl(b, i); if (el) blocksEl.appendChild(el); } });
       wrap.appendChild(blocksEl);
+      var cs2 = counselResults(); if (cs2) wrap.appendChild(cs2);
       wrap.appendChild(footer());
 
       closeLayer();

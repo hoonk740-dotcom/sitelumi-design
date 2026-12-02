@@ -4,7 +4,7 @@
  * MP.Editor.open(view)  view = MP.render() 가 돌려준 화면 (MP.current)
  *  - 명함 화면 그대로 위에서 고침: 고칠 곳을 누르거나 아래 메뉴(기본정보·연락 버튼·연락처·꾸미기·칸 목록)
  *  - 바꾸는 즉시 명함에 미리 보임, [저장]을 눌러야 실제로 저장
- *  - 로그인: 휴대폰 번호 + 비밀번호 6자리 (Firebase), 저장: GAS(MP.API)가 주인 확인 후 Blogspot 페이지에 기록
+ *  - 로그인: 휴대폰 번호 + 비밀번호 4자리 이상 (Firebase), 저장: GAS(MP.API)가 주인 확인 후 Blogspot 페이지에 기록
  *  - 사진: 휴대폰에서 줄여서(웹용 압축) 보내고, 프로필·대문 사진은 '사진 맞추기'로 위치 지정
  */
 (function (root) {
@@ -57,7 +57,7 @@
     setTimeout(function () { t.classList.remove('in'); setTimeout(function () { t.remove(); }, 300); }, ms || 2600);
   }
 
-  /* ───────── 로그인 (Firebase, 휴대폰 번호 + 6자리) ───────── */
+  /* ───────── 로그인 (Firebase, 휴대폰 번호 + 비밀번호 4자리 이상) ───────── */
   function authGet() { try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch (e) { return null; } }
   function authSet(a) { try { if (a) localStorage.setItem(AUTH_KEY, JSON.stringify(a)); else localStorage.removeItem(AUTH_KEY); } catch (e) {} }
   function fbMsg(code) {
@@ -69,11 +69,7 @@
     return '로그인하지 못했어요. (' + code + ')';
   }
   function login(phone, pin) {
-    var key = cfg().fbKey;
-    return fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(key), {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: phone + '@miipick.card', password: pin, returnSecureToken: true })
-    }).then(function (r) { return r.json(); }, function () { throw new Error('인터넷 연결을 확인해 주세요.'); })
+    return MP.fbSignIn(cfg().fbKey, phone, pin).then(null, function () { throw new Error('인터넷 연결을 확인해 주세요.'); })
       .then(function (j) {
         if (j.error) throw new Error(fbMsg(j.error.message));
         var a = { uid: j.localId, id: j.idToken, rt: j.refreshToken, exp: Date.now() + (+j.expiresIn || 3600) * 1000, phone: phone };
@@ -618,21 +614,20 @@
       var a = authGet() || {};
       var phone = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'tel', placeholder: '010-1234-5678', maxlength: '13' });
       phone.value = a.phone ? MP.phoneDisplay(a.phone) : '';
-      var pin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'current-password', placeholder: '숫자 6자리', maxlength: '6', pattern: '[0-9]*' });
+      var pin = h('input', { type: 'password', autocomplete: 'current-password', placeholder: '비밀번호', maxlength: '20' });
       var err = h('p', { class: 'mpe-err', role: 'alert', text: msg || '' });
       var go = h('button', { type: 'submit', class: 'mpe-go', text: '로그인' });
       var first = h('button', { type: 'button', class: 'mpe-first' }, [h('b', { text: '처음이에요 · 비밀번호를 잊었어요' }), h('small', { text: '초대 코드로 내 번호와 비밀번호를 정해요' })]);
       var form = h('form', { class: 'mpe-login' }, [
-        h('p', { class: 'mpe-note', text: '내가 정한 휴대폰 번호와 비밀번호 6자리를 넣어 주세요.' }),
-        field('휴대폰 번호', phone), field('비밀번호 (숫자 6자리)', pin), err, go, first
+        h('p', { class: 'mpe-note', text: '내가 정한 휴대폰 번호(아이디)와 비밀번호를 넣어 주세요.' }),
+        field('휴대폰 번호 (아이디)', phone), field('비밀번호', pin), err, go, first
       ]);
       first.addEventListener('click', function () { claimForm(); });
-      pin.addEventListener('input', function () { pin.value = pin.value.replace(/\D/g, '').slice(0, 6); });
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         var ph = phone.value.replace(/\D/g, '');
         if (!/^01\d{8,9}$/.test(ph)) { err.textContent = '휴대폰 번호를 확인해 주세요.'; phone.focus(); return; }
-        if (!/^\d{6}$/.test(pin.value)) { err.textContent = '비밀번호 숫자 6자리를 넣어 주세요.'; pin.focus(); return; }
+        if (pin.value.length < 4) { err.textContent = '비밀번호를 넣어 주세요. (4자리 이상)'; pin.focus(); return; }
         go.disabled = true; go.textContent = '확인 중…'; err.textContent = '';
         login(ph, pin.value).then(function (t) { return checkOwner(t); }).then(function (r) {
           if (r === true) { done = true; closeSheet(); resolve(true); return; }
@@ -644,13 +639,13 @@
         function num(i) { i.addEventListener('input', function () { i.value = i.value.replace(/\D/g, '').slice(0, 6); }); return i; }
         var code = num(h('input', { type: 'text', inputmode: 'numeric', autocomplete: 'one-time-code', placeholder: '받은 코드 6자리', maxlength: '6' }));
         var ph2 = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'tel', placeholder: '010-1234-5678', maxlength: '13' });
-        var p1 = num(h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'new-password', placeholder: '숫자 6자리', maxlength: '6' }));
-        var p2 = num(h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'new-password', placeholder: '한 번 더', maxlength: '6' }));
+        var p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '4자리 이상', maxlength: '20' });
+        var p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '한 번 더', maxlength: '20' });
         var e2 = h('p', { class: 'mpe-err', role: 'alert' });
         var ok = h('button', { type: 'submit', class: 'mpe-go', text: '이렇게 정하고 시작하기' });
         var f2 = h('form', { class: 'mpe-login' }, [
           h('p', { class: 'mpe-note', text: '명함을 만들어 준 곳에서 받은 초대 코드를 넣고, 앞으로 쓸 내 휴대폰 번호와 비밀번호를 정해 주세요. 비밀번호는 나만 알아요.' }),
-          field('초대 코드', code), field('내 휴대폰 번호', ph2), field('새 비밀번호 (숫자 6자리)', p1), field('새 비밀번호 확인', p2), e2, ok,
+          field('초대 코드', code), field('내 휴대폰 번호', ph2), field('새 비밀번호 (4자리 이상)', p1), field('새 비밀번호 확인', p2), e2, ok,
           h('button', { type: 'button', class: 'mpe-first', onclick: function () { loginSheet(msg).then(resolve); } }, [h('b', { text: '‹ 로그인으로 돌아가기' })])
         ]);
         f2.addEventListener('submit', function (ev) {
@@ -658,8 +653,8 @@
           var ph = ph2.value.replace(/\D/g, '');
           if (!/^\d{6}$/.test(code.value)) { e2.textContent = '초대 코드 6자리를 넣어 주세요.'; code.focus(); return; }
           if (!/^01\d{8,9}$/.test(ph)) { e2.textContent = '휴대폰 번호를 확인해 주세요.'; ph2.focus(); return; }
-          if (!/^\d{6}$/.test(p1.value)) { e2.textContent = '비밀번호는 숫자 6자리로 정해 주세요.'; p1.focus(); return; }
-          if (/^(\d)\1{5}$/.test(p1.value) || '0123456789'.indexOf(p1.value) >= 0 || '9876543210'.indexOf(p1.value) >= 0) { e2.textContent = '111111, 123456 같은 쉬운 번호는 쓸 수 없어요.'; p1.focus(); return; }
+          if (p1.value.length < 4 || p1.value.length > 20) { e2.textContent = '비밀번호는 4~20자로 정해 주세요.'; p1.focus(); return; }
+          if (/^(.)\1+$/.test(p1.value) || '0123456789'.indexOf(p1.value) >= 0) { e2.textContent = '1111, 1234 같은 쉬운 번호는 쓸 수 없어요.'; p1.focus(); return; }
           if (p1.value !== p2.value) { e2.textContent = '새 비밀번호 두 칸이 서로 달라요.'; p2.focus(); return; }
           ok.disabled = true; ok.textContent = '설정하는 중…'; e2.textContent = '';
           api({ a: 'claim', page: cfg().dataPage, code: code.value, phone: ph, pin: p1.value }).then(function (r) {

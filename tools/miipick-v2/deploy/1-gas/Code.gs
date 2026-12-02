@@ -80,7 +80,7 @@ function STEP2_deployCore() {
   if (!app) log_('⚠️ 웹 앱 주소가 없습니다 → 연락처 저장·편집 저장이 동작하지 않음 (CONFIG.WEBAPP_URL 확인)');
   js += '\n;window.MP&&(window.MP.VCF_URL=window.MP.API=' + JSON.stringify(app) +
     ',window.MP.EDITOR=' + JSON.stringify({ blog: CONFIG.BLOG_URL.replace(/\/$/, ''), store: store_(), page: edId }) +
-    (svId ? ',window.MP.SURVEY=' + JSON.stringify({ blog: CONFIG.BLOG_URL.replace(/\/$/, ''), store: store_(), page: svId }) : '') + ');';
+    (svId ? ',window.MP.SURVEY=' + JSON.stringify({ blog: CONFIG.BLOG_URL.replace(/\/$/, ''), store: store_(), page: svId, forms: surveyForms_() }) : '') + ');';
   var corePayload = buildCorePayload_(js, css, ver);
   var qrPayload = 'qr:' + ver + ':' + Utilities.base64Encode(qr, Utilities.Charset.UTF_8);
 
@@ -113,6 +113,9 @@ function STEP3_migrateCard() {
     [['f', m.src], ['t', m.srcThumb]].forEach(function (v) {
       if (!v[1]) return;
       try {
+        if (/^parts:/.test(v[1])) v = [v[0], v[1].slice(6).split('|').map(function (u) { return UrlFetchApp.fetch(u).getContentText().trim(); }).join('')];   // 나눠 보낸 사진 글자 이어 붙이기
+        var dd = String(v[1]).match(/^data:image\/(webp|png|jpeg);base64,([A-Za-z0-9+\/=]+)$/);   // 미리 줄여 넣은 사진 (글자로 된 data 주소)
+        if (dd) { tokens.push({ id: id, v: v[0], fmt: dd[1] === 'webp' ? 'w' : dd[1] === 'png' ? 'p' : 'j', b64: dd[2] }); return; }
         var res = UrlFetchApp.fetch(v[1], { muteHttpExceptions: true, followRedirects: true });
         if (res.getResponseCode() !== 200) throw new Error('HTTP ' + res.getResponseCode());
         var blob = res.getBlob(), type = String(blob.getContentType() || '');
@@ -209,7 +212,7 @@ function STEP6_inviteCode() {
   if (!page) { log_('❌ 명함 데이터 페이지가 없습니다. STEP3 먼저 실행'); return; }
   var code = makeInvite_(page);
   log_('✅ 초대 코드: ' + code + '   (7일 동안 유효, 한 번만 사용)');
-  log_('고객 안내: 명함 맨 아래 [내 명함 고치기] › [처음이에요] › 초대 코드 ' + code + ' + 내 휴대폰 번호 + 원하는 비밀번호 6자리');
+  log_('고객 안내: 명함 맨 아래 [내 명함 고치기] › [처음이에요] › 초대 코드 ' + code + ' + 내 휴대폰 번호 + 원하는 비밀번호(4자리 이상)');
 }
 function makeInvite_(page) {
   var code = String(100000 + Math.floor(Math.random() * 900000));
@@ -222,6 +225,7 @@ function makeInvite_(page) {
  *   { a:'whoami', idToken, page }                       → { ok, owner }
  *   { a:'save', idToken, page, baseRev, card, uploads } → { ok, rev, card }
  *   { a:'claim', page, code, phone, pin }               → { ok }  초대 코드로 주인 등록·비밀번호 설정
+ *   { a:'account', idToken, page, phone, pin }          → { ok }  주인이 아이디(휴대폰)·비밀번호 바꾸기
  *   uploads: { 사진id: { f: base64, t: base64(작은 사진), fmt: 'w'|'j'|'p', w, h } }
  */
 var PHOTO_FMT = { w: 'webp', j: 'jpeg', p: 'png' };
@@ -233,6 +237,7 @@ function doPost(e) {
     if (req.a === 'whoami') out = whoami_(req);
     else if (req.a === 'save') out = save_(req);
     else if (req.a === 'claim') out = claim_(req);
+    else if (req.a === 'account') out = account_(req);
     else if (req.a === 'survey') out = surveySave_(req);
     else if (req.a === 'surveyList') out = surveyList_(req);
     else if (req.a === 'surveyDel') out = surveyDel_(req);
@@ -251,7 +256,7 @@ function claim_(req) {
   var page = String(req.page || ''), phone = String(req.phone || '').replace(/\D/g, ''), pin = String(req.pin || ''), code = String(req.code || '');
   if (!/^\d{5,25}$/.test(page)) fail_('BAD_PAGE', '명함 주소가 올바르지 않아요.');
   if (!/^01\d{8,9}$/.test(phone)) fail_('BAD_PHONE', '휴대폰 번호를 확인해 주세요.');
-  if (!/^\d{6}$/.test(pin)) fail_('BAD_PIN', '비밀번호는 숫자 6자리로 정해 주세요.');
+  if (pin.length < 4 || pin.length > 20) fail_('BAD_PIN', '비밀번호는 4~20자로 정해 주세요.');
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) fail_('BUSY', '잠시 후 다시 해 주세요.');
   try {
@@ -261,12 +266,7 @@ function claim_(req) {
       c.tries++; PROPS.setProperty('CLAIM_' + page, JSON.stringify(c));
       fail_('BAD_CODE', '초대 코드가 맞지 않아요. (' + (5 - c.tries) + '번 남음)');
     }
-    var email = phone + '@miipick.card';
-    var found = fbAdmin_('accounts:lookup', { email: [email] });
-    var uid = found.users && found.users[0] && found.users[0].localId;
-    if (uid) fbAdmin_('accounts:update', { localId: uid, password: pin });
-    else uid = fbAdmin_('accounts', { email: email, password: pin }).localId;
-    if (!uid) fail_('ERROR', '계정을 만들지 못했어요. 잠시 후 다시 해 주세요.');
+    var uid = upsertAccount_(phone, pin);
     PROPS.setProperty('OWNER_' + page, uid);
     PROPS.deleteProperty('CLAIM_' + page);
     return { ok: true };
@@ -274,6 +274,48 @@ function claim_(req) {
     lock.releaseLock();
   }
 }
+/** 비밀번호 → Firebase 에 저장하는 값 (Firebase 는 6자 이상만 받으므로 앞에 정해진 글자를 붙임 · 코어 MP.pwKey 와 같아야 함) */
+function pwKey_(pin) { return 'mp!' + String(pin || ''); }
+/** 휴대폰 번호 계정이 있으면 비밀번호를 고치고, 없으면 만듦 → uid */
+function upsertAccount_(phone, pin) {
+  var email = phone + '@miipick.card';
+  var found = fbAdmin_('accounts:lookup', { email: [email] });
+  var uid = found.users && found.users[0] && found.users[0].localId;
+  if (uid) fbAdmin_('accounts:update', { localId: uid, password: pwKey_(pin) });
+  else uid = fbAdmin_('accounts', { email: email, password: pwKey_(pin) }).localId;
+  if (!uid) fail_('ERROR', '계정을 만들지 못했어요. 잠시 후 다시 해 주세요.');
+  return uid;
+}
+/** 관리자용: 명함 주인 계정을 바로 정함 (아이디 = 휴대폰 번호, 비밀번호 4자리 이상). 편집기에서 setOwner_('010…', '비번') 한 줄로 실행 */
+function setOwner_(phone, pin) {
+  phone = String(phone || '').replace(/\D/g, ''); pin = String(pin || '');
+  var page = PROPS.getProperty('PAGE_DATA');
+  if (!page) { log_('❌ 명함 데이터 페이지가 없습니다. STEP3 먼저 실행'); return; }
+  if (!/^01\d{8,9}$/.test(phone) || pin.length < 4) { log_('❌ 휴대폰 번호·비밀번호(4자리 이상)를 확인'); return; }
+  var uid = upsertAccount_(phone, pin);
+  PROPS.setProperty('OWNER_' + page, uid);
+  log_('✅ 명함 주인 계정: 아이디 ' + phoneShow_(phone) + ' (비밀번호는 정한 값) · 상담 결과·명함 고치기에 같은 계정 사용');
+}
+/** 주인이 아이디(휴대폰 번호)·비밀번호 바꾸기: { a:'account', idToken, page, phone, pin } */
+function account_(req) {
+  var uid = verifyToken_(req.idToken), page = String(req.page || '');
+  if (!page || ownerOf_(page) !== uid) fail_('NOT_OWNER', '명함 주인만 바꿀 수 있어요.');
+  var phone = String(req.phone || '').replace(/\D/g, ''), pin = String(req.pin || '');
+  if (!/^01\d{8,9}$/.test(phone)) fail_('BAD_PHONE', '휴대폰 번호를 확인해 주세요.');
+  if (pin.length < 4 || pin.length > 20) fail_('BAD_PIN', '비밀번호는 4~20자로 정해 주세요.');
+  var email = phone + '@miipick.card';
+  var found = fbAdmin_('accounts:lookup', { email: [email] });
+  var other = found.users && found.users[0] && found.users[0].localId;
+  if (other && other !== uid) fail_('TAKEN', '이미 다른 계정이 쓰는 번호예요. 다른 번호를 넣어 주세요.');
+  fbAdmin_('accounts:update', { localId: uid, email: email, password: pwKey_(pin) });
+  return { ok: true };
+}
+function surveyForms_() {
+  try {
+    return (JSON.parse(file_('survey_defs')).forms || []).map(function (f) { return { id: f.id, title: f.title, short: f.short || '', n: (f.items || []).length }; });
+  } catch (e) { return []; }
+}
+
 /** Firebase 관리자 API (이 GAS 의 Google 계정 권한, cloud-platform) */
 function fbAdmin_(method, body) {
   var res = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + CONFIG.FIREBASE_PROJECT_ID + '/' + method, {
