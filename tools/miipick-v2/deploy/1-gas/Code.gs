@@ -225,7 +225,10 @@ function makeInvite_(page) {
  *   { a:'whoami', idToken, page }                       → { ok, owner }
  *   { a:'save', idToken, page, baseRev, card, uploads } → { ok, rev, card }
  *   { a:'claim', page, code, phone, pin }               → { ok }  초대 코드로 주인 등록·비밀번호 설정
- *   { a:'account', idToken, page, phone, pin }          → { ok }  주인이 아이디(휴대폰)·비밀번호 바꾸기
+ *   { a:'account', idToken, page, phone, pin, mail }    → { ok }  주인이 아이디(휴대폰)·비밀번호·비밀번호 찾기 이메일 바꾸기
+ *   { a:'resetReq', page, phone }                       → { ok, to }  비밀번호 재설정 링크를 이메일로 (30분)
+ *   { a:'resetDo', token, pin }                         → { ok, phone }  링크로 새 비밀번호 정하기
+ *   { a:'acctInfo', idToken, page }                     → { ok, mail }  비밀번호 찾기 이메일(가린 값)
  *   uploads: { 사진id: { f: base64, t: base64(작은 사진), fmt: 'w'|'j'|'p', w, h } }
  */
 var PHOTO_FMT = { w: 'webp', j: 'jpeg', p: 'png' };
@@ -238,6 +241,9 @@ function doPost(e) {
     else if (req.a === 'save') out = save_(req);
     else if (req.a === 'claim') out = claim_(req);
     else if (req.a === 'account') out = account_(req);
+    else if (req.a === 'acctInfo') out = acctInfo_(req);
+    else if (req.a === 'resetReq') out = resetReq_(req);
+    else if (req.a === 'resetDo') out = resetDo_(req);
     else if (req.a === 'survey') out = surveySave_(req);
     else if (req.a === 'surveyList') out = surveyList_(req);
     else if (req.a === 'surveyDel') out = surveyDel_(req);
@@ -302,13 +308,74 @@ function account_(req) {
   if (!page || ownerOf_(page) !== uid) fail_('NOT_OWNER', '명함 주인만 바꿀 수 있어요.');
   var phone = String(req.phone || '').replace(/\D/g, ''), pin = String(req.pin || '');
   if (!/^01\d{8,9}$/.test(phone)) fail_('BAD_PHONE', '휴대폰 번호를 확인해 주세요.');
-  if (pin.length < 4 || pin.length > 20) fail_('BAD_PIN', '비밀번호는 4~20자로 정해 주세요.');
   var email = phone + '@miipick.card';
+  if (!pin) {   /* 비밀번호는 그대로, 비밀번호 찾기 이메일만 바꿀 때 (아이디도 그대로여야 함) */
+    var me = fbAdmin_('accounts:lookup', { localId: [uid] }).users;
+    if (!me || !me[0] || me[0].email !== email) fail_('BAD_PIN', '아이디를 바꿀 때는 새 비밀번호도 정해 주세요.');
+    var m0 = String(req.mail || '').trim();
+    if (m0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m0)) fail_('BAD_MAIL', '이메일 주소를 확인해 주세요.');
+    if (m0) PROPS.setProperty('RESET_EMAIL', m0);
+    return { ok: true };
+  }
+  if (pin.length < 4 || pin.length > 20) fail_('BAD_PIN', '비밀번호는 4~20자로 정해 주세요.');
   var found = fbAdmin_('accounts:lookup', { email: [email] });
   var other = found.users && found.users[0] && found.users[0].localId;
   if (other && other !== uid) fail_('TAKEN', '이미 다른 계정이 쓰는 번호예요. 다른 번호를 넣어 주세요.');
+  var mail = String(req.mail || '').trim();
+  if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) fail_('BAD_MAIL', '이메일 주소를 확인해 주세요.');
   fbAdmin_('accounts:update', { localId: uid, email: email, password: pwKey_(pin) });
+  if (mail) PROPS.setProperty('RESET_EMAIL', mail);
   return { ok: true };
+}
+/* ───── 비밀번호 찾기: 등록 이메일(기본 = 이 GAS 주인 구글 계정)로 30분짜리 재설정 링크 ───── */
+function resetMail_() {
+  var m = PROPS.getProperty('RESET_EMAIL');
+  if (!m) { try { m = Session.getEffectiveUser().getEmail(); } catch (e) { m = ''; } }
+  return m || '';
+}
+function maskMail_(m) { return String(m).replace(/^(.)(.*?)(.)?@/, function (_, a, b, c) { return a + b.replace(/./g, '*') + (c ? '*' : '') + '@'; }); }
+function acctInfo_(req) {
+  var uid = verifyToken_(req.idToken), page = String(req.page || '');
+  if (!page || ownerOf_(page) !== uid) fail_('NOT_OWNER', '명함 주인만 볼 수 있어요.');
+  return { ok: true, mail: resetMail_() };
+}
+function resetReq_(req) {
+  var page = PROPS.getProperty('PAGE_DATA'), uid = page && ownerOf_(page);
+  if (!uid || String(req.page || '') !== page) fail_('NO_OWNER', '아직 주인이 등록되지 않은 명함이에요.');
+  var cache = CacheService.getScriptCache(), n = Number(cache.get('rst_rate') || 0);
+  if (n >= 5) fail_('RATE', '요청이 많아요. 한 시간 뒤에 다시 해 주세요.');
+  cache.put('rst_rate', String(n + 1), 3600);
+  var phone = String(req.phone || '').replace(/\D/g, '');
+  var u = fbAdmin_('accounts:lookup', { localId: [uid] }).users;
+  var email = u && u[0] && u[0].email;
+  if (!email || email !== phone + '@miipick.card') fail_('NOT_OWNER_PHONE', '등록된 아이디(휴대폰 번호)가 아니에요.');
+  var to = resetMail_();
+  if (!to) fail_('NO_MAIL', '비밀번호 찾기 이메일이 없어요. 명함을 만든 곳에 문의해 주세요.');
+  var tok = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '').slice(0, 8);
+  cache.put('rst_' + tok, uid, 1800);
+  var link = CONFIG.BLOG_URL.replace(/\/$/, '') + '/#pwreset=' + tok;
+  var name = (function () { try { return api_('get', '', null, { fields: 'name' }).name || ''; } catch (e) { return ''; } })();
+  MailApp.sendEmail({
+    to: to, name: name || '미픽 명함',
+    subject: '[' + (name || '명함') + '] 비밀번호 다시 정하기',
+    body: '아래 링크를 열어 새 비밀번호를 정해 주세요. 링크는 30분 동안 한 번만 쓸 수 있어요.\n\n' + link + '\n\n아이디: ' + phoneShow_(phone) + '\n직접 요청하지 않았다면 이 메일은 무시해도 됩니다. 비밀번호는 바뀌지 않아요.',
+    htmlBody: '<div style="font-family:sans-serif;font-size:16px;line-height:1.7;color:#111">' +
+      '<p>아래 버튼을 눌러 새 비밀번호를 정해 주세요. 링크는 <b>30분</b> 동안 한 번만 쓸 수 있어요.</p>' +
+      '<p><a href="' + link + '" style="display:inline-block;padding:14px 22px;border-radius:12px;background:#1f7a5a;color:#fff;font-weight:700;text-decoration:none">새 비밀번호 정하기</a></p>' +
+      '<p style="color:#555">아이디: ' + phoneShow_(phone) + '<br>직접 요청하지 않았다면 이 메일은 무시해도 됩니다. 비밀번호는 바뀌지 않아요.</p></div>'
+  });
+  return { ok: true, to: maskMail_(to) };
+}
+function resetDo_(req) {
+  var tok = String(req.token || ''), pin = String(req.pin || '');
+  if (!/^[a-f0-9]{40}$/.test(tok)) fail_('BAD_TOKEN', '링크가 올바르지 않아요.');
+  var cache = CacheService.getScriptCache(), uid = cache.get('rst_' + tok);
+  if (!uid) fail_('BAD_TOKEN', '링크가 만료됐어요. 비밀번호 찾기를 다시 해 주세요.');
+  if (pin.length < 4 || pin.length > 20) fail_('BAD_PIN', '비밀번호는 4~20자로 정해 주세요.');
+  fbAdmin_('accounts:update', { localId: uid, password: pwKey_(pin) });
+  cache.remove('rst_' + tok);
+  var u = fbAdmin_('accounts:lookup', { localId: [uid] }).users;
+  return { ok: true, phone: String(u && u[0] && u[0].email || '').replace(/@.*$/, '') };
 }
 function surveyForms_() {
   try {

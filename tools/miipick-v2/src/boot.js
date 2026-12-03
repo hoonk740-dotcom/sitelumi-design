@@ -142,9 +142,9 @@
   }
   function checkSurvey() {
     var hs = root.location.hash;
-    if (!MP.SURVEY || !/^#(sv=|svsend=|results$|account$)/.test(hs) || (MP.Survey && MP.Survey.isOpen())) return;
+    if (!MP.SURVEY || !/^#(sv=|svsend=|results$|account$|pwreset=)/.test(hs) || (MP.Survey && MP.Survey.isOpen())) return;
     busy(true);
-    var el = document.getElementById('mp-ed-boot'); if (el) el.textContent = /^#sv=/.test(hs) ? '질문지를 여는 중…' : /^#svsend=/.test(hs) ? '보내기 화면을 여는 중…' : /^#account/.test(hs) ? '계정 설정을 여는 중…' : '상담 결과를 여는 중…';
+    var el = document.getElementById('mp-ed-boot'); if (el) el.textContent = /^#sv=/.test(hs) ? '질문지를 여는 중…' : /^#svsend=/.test(hs) ? '보내기 화면을 여는 중…' : /^#account/.test(hs) ? '계정 설정을 여는 중…' : /^#pwreset=/.test(hs) ? '비밀번호 화면을 여는 중…' : '상담 결과를 여는 중…';
     loadSurvey().then(function () { busy(false); MP.Survey.route(root.location.hash); })
       .catch(function (e) {
         busy(false);

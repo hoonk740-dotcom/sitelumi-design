@@ -32,7 +32,8 @@
     sms: '<path d="M4 5h16v11H8l-4 4z"/>', print: '<path d="M7 9V4h10v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
     send: '<path d="M4 12l16-8-6 16-2-7z"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>'
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', sheet: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>',
+    pdf: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M12 11v6M9.5 14.5L12 17l2.5-2.5"/>', mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>'
   };
   function icon(n) {
     var s = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -53,6 +54,7 @@
   }
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function fmtDate(s) { var d = new Date(s); if (isNaN(d)) return ''; return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '. ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function shortDate(s) { var d = new Date(s); if (isNaN(d)) return ''; return (d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '. ') + (d.getMonth() + 1) + '. ' + d.getDate() + '. ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   function api(req) {
     if (!MP.API) return Promise.reject(new Error('저장 주소가 설정되지 않았어요. 명함을 만든 곳에 알려 주세요.'));
     return fetch(MP.API, { method: 'POST', body: JSON.stringify(req) })
@@ -83,7 +85,7 @@
     doc.removeEventListener('keydown', S.onKey);
     var el = S.el; S = null;
     el.remove(); doc.documentElement.classList.remove('sv-lock');
-    if (!silent && /^#(sv=|svsend=|results|account)/.test(root.location.hash)) { try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) {} }
+    if (!silent && /^#(sv=|svsend=|results|account|pwreset=)/.test(root.location.hash)) { try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) {} }
   }
   function toast(msg) {
     var t = h('div', { class: 'sv-toast', role: 'status', text: msg });
@@ -259,7 +261,8 @@
       h('div', { class: 'sv-lock-ic' }, [icon('lock')]),
       h('h2', { text: '명함 주인만 볼 수 있어요' }),
       h('p', { class: 'sv-muted', text: '상담사 아이디(휴대폰 번호)와 비밀번호로 들어갑니다. 「내 명함 고치기」와 같아요.' }),
-      ph, pin, msg, go
+      ph, pin, msg, go,
+      h('button', { type: 'button', class: 'sv-link-btn', onclick: function () { drawForgot(ph.value); } }, [h('span', { text: '비밀번호를 잊으셨나요?' })])
     ]);
     f.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -274,6 +277,149 @@
     el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead(O.mode === 'send' ? '질문지 보내기' : O.mode === 'account' ? '아이디·비밀번호' : '상담 결과'), f]));
     setTimeout(function () { ph.focus(); }, 50);
   }
+  /* 비밀번호 찾기: 아이디(휴대폰 번호) 확인 → 등록 이메일로 30분짜리 링크 */
+  function drawForgot(phone0) {
+    var el = O.el; el.textContent = '';
+    var ph = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'username', placeholder: '휴대폰 번호', maxlength: '13', value: phone0 || '' });
+    var msg = h('p', { class: 'sv-err', role: 'alert' });
+    var go = h('button', { type: 'submit', class: 'sv-btn pri' }, [icon('mail'), h('span', { text: '이메일로 링크 받기' })]);
+    var f = h('form', { class: 'sv-login' }, [
+      h('div', { class: 'sv-lock-ic' }, [icon('mail')]),
+      h('h2', { text: '비밀번호 다시 정하기' }),
+      h('p', { class: 'sv-muted', text: '아이디(휴대폰 번호)를 넣으면, 등록해 둔 이메일로 새 비밀번호를 정하는 링크를 보내 드려요.' }),
+      ph, msg, go,
+      h('button', { type: 'button', class: 'sv-link-btn', onclick: function () { drawLogin(); } }, [h('span', { text: '로그인으로 돌아가기' })])
+    ]);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var p = ph.value.replace(/\D/g, '');
+      if (!/^01\d{8,9}$/.test(p)) { msg.textContent = '휴대폰 번호를 확인해 주세요.'; ph.focus(); return; }
+      go.disabled = true; msg.textContent = '';
+      api({ a: 'resetReq', page: cfg().dataPage, phone: p }).then(function (r) {
+        f.textContent = '';
+        f.appendChild(h('div', { class: 'sv-lock-ic ok' }, [icon('check')]));
+        f.appendChild(h('h2', { text: '이메일을 보냈어요' }));
+        f.appendChild(h('p', { class: 'sv-muted', text: (r.to || '등록된 이메일') + ' 로 보낸 메일의 링크를 30분 안에 열어 새 비밀번호를 정해 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.' }));
+        f.appendChild(h('button', { type: 'button', class: 'sv-btn', onclick: function () { drawLogin(); } }, [h('span', { text: '로그인으로 돌아가기' })]));
+      }).catch(function (x) { go.disabled = false; msg.textContent = x.message; });
+    });
+    el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead('비밀번호 찾기'), f]));
+    setTimeout(function () { ph.focus(); }, 50);
+  }
+  /* 메일 링크(#pwreset=…)로 들어와 새 비밀번호 정하기 → 바로 로그인 */
+  function openReset(tok) {
+    var el = sheet('sv-owner', '새 비밀번호');
+    O = { el: el, mode: 'list', form: '', items: null, open: null, to: '' };
+    var p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '4~20자', maxlength: '20' });
+    var p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '한 번 더', maxlength: '20' });
+    var msg = h('p', { class: 'sv-err', role: 'alert' });
+    var go = h('button', { type: 'submit', class: 'sv-btn pri' }, [h('span', { text: '새 비밀번호로 정하기' })]);
+    var f = h('form', { class: 'sv-login' }, [
+      h('div', { class: 'sv-lock-ic' }, [icon('lock')]),
+      h('h2', { text: '새 비밀번호를 정해 주세요' }),
+      h('label', { class: 'sv-f wide' }, [h('span', { text: '새 비밀번호' }), p1]),
+      h('label', { class: 'sv-f wide' }, [h('span', { text: '새 비밀번호 확인' }), p2]),
+      msg, go
+    ]);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var n = p1.value;
+      if (n.length < 4 || n.length > 20) { msg.textContent = '비밀번호는 4~20자로 정해 주세요.'; p1.focus(); return; }
+      if (/^(.)\1+$/.test(n) || '0123456789'.indexOf(n) >= 0) { msg.textContent = '1111, 1234 같은 쉬운 번호는 쓸 수 없어요.'; p1.focus(); return; }
+      if (n !== p2.value) { msg.textContent = '두 칸이 서로 달라요.'; p2.focus(); return; }
+      go.disabled = true; msg.textContent = '';
+      api({ a: 'resetDo', token: tok, pin: n }).then(function (r) { return login(r.phone, n); }).then(owned).then(function () {
+        toast('새 비밀번호로 정했어요');
+        try { root.history.replaceState(null, '', root.location.pathname + root.location.search + '#results'); } catch (x) {}
+        enter();
+      }).catch(function (x) { go.disabled = false; msg.textContent = x.message; });
+    });
+    el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead('비밀번호 다시 정하기'), f]));
+    setTimeout(function () { p1.focus(); }, 50);
+  }
+
+  /* ───────── 엑셀(.xlsx): 질문지별 시트, 한 사람 = 한 줄 (외부 도구 없이 기기에서 바로 만듦) ───────── */
+  var CRC = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u) { var c = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files) {   /* 압축 없이 묶기(store) — 엑셀·한셀·구글 시트가 그대로 읽음 */
+    var enc = new TextEncoder(), parts = [], cen = [], off = 0;
+    function u16(v) { return [v & 255, (v >>> 8) & 255]; }
+    function u32(v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    files.forEach(function (f) {
+      var name = enc.encode(f[0]), data = enc.encode(f[1]), crc = crc32(data);
+      var head = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+      parts.push(new Uint8Array(head), name, data);
+      cen.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), name);
+      off += head.length + name.length + data.length;
+    });
+    var cs = cen.reduce(function (s, a) { return s + a.length; }, 0);
+    var end = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(cs), u32(off), u16(0)));
+    return new Blob(parts.concat(cen, [end]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+  function xesc(v) { return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function colName(i) { var s = ''; i++; while (i > 0) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+  function sheetXml(rows, widths) {
+    var cols = '<cols>' + widths.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols>';
+    var body = rows.map(function (r, ri) {
+      return '<row r="' + (ri + 1) + '">' + r.map(function (v, ci) {
+        var ref = colName(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : ' s="2"';
+        if (typeof v === 'number') return '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>';
+        return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xesc(v) + '</t></is></c>';
+      }).join('') + '</row>';
+    }).join('');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane xSplit="2" ySplit="1" topLeftCell="C2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>' + cols + '<sheetData>' + body + '</sheetData></worksheet>';
+  }
+  function toXlsx(items) {
+    var groups = {}, order = [];
+    items.forEach(function (it) { var d = it.data || {}, k = d.form || 'etc'; if (!groups[k]) { groups[k] = []; order.push(k); } groups[k].push(it); });
+    var sheets = order.map(function (k, si) {
+      var F = formOf(k) || { title: k, short: k, items: [] };
+      var head = ['작성일', '이름', '나이', '성별', '학년', '반'], widths = [17, 10, 6, 6, 6, 6];
+      F.items.forEach(function (q) { q.parts.forEach(function (p, j) {
+        head.push(q.n + (q.parts.length > 1 ? '-' + (j + 1) : '') + '. ' + (j === 0 && q.lead ? q.lead + ' ' : '') + p.pre + ' ___' + (p.post ? ' ' + p.post : '')); widths.push(28);
+      }); });
+      var rows = [head].concat(groups[k].map(function (it) {
+        var d = it.data || {}, info = d.info || {}, map = {};
+        (d.answers || []).forEach(function (a) { map[a[0]] = a[1] || []; });
+        var r = [fmtDate(d.at || it.published), info.name || '', info.age ? (Number(info.age) || String(info.age)) : '', info.sex || '', info.grade || '', info.cls || ''];
+        F.items.forEach(function (q) { q.parts.forEach(function (p, j) { r.push(String((map[q.n] || [])[j] || '').trim()); }); });
+        return r;
+      }));
+      var nm = String(F.short || F.title || ('시트' + (si + 1))).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31);
+      return { name: nm, xml: sheetXml(rows, widths) };
+    });
+    var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    var ct = X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      sheets.map(function (_, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>';
+    var rels = X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+    var wb = X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      sheets.map(function (s, i) { return '<sheet name="' + xesc(s.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets></workbook>';
+    var wbr = X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets.map(function (_, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') +
+      '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+    var st = X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="맑은 고딕"/></font><font><b/><sz val="11"/><name val="맑은 고딕"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F0"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    var files = [['[Content_Types].xml', ct], ['_rels/.rels', rels], ['xl/workbook.xml', wb], ['xl/_rels/workbook.xml.rels', wbr], ['xl/styles.xml', st]];
+    sheets.forEach(function (s, i) { files.push(['xl/worksheets/sheet' + (i + 1) + '.xml', s.xml]); });
+    return zip(files);
+  }
+  function stamp() { var d = new Date(); return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
+  function saveFile(blob, name) {
+    var url = URL.createObjectURL(blob), a = h('a', { href: url, download: name, style: 'display:none' });
+    doc.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+  }
+  function excel(items, who) {
+    if (!items || !items.length) { toast('받은 결과가 없어요'); return; }
+    var fname = ('상담결과_' + (who || ownerName()) + '_' + stamp() + '.xlsx').replace(/[\\\/:*?"<>|\s]+/g, '_');
+    saveFile(toXlsx(items), fname);
+    toast('엑셀 파일을 내려받았어요');
+  }
+  function pdf(name) {   /* 인쇄 화면에서 「PDF로 저장」 → 파일 이름이 문서 제목을 따름 */
+    var t0 = doc.title; doc.title = String(name).replace(/[\\\/:*?"<>|]+/g, ' ');
+    toast('인쇄 화면에서 「PDF로 저장」을 고르세요');
+    setTimeout(function () { root.print(); setTimeout(function () { doc.title = t0; }, 1000); }, 300);
+  }
+
   function load() {
     O.items = null; drawOwner();
     token().then(function (t) { if (!t) throw Object.assign(new Error('로그인이 만료됐어요.'), { code: 'AUTH' }); return api({ a: 'surveyList', idToken: t }); })
@@ -284,7 +430,7 @@
     var el = O.el; el.textContent = '';
     if (O.open) return drawDetail(O.open);
     var body = h('div', { class: 'sv-obody' }), F = formOf(O.form);
-    if (O.mode === 'send') { drawSend(body, O.form); el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead((F ? F.title : '질문지') + ' 보내기'), body])); return; }
+    if (O.mode === 'send') { drawSend(body, O.form); el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead((F ? (F.short || F.title) + ' 질문지' : '질문지') + ' 보내기'), body])); return; }
     if (O.mode === 'account') { drawAccount(body); el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead('아이디·비밀번호 바꾸기'), body])); return; }
     drawList(body);
     el.appendChild(h('div', { class: 'sv-wrap' }, [ownerHead('받은 상담 결과'), body]));
@@ -295,7 +441,10 @@
     if (O.items === null) { body.appendChild(h('p', { class: 'sv-muted', text: '불러오는 중…' })); return; }
     var top = h('div', { class: 'sv-ltop' }, [
       h('p', { class: 'sv-muted', text: O.items.length ? '최근 ' + O.items.length + '건' : '' }),
-      h('button', { type: 'button', class: 'sv-btn sm', onclick: load }, [icon('refresh'), h('span', { text: '새로고침' })])
+      h('div', { class: 'sv-btns' }, [
+        O.items.length ? h('button', { type: 'button', class: 'sv-btn sm', onclick: function () { excel(O.items); } }, [icon('sheet'), h('span', { text: '엑셀로 받기' })]) : null,
+        h('button', { type: 'button', class: 'sv-btn sm', onclick: load }, [icon('refresh'), h('span', { text: '새로고침' })])
+      ])
     ]);
     body.appendChild(top);
     if (O.err) body.appendChild(h('p', { class: 'sv-err', text: O.err }));
@@ -309,7 +458,7 @@
       return h('li', null, [h('button', { type: 'button', class: 'sv-row', onclick: function () { O.open = it; drawOwner(); } }, [
         h('span', { class: 'sv-av', text: String(info.name || '?').slice(0, 1) }),
         h('span', { class: 'sv-rt' }, [h('b', { text: info.name || '이름 없음' }), h('small', { text: meta })]),
-        h('span', { class: 'sv-rm' }, [h('small', { text: fmtDate(d.at || it.published) }), h('small', { text: answered(d) + ' / ' + totalOf(d) })])
+        h('span', { class: 'sv-rm' }, [h('small', { text: shortDate(d.at || it.published) }), h('small', { text: answered(d) + ' / ' + totalOf(d) })])
       ])]);
     })));
   }
@@ -330,8 +479,9 @@
     el.appendChild(h('div', { class: 'sv-wrap sv-detail' }, [
       ownerHead(F.title, function () { O.open = null; drawOwner(); }),
       h('dl', { class: 'sv-meta' }, [].concat.apply([], meta.map(function (m) { return [h('dt', { text: m[0] }), h('dd', { text: m[1] })]; }))),
-      h('div', { class: 'sv-btns no-print' }, [
-        h('button', { type: 'button', class: 'sv-btn', onclick: function () { root.print(); } }, [icon('print'), h('span', { text: '인쇄·PDF' })]),
+      h('div', { class: 'sv-btns sv-acts no-print' }, [
+        h('button', { type: 'button', class: 'sv-btn', onclick: function () { pdf((info.name || '상담결과') + '_' + (F.short || F.title || '') + '_' + fmtDate(d.at || it.published)); } }, [icon('pdf'), h('span', { text: 'PDF 저장' })]),
+        h('button', { type: 'button', class: 'sv-btn', onclick: function () { excel([it], info.name || '결과'); } }, [icon('sheet'), h('span', { text: '엑셀 받기' })]),
         h('button', { type: 'button', class: 'sv-btn', onclick: function () {
           var txt = F.title + '\n' + meta.map(function (m) { return m[0] + ': ' + m[1]; }).join('\n') + '\n\n' + F.items.map(function (q) {
             var ans = map[q.n] || []; return q.n + '. ' + (q.lead ? q.lead + ' ' : '') + q.parts.map(function (p, k) { return p.pre + ' [' + (ans[k] || '') + '] ' + (p.post || ''); }).join(' / ');
@@ -386,28 +536,39 @@
   function drawAccount(body) {
     var a = authGet() || {};
     var ph = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'username', maxlength: '13', value: a.phone ? String(a.phone).replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : '' });
-    var p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '4~20자', maxlength: '20' });
+    var p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '바꿀 때만 (4~20자)', maxlength: '20' });
     var p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '한 번 더', maxlength: '20' });
+    var ml = h('input', { type: 'email', autocomplete: 'email', placeholder: '불러오는 중…', maxlength: '80' });
+    token().then(function (t) { return t ? api({ a: 'acctInfo', idToken: t, page: cfg().dataPage }) : null; }).then(function (r) { ml.placeholder = '이메일 주소'; if (r && r.mail && !ml.value) ml.value = r.mail; }).catch(function () { ml.placeholder = '이메일 주소'; });
     var msg = h('p', { class: 'sv-err', role: 'alert' });
-    var go = h('button', { type: 'submit', class: 'sv-btn pri' }, [h('span', { text: '바꾸기' })]);
+    var go = h('button', { type: 'submit', class: 'sv-btn pri' }, [h('span', { text: '저장하기' })]);
     var f = h('form', { class: 'sv-login sv-acct' }, [
-      h('p', { class: 'sv-muted', text: '아이디는 휴대폰 번호예요. 바꾸면 다음부터 새 번호와 새 비밀번호로 들어갑니다. 받은 결과와 명함은 그대로 남아요.' }),
+      h('p', { class: 'sv-muted', text: '아이디는 휴대폰 번호예요. 아이디를 바꿀 때는 새 비밀번호도 함께 정해 주세요. 받은 결과와 명함은 그대로 남아요.' }),
       h('label', { class: 'sv-f wide' }, [h('span', { text: '아이디 (휴대폰 번호)' }), ph]),
       h('label', { class: 'sv-f wide' }, [h('span', { text: '새 비밀번호' }), p1]),
       h('label', { class: 'sv-f wide' }, [h('span', { text: '새 비밀번호 확인' }), p2]),
+      h('label', { class: 'sv-f wide' }, [h('span', { text: '비밀번호 찾기 이메일' }), ml, h('small', { text: '비밀번호를 잊었을 때 이 주소로 다시 정하는 링크가 가요.' })]),
       msg, go
     ]);
     f.addEventListener('submit', function (e) {
       e.preventDefault();
-      var p = ph.value.replace(/\D/g, ''), n = p1.value;
+      var p = ph.value.replace(/\D/g, ''), n = p1.value, mail = ml.value.trim();
       if (!/^01\d{8,9}$/.test(p)) { msg.textContent = '휴대폰 번호를 확인해 주세요.'; ph.focus(); return; }
+      if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { msg.textContent = '이메일 주소를 확인해 주세요.'; ml.focus(); return; }
+      if (!n && !p2.value && p === String(a.phone || '')) {
+        go.disabled = true; msg.textContent = '';
+        token().then(function (t) { return api({ a: 'account', idToken: t, page: cfg().dataPage, phone: p, pin: '', mail: mail }); })
+          .then(function () { toast('저장했어요'); setTimeout(function () { close(); }, 1200); })
+          .catch(function (x) { go.disabled = false; msg.textContent = x.message; });
+        return;
+      }
       if (n.length < 4 || n.length > 20) { msg.textContent = '비밀번호는 4~20자로 정해 주세요.'; p1.focus(); return; }
       if (/^(.)\1+$/.test(n) || '0123456789'.indexOf(n) >= 0) { msg.textContent = '1111, 1234 같은 쉬운 번호는 쓸 수 없어요.'; p1.focus(); return; }
       if (n !== p2.value) { msg.textContent = '새 비밀번호 두 칸이 서로 달라요.'; p2.focus(); return; }
       go.disabled = true; msg.textContent = '';
       token().then(function (t) {
         if (!t) throw Object.assign(new Error('다시 로그인해 주세요.'), { code: 'AUTH' });
-        return api({ a: 'account', idToken: t, page: cfg().dataPage, phone: p, pin: n });
+        return api({ a: 'account', idToken: t, page: cfg().dataPage, phone: p, pin: n, mail: mail });
       }).then(function () { return login(p, n); }).then(function () {
         toast('바꿨어요. 다음부터 새 아이디와 비밀번호로 들어가요');
         setTimeout(function () { close(); }, 1600);
@@ -427,6 +588,8 @@
       if (sm) { openOwner('send', decodeURIComponent(sm[1])); return true; }
       if (hash === '#results') { openResults(); return true; }
       if (hash === '#account') { openOwner('account'); return true; }
+      var rm = /^#pwreset=([a-f0-9]{40})$/.exec(hash || '');
+      if (rm) { openReset(rm[1]); return true; }
       return false;
     },
     isOpen: function () { return !!S; },

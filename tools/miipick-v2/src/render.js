@@ -394,7 +394,8 @@
         return h(href ? 'a' : 'button', { class: 'mp-row', href: href, target: ext ? '_blank' : null, rel: ext ? 'noopener' : null, type: href ? null : 'button', onclick: onclick,
           'data-edit': 'contact.' + card.contact.indexOf(c) }, [
           icon(meta[0]),
-          h('span', { class: 'v' }, [label ? h('span', { class: 'k', text: label + '  ' }) : null, document.createTextNode(c.key === 'web' ? c.value.replace(/^https?:\/\//, '').replace(/\/$/, '') : c.value)]),
+          /* 앞의 아이콘이 종류를 알려 주므로 항목명은 화면에서 빼고(직접 만든 항목만 표시), 읽어 주기용으로만 남김 */
+          h('span', { class: 'v', 'aria-label': (label ? label + ' ' : '') + c.value }, [c.key === 'custom' && c.label ? h('span', { class: 'k', text: c.label + '  ' }) : null, document.createTextNode(c.key === 'web' ? c.value.replace(/^https?:\/\//, '').replace(/\/$/, '') : c.value)]),
           go ? icon('chev', 'go') : null
         ]);
       });

@@ -107,6 +107,46 @@ html.sv-lock, html.sv-lock body { overflow: hidden; }
 .sv-sent mark.none { background: var(--well); color: var(--faint); font-weight: 500; }
 .sv-toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 3; padding: 12px 18px; border-radius: 14px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; box-shadow: 0 12px 30px -10px rgba(27,33,48,.5); }
 .sv-toast.out { opacity: 0; transition: opacity .3s; }
+/* 상담사 화면: 글자 크게 · 모바일 버튼 배치 (2칸 격자, 손가락 크기) */
+.sv-owner { font-size: 17px; word-break: keep-all; overflow-wrap: anywhere; }
+.sv-owner .sv-login { margin-top: 3vh; }
+.sv-owner .sv-acct { margin-top: 0; max-width: none; }
+.sv-owner .sv-lock-ic .svi { width: 24px; height: 24px; }
+.sv-owner .sv-rm small:first-child { white-space: nowrap; }
+.sv-owner .sv-ot h1 { font-size: 25px; }
+.sv-owner .sv-ot p { font-size: 14px; }
+.sv-owner .sv-btn { min-height: 52px; font-size: 16px; border-radius: 16px; }
+.sv-owner .sv-btn.sm { min-height: 44px; font-size: 15px; padding: 0 14px; }
+.sv-owner .sv-btn .svi { width: 20px; height: 20px; }
+.sv-owner .sv-rt b { font-size: 18px; }
+.sv-owner .sv-rt small, .sv-owner .sv-rm small { font-size: 14.5px; }
+.sv-owner .sv-av { width: 46px; height: 46px; font-size: 18px; }
+.sv-owner .sv-meta { font-size: 17px; gap: 8px 16px; }
+.sv-owner .sv-meta dt { font-size: 15.5px; }
+.sv-owner .sv-sent { font-size: 17.5px; line-height: 1.75; }
+.sv-owner .sv-sent .sv-pre { font-size: 16.5px; }
+.sv-owner .sv-lead { font-size: 16px; }
+.sv-owner .sv-n { width: 32px; height: 32px; font-size: 14px; }
+.sv-owner .sv-muted { font-size: 16px; }
+.sv-owner .sv-f > span { font-size: 15.5px; }
+.sv-owner .sv-f input, .sv-owner .sv-login input { min-height: 54px; font-size: 17px; }
+.sv-owner .sv-sc-h h3 { font-size: 19px; }
+.sv-owner .sv-login h2 { font-size: 22px; }
+.sv-acts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sv-acts .sv-btn { padding: 0 10px; }
+.sv-ltop { gap: 10px; flex-wrap: wrap; }
+.sv-ltop .sv-btns { gap: 6px; }
+.sv-link-btn { justify-self: center; display: inline-flex; padding: 10px 8px; font-size: 15px; font-weight: 700; color: var(--sub); text-decoration: underline; text-underline-offset: 3px; }
+.sv-lock-ic.ok { background: var(--svc); color: var(--svc-ink); }
+@media (max-width: 560px) {
+  .sv-acts { grid-template-columns: 1fr 1fr; }
+  .sv-acts .sv-btn { min-height: 56px; }
+  .sv-sendcard .sv-btns { display: grid; grid-template-columns: 1fr 1fr; }
+  .sv-sendcard .sv-btns .sv-btn.pri, .sv-sendcard .sv-btns .sv-btn.ghost { grid-column: 1 / -1; }
+  .sv-sendcard .sv-btns .sv-btn { padding: 0 10px; }
+  .sv-owner .sv-wrap { padding-left: 14px; padding-right: 14px; }
+  .sv-owner .sv-ans { grid-template-columns: 30px 1fr; padding: 14px 12px; }
+}
 @media (max-width: 420px) { .sv-info { grid-template-columns: 1fr 1fr; } .sv-head h1 { font-size: 24px; } }
 @media (prefers-reduced-motion: reduce) { .sv, .sv * { animation: none !important; transition: none !important; } }
 @media print {
