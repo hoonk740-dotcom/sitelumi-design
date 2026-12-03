@@ -42,7 +42,8 @@
     up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', photo: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 8"/>',
-    crop: '<path d="M6 2v16h16M2 6h16v16"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>'
+    crop: '<path d="M6 2v16h16M2 6h16v16"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'
   };
   function icon(n) {
     var s = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -95,6 +96,18 @@
     if (!MP.API) return Promise.reject(new Error('저장 주소가 설정되지 않았어요. 관리자에게 알려 주세요.'));
     return fetch(MP.API, { method: 'POST', body: JSON.stringify(req) })     // text/plain → 사전 요청 없이 GAS 로
       .then(function (r) { return r.json(); }, function () { throw new Error('인터넷 연결을 확인해 주세요.'); });
+  }
+  function apiOk(req) {   /* 실패면 오류로 (예전 서버에 없는 기능이면 안내) */
+    return api(req).then(function (r) {
+      if (r && r.ok) return r;
+      var e = new Error(r && r.code === 'BAD_ACTION' ? '이 명함은 아직 이 기능을 쓸 수 없어요. 명함을 만든 곳에 알려 주세요.' : (r && r.msg) || '처리하지 못했어요.');
+      e.code = r && r.code; throw e;
+    });
+  }
+  function pinBad(n) {
+    if (n.length < 4 || n.length > 20) return '비밀번호는 4~20자로 정해 주세요.';
+    if (/^(.)\1+$/.test(n) || '0123456789'.indexOf(n) >= 0) return '1111, 1234 같은 쉬운 번호는 쓸 수 없어요.';
+    return '';
   }
 
   /* ───────── 사진: 줄이기·압축 ───────── */
@@ -617,12 +630,41 @@
       var pin = h('input', { type: 'password', autocomplete: 'current-password', placeholder: '비밀번호', maxlength: '20' });
       var err = h('p', { class: 'mpe-err', role: 'alert', text: msg || '' });
       var go = h('button', { type: 'submit', class: 'mpe-go', text: '로그인' });
-      var first = h('button', { type: 'button', class: 'mpe-first' }, [h('b', { text: '처음이에요 · 비밀번호를 잊었어요' }), h('small', { text: '초대 코드로 내 번호와 비밀번호를 정해요' })]);
+      var first = h('button', { type: 'button', class: 'mpe-first' }, [h('b', { text: '처음이에요' }), h('small', { text: '초대 코드로 내 번호와 비밀번호를 정해요' })]);
+      var forgot = h('button', { type: 'button', class: 'mpe-link', text: '비밀번호를 잊으셨나요?' });
       var form = h('form', { class: 'mpe-login' }, [
         h('p', { class: 'mpe-note', text: '내가 정한 휴대폰 번호(아이디)와 비밀번호를 넣어 주세요.' }),
-        field('휴대폰 번호 (아이디)', phone), field('비밀번호', pin), err, go, first
+        field('휴대폰 번호 (아이디)', phone), field('비밀번호', pin), err, go, forgot, first
       ]);
       first.addEventListener('click', function () { claimForm(); });
+      forgot.addEventListener('click', function () { forgotForm(phone.value); });
+      /* 비밀번호 찾기: 아이디(휴대폰 번호) → 등록 이메일로 30분짜리 링크 */
+      function forgotForm(v) {
+        var ph3 = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'tel', placeholder: '010-1234-5678', maxlength: '13', value: v || '' });
+        var e3 = h('p', { class: 'mpe-err', role: 'alert' });
+        var send = h('button', { type: 'submit', class: 'mpe-go', text: '이메일로 링크 받기' });
+        var f3 = h('form', { class: 'mpe-login' }, [
+          h('p', { class: 'mpe-note', text: '아이디(휴대폰 번호)를 넣으면, 등록해 둔 이메일로 새 비밀번호를 정하는 링크를 보내 드려요. 링크를 열기 전에는 비밀번호가 바뀌지 않아요.' }),
+          field('휴대폰 번호 (아이디)', ph3), e3, send,
+          h('button', { type: 'button', class: 'mpe-first', onclick: function () { loginSheet(msg).then(resolve); } }, [h('b', { text: '‹ 로그인으로 돌아가기' })])
+        ]);
+        f3.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var ph = ph3.value.replace(/\D/g, '');
+          if (!/^01\d{8,9}$/.test(ph)) { e3.textContent = '휴대폰 번호를 확인해 주세요.'; ph3.focus(); return; }
+          send.disabled = true; send.textContent = '보내는 중…'; e3.textContent = '';
+          apiOk({ a: 'resetReq', page: cfg().dataPage, phone: ph }).then(function (r) {
+            f3.textContent = '';
+            f3.appendChild(h('p', { class: 'mpe-note ok', text: (r.to || '등록된 이메일') + ' 로 메일을 보냈어요. 30분 안에 메일의 「새 비밀번호 정하기」를 눌러 주세요. 메일이 안 보이면 스팸함도 확인해 주세요.' }));
+            f3.appendChild(h('button', { type: 'button', class: 'mpe-first', onclick: function () { loginSheet(msg).then(resolve); } }, [h('b', { text: '‹ 로그인으로 돌아가기' })]));
+          }).catch(function (x) { e3.textContent = x.message; send.disabled = false; send.textContent = '이메일로 링크 받기'; });
+        });
+        openSheet('비밀번호 찾기', function (b) { b.appendChild(f3); }, { login: true });
+        var hd3 = S.sheet.querySelector('.done');
+        hd3.textContent = '나가기';
+        hd3.onclick = function (e) { e.stopPropagation(); if (!done) { closeSheet(); resolve(false); } };
+        setTimeout(function () { ph3.focus(); }, 300);
+      }
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         var ph = phone.value.replace(/\D/g, '');
@@ -678,6 +720,83 @@
       head.textContent = '나가기';
       head.onclick = function (e) { e.stopPropagation(); if (!done) { closeSheet(); resolve(false); } };
       setTimeout(function () { (phone.value ? pin : phone).focus(); }, 300);
+    });
+  }
+  /* 메일 링크(#pwreset=…)로 들어왔을 때: 새 비밀번호 정하기 → 바로 로그인 */
+  function resetSheet(tok) {
+    return new Promise(function (resolve) {
+      var p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '4자리 이상', maxlength: '20' });
+      var p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '한 번 더', maxlength: '20' });
+      var err = h('p', { class: 'mpe-err', role: 'alert' });
+      var go = h('button', { type: 'submit', class: 'mpe-go', text: '새 비밀번호로 정하기' });
+      var done = false;
+      var f = h('form', { class: 'mpe-login' }, [
+        h('p', { class: 'mpe-note', text: '앞으로 쓸 새 비밀번호를 정해 주세요. 정하면 바로 명함 고치기로 들어가요.' }),
+        field('새 비밀번호 (4자리 이상)', p1), field('새 비밀번호 확인', p2), err, go
+      ]);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var n = p1.value, bad = pinBad(n);
+        if (bad) { err.textContent = bad; p1.focus(); return; }
+        if (n !== p2.value) { err.textContent = '두 칸이 서로 달라요.'; p2.focus(); return; }
+        go.disabled = true; go.textContent = '정하는 중…'; err.textContent = '';
+        apiOk({ a: 'resetDo', token: tok, pin: n }).then(function (r) { return login(r.phone, n); }).then(checkOwner).then(function (r) {
+          if (r !== true) throw new Error(r);
+          done = true; closeSheet(); toast('새 비밀번호로 정했어요', 3000);
+          try { root.history.replaceState(null, '', root.location.pathname + root.location.search + '#edit'); } catch (x) {}
+          resolve(true);
+        }).catch(function (x) { err.textContent = x.message || '정하지 못했어요.'; go.disabled = false; go.textContent = '새 비밀번호로 정하기'; });
+      });
+      openSheet('비밀번호 다시 정하기', function (b) { b.appendChild(f); }, { login: true });
+      var hd = S.sheet.querySelector('.done');
+      hd.textContent = '나가기';
+      hd.onclick = function (e) { e.stopPropagation(); if (!done) { closeSheet(); resolve(false); } };
+      setTimeout(function () { p1.focus(); }, 300);
+    });
+  }
+  /* 내 계정: 아이디(휴대폰 번호)·비밀번호·비밀번호 찾기 이메일 바꾸기, 로그아웃 */
+  function accountSheet() {
+    openSheet('내 계정', function (b) {
+      var a = authGet() || {};
+      var ph = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'tel', maxlength: '13', value: a.phone ? MP.phoneDisplay(a.phone) : '' });
+      var p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '바꿀 때만 (4자리 이상)', maxlength: '20' });
+      var p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: '한 번 더', maxlength: '20' });
+      var ml = h('input', { type: 'email', autocomplete: 'email', placeholder: '불러오는 중…', maxlength: '80' });
+      var err = h('p', { class: 'mpe-err', role: 'alert' });
+      var go = h('button', { type: 'submit', class: 'mpe-go', text: '계정 저장하기' });
+      token().then(function (t) { return t ? api({ a: 'acctInfo', idToken: t, page: cfg().dataPage }) : null; })
+        .then(function (r) { ml.placeholder = '이메일 주소'; if (r && r.ok && r.mail && !ml.value) ml.value = r.mail; }, function () { ml.placeholder = '이메일 주소'; });
+      var f = h('form', { class: 'mpe-login' }, [
+        h('p', { class: 'mpe-note', text: '아이디는 휴대폰 번호예요. 아이디를 바꿀 때는 새 비밀번호도 함께 정해 주세요. 명함 내용은 그대로 남아요.' }),
+        field('아이디 (휴대폰 번호)', ph), field('새 비밀번호', p1), field('새 비밀번호 확인', p2),
+        field('비밀번호 찾기 이메일', ml, '비밀번호를 잊었을 때 이 주소로 다시 정하는 링크가 가요.'),
+        err, go,
+        h('button', { type: 'button', class: 'mpe-first', onclick: function () {
+          if (S.dirty && !root.confirm('저장하지 않은 내용이 있어요. 저장하지 않고 로그아웃할까요?')) return;
+          authSet(null); try { localStorage.removeItem('mp:owner'); } catch (x) {} close(true); toast('로그아웃했어요');
+        } }, [h('b', { text: '로그아웃' }), h('small', { text: '이 기기에서 로그인 정보를 지워요' })])
+      ]);
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var p = ph.value.replace(/\D/g, ''), n = p1.value, mail = ml.value.trim();
+        if (!/^01\d{8,9}$/.test(p)) { err.textContent = '휴대폰 번호를 확인해 주세요.'; ph.focus(); return; }
+        if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { err.textContent = '이메일 주소를 확인해 주세요.'; ml.focus(); return; }
+        var pinOnly = !n && !p2.value;
+        if (pinOnly && p !== String(a.phone || '')) { err.textContent = '아이디를 바꿀 때는 새 비밀번호도 정해 주세요.'; p1.focus(); return; }
+        if (!pinOnly) {
+          var bad = pinBad(n); if (bad) { err.textContent = bad; p1.focus(); return; }
+          if (n !== p2.value) { err.textContent = '새 비밀번호 두 칸이 서로 달라요.'; p2.focus(); return; }
+        }
+        go.disabled = true; go.textContent = '저장하는 중…'; err.textContent = '';
+        token().then(function (t) {
+          if (!t) throw new Error('다시 로그인해 주세요.');
+          return apiOk({ a: 'account', idToken: t, page: cfg().dataPage, phone: p, pin: pinOnly ? '' : n, mail: mail });
+        }).then(function () { return pinOnly ? null : login(p, n); }).then(function () {
+          toast(pinOnly ? '저장했어요' : '바꿨어요. 다음부터 새 아이디와 비밀번호로 들어가요', 3200);
+          closeSheet();
+        }).catch(function (x) { err.textContent = x.message || '저장하지 못했어요.'; go.disabled = false; go.textContent = '계정 저장하기'; });
+      });
+      b.appendChild(f);
     });
   }
   /** 로그인한 사람이 이 명함 주인인지 → true 또는 안내 문구 */
@@ -754,7 +873,7 @@
   }
   function onUnload(e) { if (S && S.dirty) { e.preventDefault(); e.returnValue = ''; } }
 
-  function open(view) {
+  function open(view, opt) {
     if (S || !view) return;
     MP.__pend = MP.__pend || {};
     var base = clone(view.card());
@@ -769,7 +888,7 @@
     function nb(ic, label, fn) { return h('button', { type: 'button', onclick: function () { fn(); } }, [icon(ic), h('span', { text: label })]); }
     var bar = h('nav', { class: 'mpe-bar', 'aria-label': '편집 메뉴' }, [
       nb('user', '기본 정보', profileSheet), nb('tap', '연락 버튼', actionsSheet), nb('phone', '연락처', contactSheet),
-      nb('palette', '꾸미기', styleSheet), nb('list', '칸 목록', blocksSheet)
+      nb('palette', '꾸미기', styleSheet), nb('list', '칸 목록', blocksSheet), nb('lock', '내 계정', accountSheet)
     ]);
     S.top = top; S.bar = bar;
     doc.body.appendChild(top); doc.body.appendChild(bar);
@@ -777,7 +896,7 @@
     view.root.addEventListener('click', onTap, true);
     root.addEventListener('hashchange', onHash);
     root.addEventListener('beforeunload', onUnload);
-    ensureAuth().then(function (ok) {
+    (opt && opt.reset ? resetSheet(opt.reset) : ensureAuth()).then(function (ok) {
       if (!ok) { close(true); return; }
       toast('고치고 싶은 곳을 누르거나, 아래 메뉴를 눌러 보세요', 3500);
     });
@@ -796,7 +915,7 @@
     try { s.view.update(s.orig); } catch (e) {}
     Object.keys(MP.__pend || {}).forEach(function (k) { if (String(MP.__pend[k]).indexOf('blob:') === 0) URL.revokeObjectURL(MP.__pend[k]); });
     MP.__pend = {}; pageCache = {};
-    if (root.location.hash === '#edit') { try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) {} }
+    if (root.location.hash === '#edit' || /^#pwreset=/.test(root.location.hash)) { try { root.history.replaceState(null, '', root.location.pathname + root.location.search); } catch (e) {} }
   }
 
   MP.Editor = {

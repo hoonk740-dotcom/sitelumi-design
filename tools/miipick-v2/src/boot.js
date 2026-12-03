@@ -73,9 +73,11 @@
   }
 
   function check() {
-    if (root.location.hash !== '#edit' || !MP.current || (MP.Editor && MP.Editor.isOpen && MP.Editor.isOpen())) return;
+    var hs = root.location.hash, rm = /^#pwreset=([a-f0-9]{40})$/.exec(hs);
+    if (rm && MP.SURVEY) return;   /* 상담 질문지를 쓰는 명함은 상담사 화면이 맡음 */
+    if ((hs !== '#edit' && !rm) || !MP.current || (MP.Editor && MP.Editor.isOpen && MP.Editor.isOpen())) return;
     busy(true);
-    loadEditor().then(function () { busy(false); MP.Editor.open(MP.current); })
+    loadEditor().then(function () { busy(false); MP.Editor.open(MP.current, rm ? { reset: rm[1] } : null); })
       .catch(function (e) {
         busy(false);
         root.alert('편집기를 열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.\n(' + (e && e.message || '오류') + ')');
