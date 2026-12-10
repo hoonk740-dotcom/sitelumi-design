@@ -3,7 +3,7 @@
  "code": "RP261210-SPA-V",
  "kind": "report",
  "brand": "송해온",
- "updated": "2026-12-11T01:08:52+09:00",
+ "updated": "2026-12-11T01:46:53+09:00",
  "repo": {
   "url": "https://github.com/hoonk740-dotcom/sitelumi-design",
   "dir": "ads/RP261210-SPA-V/ref/"
@@ -385,19 +385,19 @@
   },
   {
    "name": "h_4k",
-   "drive": "1u-az0tu45ssWkSxwBmVjjIJjeiJ7i23P"
+   "url": "https://github.com/hoonk740-dotcom/sitelumi-design/releases/download/RP261210-SPA-V-v2/songhaeon_spa_h_4k_v2.mp4"
   },
   {
    "name": "h_fhd",
-   "drive": "1wbg1N-yV4TSgk6K5TYYBCYJx8zNv2Fx_"
+   "url": "https://github.com/hoonk740-dotcom/sitelumi-design/releases/download/RP261210-SPA-V-v2/songhaeon_spa_h_fhd_v2.mp4"
   },
   {
    "name": "v_4k",
-   "drive": "1aLwSc5QIGvM4JKEGS77MFACAyIOlny-9"
+   "url": "https://github.com/hoonk740-dotcom/sitelumi-design/releases/download/RP261210-SPA-V-v2/songhaeon_spa_v_4k_v2.mp4"
   },
   {
    "name": "v_fhd",
-   "drive": "1CVSFEu41FMEoEXHX3cF5wgVSlwczxqll"
+   "url": "https://github.com/hoonk740-dotcom/sitelumi-design/releases/download/RP261210-SPA-V-v2/songhaeon_spa_v_fhd_v2.mp4"
   }
  ],
  "files": [
@@ -426,5 +426,5 @@
    "bytes": 1189
   }
  ],
- "integrity": "sha256-d9b5a78af8b44755f285d20fed9871ad2b5c256039cf39db427c4794f5de3a07"
+ "integrity": "sha256-94280621c8c7f69d4785c0872c0ca8b6f390fbabeb051ff3eac2df221de5c6fd"
 }
