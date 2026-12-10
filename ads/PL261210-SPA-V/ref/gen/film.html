@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:'PT';src:url('../songhaeon-adrecruit/node_modules/pretendard/dist/web/static/woff2/Pretendard-Regular.woff2') format('woff2');font-weight:400}
+@font-face{font-family:'PT';src:url('../songhaeon-adrecruit/node_modules/pretendard/dist/web/static/woff2/Pretendard-Medium.woff2') format('woff2');font-weight:500}
+@font-face{font-family:'PT';src:url('../songhaeon-adrecruit/node_modules/pretendard/dist/web/static/woff2/Pretendard-SemiBold.woff2') format('woff2');font-weight:600}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:#110E0B;overflow:hidden}
+#stage{position:relative;overflow:hidden;background:#110E0B;font-family:'PT',sans-serif;word-break:keep-all}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.scrim{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(to top,rgba(17,14,11,.55),rgba(17,14,11,0));pointer-events:none}
+.cap{position:absolute;left:0;right:0;text-align:center;color:#FFF8EE;font-weight:500;letter-spacing:.06em;white-space:nowrap;text-shadow:0 2px 24px rgba(17,14,11,.45);opacity:0}
+.cap small{display:block;font-weight:400;letter-spacing:.3em;color:#E8D0A0}
+.end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0}
+.end img{display:block;border-radius:24px}
+.end .nm{color:#FFF8EE;font-weight:600;letter-spacing:.22em;white-space:nowrap}
+.end .en{color:#E8D0A0;font-weight:400;letter-spacing:.28em;white-space:nowrap}
+.end .ad{color:rgba(246,240,229,.78);font-weight:400;letter-spacing:.08em;white-space:nowrap}
+.end>*{opacity:0}
+</style></head>
+<body><div id="stage"><canvas id="c"></canvas><div class="scrim"></div></div>
+<script>
+const O=new URLSearchParams(location.search).get('o')||'h';
+const H=O==='h', W=H?1920:1080, HT=H?1080:1920, DPR=window.devicePixelRatio||1;
+const st=document.getElementById('stage'); st.style.width=W+'px'; st.style.height=HT+'px';
+const cv=document.getElementById('c'); cv.width=W*DPR; cv.height=HT*DPR;
+const BAR=60/68*4, T0=0.5; // 68BPM 4/4, 음악 첫 마디 0.5초 — 컷은 마디에 맞춘다
+const CUT=[0,...[1,2,3,4,5,6,7].map(k=>T0+BAR*k),30];
+// 장면: img, 카메라(z0→z1, c0→c1, 세로 cx), 효과 id·세기
+const SH=[
+ {img:'p75',z:[1.0,1.13],c:[[.45,.56],[.42,.6]],vx:[.30,.36],fx:1,water:.0045,steam:.18,glow:0,rays:0,sway:0},
+ {img:'p40',z:[1.04,1.16],c:[[.52,.56],[.58,.52]],vx:[.62,.66],fx:2,water:.003,steam:1.0,glow:0,rays:0,sway:0},
+ {img:'p85',z:[1.18,1.02],c:[[.49,.62],[.49,.56]],vx:[.49,.49],fx:3,water:.006,steam:.25,glow:0,rays:0,sway:0},
+ {img:'p91',z:[1.0,1.15],c:[[.55,.58],[.56,.63]],vx:[.52,.56],fx:4,water:0,steam:0,glow:.6,rays:1.0,sway:0},
+ {img:'p17',z:[1.14,1.0],c:[[.5,.55],[.5,.52]],vx:[.5,.5],fx:5,water:0,steam:0,glow:1.0,rays:0,sway:0},
+ {img:'p32',z:[1.02,1.12],c:[[.42,.6],[.55,.6]],vx:[.36,.5],fx:6,water:0,steam:0,glow:0,rays:0,sway:1.0},
+ {img:'p78',z:[1.16,1.0],c:[[.36,.66],[.42,.6]],vx:[.30,.36],fx:7,water:.0042,steam:.22,glow:0,rays:0,sway:0},
+ {img:'pend',z:[1.06,1.0],c:[[.5,.5],[.5,.5]],vx:[.5,.5],fx:0,water:0,steam:0,glow:0,rays:0,sway:0}];
+const CAPS=[
+ {s:0,html:'<small style="font-size:'+(H?56:58)+'px;margin-bottom:'+(H?10:14)+'px">지하</small>993m',size:150},
+ {s:1,html:'깊은 곳에 잠들어 있던 바다가',size:H?66:62},
+ {s:2,html:'송도에서 당신을 기다립니다',size:H?66:62},
+ {s:4,html:'온기는 천천히 스며들고',size:H?66:62},
+ {s:5,html:'시간은 조용히 느려집니다',size:H?66:62},
+ {s:6,html:'도심 속, 바다의 쉼표',size:H?72:66}];
+const capEls=CAPS.map(c=>{const e=document.createElement('div');e.className='cap';e.innerHTML=c.html;e.style.fontSize=c.size+'px';
+ e.style.bottom=(H?(c.s===0?150:120):(c.s===0?360:330))+'px';st.appendChild(e);return e});
+const end=document.createElement('div');end.className='end';st.appendChild(end);
+end.innerHTML='<img src="assets/img/logo.png"><div class="nm">송해온 해수온천</div><div class="en">PREMIUM SEA WATER SPA</div><div class="ad">인천 송도 · 리치센트럴 B1</div>';
+const [eLogo,eNm,eEn,eAd]=end.children;
+eLogo.style.width=eLogo.style.height=(H?230:300)+'px';
+eNm.style.fontSize=(H?76:80)+'px';eNm.style.marginTop=(H?44:60)+'px';
+eEn.style.fontSize=(H?54:56)+'px';if(!H)eEn.style.letterSpacing='.12em';eEn.style.marginTop=(H?14:20)+'px';
+eAd.style.fontSize=(H?54:56)+'px';eAd.style.marginTop=(H?36:48)+'px';
+
+const gl=cv.getContext('webgl',{premultipliedAlpha:false,preserveDrawingBuffer:true,antialias:false});
+const VS='attribute vec2 p;varying vec2 s;void main(){s=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0,1);}';
+const FS=`precision highp float;varying vec2 s;uniform sampler2D tex;uniform float t,alpha,oa,ia,z,water,steam,glow,rays,sway,bright;uniform vec2 c;uniform int fx;uniform vec2 res;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+float ell(vec2 u,vec2 o,vec2 r){vec2 d=(u-o)/r;return 1.-smoothstep(.75,1.,dot(d,d));}
+float wmask(vec2 u){
+ if(fx==1) return smoothstep(.6,.64,u.y)*(1.-smoothstep(-.02,.02,u.y-.93*u.x-.72));
+ if(fx==2) return smoothstep(.58,.63,u.y)*(1.-smoothstep(.86,.9,u.y))*(1.-smoothstep(-.02,.02,u.y-(1.-.756*(u.x-.55))));
+ if(fx==3) return max(ell(u,vec2(.49,.648),vec2(.165,.042)),max(ell(u,vec2(.43,.575),vec2(.1,.018)),ell(u,vec2(.65,.58),vec2(.09,.018))));
+ if(fx==7) return smoothstep(.555,.59,u.y)*(1.-smoothstep(-.02,.02,u.x-(.7-.6*(u.y-.55))));
+ return 0.;}
+float smask(vec2 u){
+ if(fx==2) return smoothstep(.15,.4,u.y)*(1.-smoothstep(.78,.95,u.y));
+ if(fx==1||fx==7) return smoothstep(.45,.6,u.y)*(1.-smoothstep(.75,.9,u.y));
+ if(fx==3) return smoothstep(.45,.58,u.y)*(1.-smoothstep(.68,.75,u.y))*(1.-smoothstep(.2,.3,abs(u.x-.49)));
+ return 0.;}
+float gmask(vec2 u){
+ if(fx==5) return max(1.-smoothstep(.2,.25,u.x),smoothstep(.66,.71,u.x))*smoothstep(.22,.3,u.y)*(1.-smoothstep(.8,.9,u.y));
+ if(fx==4) return smoothstep(.3,.6,u.y);
+ return 0.;}
+void main(){
+ vec2 win=oa>ia?vec2(1.,ia/oa):vec2(oa/ia,1.); win/=z;
+ vec2 cc=clamp(c,win*.5,1.-win*.5);
+ vec2 u=cc+(s-.5)*win;
+ float wm=wmask(u)*step(.0001,water);
+ if(wm>0.){
+  float persp=mix(.35,1.,smoothstep(.55,1.,u.y));
+  vec2 q=vec2(u.x*14.,u.y*48./persp);
+  float a=fbm(q+vec2(t*.35,-t*.9)), b=fbm(q*1.3+vec2(-t*.25,t*.6)+3.1);
+  vec2 d=vec2(a-.5,b-.5)*water*persp*(fx==3?2.2:1.);
+  u+=d*wm;
+ }
+ if(fx==6){float sm=(1.-smoothstep(.45,.5,u.x))*smoothstep(.3,.38,u.y)*(1.-smoothstep(.53,.58,u.y));
+  u.x+=sin(t*1.3+u.y*40.+u.x*12.)*.0012*sway*sm; u.y+=cos(t*1.1+u.x*30.)*.0006*sway*sm;}
+ vec3 col=texture2D(tex,u).rgb;
+ if(wm>0.){float caus=fbm(vec2(u.x*40.,u.y*120.)+vec2(t*.6,-t*.4));col+=vec3(1.,.95,.8)*pow(smoothstep(.55,.85,caus),3.)*.10*wm;}
+ float sa=steam*smask(u);
+ if(sa>0.){float f1=fbm(vec2(u.x*3.+t*.03,u.y*4.+t*.16)), f2=fbm(vec2(u.x*6.-t*.02,u.y*7.+t*.24)+5.);
+  float m=smoothstep(.42,.85,f1*.65+f2*.45);col=mix(col,vec3(1.,.97,.92),m*.38*sa);}
+ float gm=gmask(u);
+ if(glow>0.){col*=1.+glow*gm*(.07+.07*sin(t*1.7+u.y*3.));}
+ if(rays>0.){vec2 d=u-vec2(.56,-.25);float an=atan(d.x,d.y);float r=fbm(vec2(an*9.,t*.12));
+  col+=vec3(1.,.78,.48)*pow(smoothstep(.45,.85,r),2.)*.10*rays*smoothstep(1.3,.3,length(d));}
+ col+=max(col-.72,0.)*.35;
+ col=pow(max(col,0.),vec3(1.04))*vec3(1.03,1.,.95);
+ col=mix(col,col*col*(3.-2.*col),.25);
+ vec2 v=s-.5;col*=1.-.42*dot(v,v)*1.6;
+ col*=bright;
+ col+=(h(s*res+fract(t*7.13)*100.)-.5)*.03;
+ gl_FragColor=vec4(col,alpha);}`;
+const sh=(ty,src)=>{const o=gl.createShader(ty);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+const U={};['tex','t','alpha','oa','ia','z','water','steam','glow','rays','sway','bright','c','fx','res'].forEach(k=>U[k]=gl.getUniformLocation(pr,k));
+gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.viewport(0,0,cv.width,cv.height);
+const TX={};
+const load=n=>new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);TX[n]={t,ia:im.width/im.height};res()};im.onerror=rej;im.src='assets/img/'+n+'.jpg'});
+window.__ready=Promise.all([...new Set(SH.map(x=>x.img))].map(load));
+const clamp=x=>x<0?0:x>1?1:x, ease=x=>.5-.5*Math.cos(Math.PI*clamp(x)), eo=x=>1-Math.pow(1-clamp(x),3);
+const TR=0.9;
+function drawShot(i,t,alpha,bright){const S=SH[i],a=CUT[i],b=CUT[i+1],p=ease((t-a+TR/2)/(b-a+TR));
+ const z=S.z[0]+(S.z[1]-S.z[0])*p; let cx=S.c[0][0]+(S.c[1][0]-S.c[0][0])*p, cy=S.c[0][1]+(S.c[1][1]-S.c[0][1])*p;
+ if(!H) cx=S.vx[0]+(S.vx[1]-S.vx[0])*p;
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TX[S.img].t);gl.uniform1i(U.tex,0);
+ gl.uniform1f(U.t,t);gl.uniform1f(U.alpha,alpha);gl.uniform1f(U.oa,W/HT);gl.uniform1f(U.ia,TX[S.img].ia);gl.uniform1f(U.z,z);
+ ['water','steam','glow','rays','sway'].forEach(k=>gl.uniform1f(U[k],S[k]));gl.uniform1f(U.bright,bright);
+ gl.uniform2f(U.c,cx,cy);gl.uniform1i(U.fx,S.fx);gl.uniform2f(U.res,cv.width,cv.height);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);}
+window.__seek=function(t){
+ gl.clearColor(.067,.055,.043,1);gl.clear(gl.COLOR_BUFFER_BIT);
+ const intro=.32+.68*ease(t/1.6); // 검은 첫 화면 금지: 어둡게 시작해 밝아짐
+ for(let i=0;i<SH.length;i++){const a=CUT[i],b=CUT[i+1];
+  if(t<a-TR/2||t>b+TR/2)continue;
+  const al=i===0?1:ease((t-(a-TR/2))/TR);
+  drawShot(i,t,al,i===0?intro:1);}
+ capEls.forEach((e,k)=>{const c=CAPS[k],a=CUT[c.s],b=CUT[c.s+1];const pin=eo((t-a-.45)/1.2),pout=clamp((b-.55-t)/.5);const o=Math.min(pin,pout);
+  e.style.opacity=o;e.style.filter='blur('+(8*(1-pin))+'px)';e.style.transform='translateY('+(14*(1-pin))+'px)';e.style.letterSpacing=(.06+.08*(1-pin))+'em'});
+ const ea=CUT[7];end.style.opacity=clamp((t-ea+.2)/.6);
+ [eLogo,eNm,eEn,eAd].forEach((e,k)=>{const p=eo((t-ea-.2-k*.35)/1.1);e.style.opacity=p;e.style.filter='blur('+(6*(1-p))+'px)';e.style.transform='translateY('+(12*(1-p))+'px)'});
+ document.querySelector('.scrim').style.opacity=t>ea-.3?1-clamp((t-ea+.3)/.6):1;
+};
+// 안전 영역 검사: 완전히 보이는 글자의 실제 글자 상자가 네 변 5% 안에 있어야 한다
+window.__overlap=function(){const r=st.getBoundingClientRect(),mx=W*.05,my=HT*.05,bad=[];
+ document.querySelectorAll('.cap,.end>*').forEach(e=>{if(+e.style.opacity<.99||+e.parentElement.style.opacity<.99&&e.parentElement.classList.contains('end'))return;
+  const rg=document.createRange();rg.selectNodeContents(e);const bb=e.tagName==='IMG'?e.getBoundingClientRect():rg.getBoundingClientRect();
+  if(bb.left-r.left<mx-1||bb.top-r.top<my-1||r.right-bb.right<mx-1||r.bottom-bb.bottom<my-1)bad.push(e.textContent.slice(0,20)+' '+[bb.left,bb.top,bb.right,bb.bottom].map(Math.round).join(','));});
+ return bad;};
+window.__ready.then(()=>__seek(0));
+</script></body></html>
