@@ -11,7 +11,7 @@ const FPS = 30, DUR = 30;
   const b = await chromium.launch({ args: ['--allow-file-access-from-files', '--ignore-gpu-blocklist'] });
   const pg = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
   pg.on('pageerror', e => console.error('PAGE', e.message));
-  await pg.goto(pathToFileURL(path.join(__dirname, 'film.html')).href + '?o=' + o);
+  await pg.goto(pathToFileURL(path.join(__dirname, get('--page') || 'film.html')).href + '?o=' + o);
   await pg.evaluate(() => window.__ready);
   await pg.evaluate(() => document.fonts.ready);
   await pg.waitForTimeout(500);
