@@ -1,0 +1,425 @@
+{
+ "schema": "dlx-ref/1",
+ "code": "RP261210-SPA-V",
+ "kind": "report",
+ "brand": "송해온",
+ "updated": "2026-12-10T18:54:15+09:00",
+ "repo": {
+  "url": "https://github.com/hoonk740-dotcom/sitelumi-design",
+  "dir": "ads/RP261210-SPA-V/ref/"
+ },
+ "title": "송해온 해수온천 영상 제작 보고서 — 영상·사운드·검수",
+ "post": {
+  "site": "디씨젼랩(decisionlabx.com)",
+  "labels": [
+   "광고제작보고서",
+   "송해온"
+  ],
+  "blogId": "8137647935632071500"
+ },
+ "version": "v1",
+ "status": "완성본 · 확인 요청",
+ "advertiser": {
+  "name": "송해온",
+  "kind": "자체 홍보 영상 (브랜드 필름)"
+ },
+ "media": {
+  "sizes": [
+   "3840x2160",
+   "2160x3840",
+   "1920x1080",
+   "1080x1920"
+  ],
+  "length": 30,
+  "fps": 30,
+  "audio": "코드로 합성한 피아노·현 음악(68BPM, D장조) + 물소리, 성우 없음, 약 -14.4 LUFS"
+ },
+ "design": {
+  "palette": {
+   "bg": "#110E0B",
+   "deep": "#2E2418",
+   "gold": "#C9A96E",
+   "gold2": "#E8D0A0",
+   "ivory": "#F6F0E5"
+  },
+  "font": "Pretendard",
+  "cuts": [
+   0,
+   4.03,
+   7.56,
+   11.09,
+   14.62,
+   18.15,
+   21.68,
+   25.21,
+   30.0
+  ],
+  "technique": "WebGL 셰이더: 물결 굴절·김·빛줄기·조명 맥동·식물 흔들림, 느린 카메라 이동, 그레이딩·비네트·그레인, 글자 블러 페이드",
+  "transition": "0.9초 크로스 디졸브, 컷은 음악 마디(68BPM 4/4)에 맞춤"
+ },
+ "shots": [
+  {
+   "t": [
+    0,
+    4.03
+   ],
+   "photo": "p75 긴 탕",
+   "move": "천천히 다가가는 푸시 인 · 물결 · 은은한 김",
+   "text": "지하 993m"
+  },
+  {
+   "t": [
+    4.03,
+    7.56
+   ],
+   "photo": "p40 김 오르는 탕",
+   "move": "살짝 옆으로 흐르는 이동 · 짙은 김이 피어오름",
+   "text": "깊은 곳에 잠들어 있던 바다가"
+  },
+  {
+   "t": [
+    7.56,
+    11.09
+   ],
+   "photo": "p85 원형 탕과 천장 조명",
+   "move": "위에서 내려앉는 크레인 다운 · 기포 물결",
+   "text": "송도에서 당신을 기다립니다"
+  },
+  {
+   "t": [
+    11.09,
+    14.62
+   ],
+   "photo": "p91 편백 사우나",
+   "move": "앞으로 밀고 들어가는 돌리 · 빛줄기",
+   "text": "(문구 없음 · 쉼)"
+  },
+  {
+   "t": [
+    14.62,
+    18.15
+   ],
+   "photo": "p17 소금방",
+   "move": "천천히 물러나는 풀 백 · 벽 조명이 숨 쉬듯 밝아짐",
+   "text": "온기는 천천히 스며들고"
+  },
+  {
+   "t": [
+    18.15,
+    21.68
+   ],
+   "photo": "p32 휴게 라운지",
+   "move": "옆으로 흐르는 패럴랙스 · 식물이 살짝 흔들림",
+   "text": "시간은 조용히 느려집니다"
+  },
+  {
+   "t": [
+    21.68,
+    25.21
+   ],
+   "photo": "p78 긴 탕 (반대 방향)",
+   "move": "넓게 물러나는 풀 백 · 물결",
+   "text": "도심 속, 바다의 쉼표"
+  },
+  {
+   "t": [
+    25.21,
+    30.0
+   ],
+   "photo": "로고 · 흐린 탕 배경",
+   "move": "로고와 상호가 차례로 떠오름",
+   "text": "송해온 해수온천 / PREMIUM SEA WATER SPA / 인천 송도 · 리치센트럴 B1"
+  }
+ ],
+ "sources": [
+  [
+   "지하 993m 천연 해수",
+   "송해온(songhaeon.co.kr) 홈페이지 「지하 993m에서 끌어올린 천연 해수」, 한국지질자원연구원 수질 분석 성적서(120250300A) 언급"
+  ],
+  [
+   "도심 속 해수온천",
+   "송해온 홈페이지 소개 문구"
+  ],
+  [
+   "위치",
+   "인천 송도 리치센트럴 지하 1층 B102호 (송해온 홈페이지)"
+  ],
+  [
+   "시설",
+   "시그니처 온천탕 · 프리미엄 찜질존 · 프라이빗 사우나 · 황토 소금방 (송해온 홈페이지)"
+  ],
+  [
+   "사진",
+   "송해온 블로그 페이지(songhaeon.co.kr/p/blog-page.html) 매장 실사진 96장 중 7장 원본(6720px)"
+  ]
+ ],
+ "history": [
+  {
+   "date": "2026-12-10",
+   "version": "v1",
+   "note": "가로·세로 4K/FHD 완성본, 보고서 발행"
+  }
+ ],
+ "howToEdit": "songhaeon-spa/film.html의 SH(장면·카메라·효과)·CAPS(문구) 수정 → node render.js h|v --video → music.py 믹스와 합성",
+ "outputs": [
+  {
+   "name": "s1_h_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s1_h_4k.jpg",
+   "sha256": "8b258fe7f436d81aac78b51a18676b955af08636c2e0c209f45654934d309d9a",
+   "bytes": 1231439
+  },
+  {
+   "name": "s1_h_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s1_h_fhd.jpg",
+   "sha256": "a3ca0397d357ed62f044eb8b1c0aae5bb1eb1ebdc3fbf2b361909fc9c3d1ea8c",
+   "bytes": 239499
+  },
+  {
+   "name": "s1_v_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s1_v_4k.jpg",
+   "sha256": "39010824abee4d45b070942ab75026a8a2b476db99b9e30a1c3cbf8f5d05fc1d",
+   "bytes": 1196701
+  },
+  {
+   "name": "s1_v_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s1_v_fhd.jpg",
+   "sha256": "4c1b0c9725a191ad88b8f5925ad3a8b675501b9e2f1385363cc3b9d731ee41a8",
+   "bytes": 244634
+  },
+  {
+   "name": "s2_h_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s2_h_4k.jpg",
+   "sha256": "c27c518c21e055b4b06c0fcb9d89cd817663a2bc44dcf714104fe0c85e243ca7",
+   "bytes": 1273339
+  },
+  {
+   "name": "s2_h_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s2_h_fhd.jpg",
+   "sha256": "57a5f1c8399b0ff781d391afd4079b1e82db9c451483740dc933d47b43ccfc08",
+   "bytes": 241932
+  },
+  {
+   "name": "s2_v_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s2_v_4k.jpg",
+   "sha256": "8b3159cf2d3c6acb850bf39f7398e33410e52d2dd4602b018f4e2cba0f34d77b",
+   "bytes": 1280215
+  },
+  {
+   "name": "s2_v_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s2_v_fhd.jpg",
+   "sha256": "c9bd7924007b46b07083d110ecd246cf278dedecb305498d9c9ffe02abd6d3f9",
+   "bytes": 262976
+  },
+  {
+   "name": "s3_h_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s3_h_4k.jpg",
+   "sha256": "957af5cd50704515b056e02486aa21c9ba5b4ec1a3f94c6834c4b92c7d88b71b",
+   "bytes": 1355875
+  },
+  {
+   "name": "s3_h_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s3_h_fhd.jpg",
+   "sha256": "39000b3f23d4998b7308fe03af910f7fba05507e89bdb505a932b08bc3ea524f",
+   "bytes": 283991
+  },
+  {
+   "name": "s3_v_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s3_v_4k.jpg",
+   "sha256": "c800f4f936db51f0a25b2b737ea9293a4208e374f9d8f1e7e6e308d0eed4c528",
+   "bytes": 1235908
+  },
+  {
+   "name": "s3_v_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s3_v_fhd.jpg",
+   "sha256": "8e5b6c0b4620c308751e5f67404a368be199ea06269f4867fa79992afc8382c9",
+   "bytes": 257687
+  },
+  {
+   "name": "s4_h_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s4_h_4k.jpg",
+   "sha256": "fbc648a81ee7783e92ca9e7607da769b8c401fb277cb15ede75ab1a2896ddc91",
+   "bytes": 1791603
+  },
+  {
+   "name": "s4_h_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s4_h_fhd.jpg",
+   "sha256": "d26ce3e2066236ffc3c38433c1cda15b82ee96183da235ff3d2d1871b5645c31",
+   "bytes": 450277
+  },
+  {
+   "name": "s4_v_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s4_v_4k.jpg",
+   "sha256": "06e32eed7e741e39d944ccc63bd84abcca91dd45ddf12663553663dda92dadf7",
+   "bytes": 1519509
+  },
+  {
+   "name": "s4_v_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s4_v_fhd.jpg",
+   "sha256": "899cd8225c018fe0f8207ca7a42393f20b94b1a2cf284ba186a1407a85eec058",
+   "bytes": 372946
+  },
+  {
+   "name": "s5_h_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s5_h_4k.jpg",
+   "sha256": "efb311e05760b90cc6b675f1f1fa67d3dd5c934f95e8bccfddde77036d78f417",
+   "bytes": 1728436
+  },
+  {
+   "name": "s5_h_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s5_h_fhd.jpg",
+   "sha256": "430aa5df25e26cb842e6505be311b073a76f83f495604824b2d2bc73e60d96a9",
+   "bytes": 434653
+  },
+  {
+   "name": "s5_v_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s5_v_4k.jpg",
+   "sha256": "9bb069339744e28aaf0adc248144cb1d341a2104bfc503a4f19d14113d9e9c3a",
+   "bytes": 1523670
+  },
+  {
+   "name": "s5_v_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s5_v_fhd.jpg",
+   "sha256": "0da09bd0cd4d156a3206c508545166d21183087b86da6cdd412a13362252af8f",
+   "bytes": 367956
+  },
+  {
+   "name": "s6_h_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s6_h_4k.jpg",
+   "sha256": "669df894e2e6821bd6bd054471c60fc42e3cd698c2bca6541381126e32cbd900",
+   "bytes": 1438673
+  },
+  {
+   "name": "s6_h_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s6_h_fhd.jpg",
+   "sha256": "79ee553a3201a4ef6bbb11eeb3960d57878b334d548ba361a61c40bb3959fc45",
+   "bytes": 327740
+  },
+  {
+   "name": "s6_v_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s6_v_4k.jpg",
+   "sha256": "c2ff9748fd7580ff81582244372c6c7656125933083751cd429308970dc8aedb",
+   "bytes": 1350667
+  },
+  {
+   "name": "s6_v_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s6_v_fhd.jpg",
+   "sha256": "be010f99dc335d68381a8d82e426f4f4d2be6b8f3b8adc8c96c173a3c7f19187",
+   "bytes": 311131
+  },
+  {
+   "name": "s7_h_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s7_h_4k.jpg",
+   "sha256": "60a5d5fb35f5508ee0582b4bb6910a92d29e73b00b5dfedc17eeaafe93148f3c",
+   "bytes": 1323611
+  },
+  {
+   "name": "s7_h_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s7_h_fhd.jpg",
+   "sha256": "7f5175eb03120b7519e6d9ba23fd48a9e883c506aa41381bc47ee28ef40af6e8",
+   "bytes": 261343
+  },
+  {
+   "name": "s7_v_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s7_v_4k.jpg",
+   "sha256": "7c18f60b6539b3372b8f8ce43c19ff4c457cb5bcfdebf7e31dfd9167bece335d",
+   "bytes": 1164061
+  },
+  {
+   "name": "s7_v_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s7_v_fhd.jpg",
+   "sha256": "60e5802e74466aeaa427c2467520855492f0b3c2cb2ddf7fc84e7341a4659761",
+   "bytes": 222267
+  },
+  {
+   "name": "s8_h_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s8_h_4k.jpg",
+   "sha256": "c54cdd0f3fe18782ae7fdd6e38c60c32677d23ac647a66c9d6dc0c5450a6762a",
+   "bytes": 1135396
+  },
+  {
+   "name": "s8_h_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s8_h_fhd.jpg",
+   "sha256": "73998e2f5a156edc1791193247bd594709762538c114c858c871cbb8b75efa11",
+   "bytes": 166540
+  },
+  {
+   "name": "s8_v_4k.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s8_v_4k.jpg",
+   "sha256": "b6a0584f00dfeac1810883091a017f2666337ed738bd42d56b3c612a05f16443",
+   "bytes": 1112249
+  },
+  {
+   "name": "s8_v_fhd.jpg",
+   "repo": "ads/PL261210-SPA-V/img/s8_v_fhd.jpg",
+   "sha256": "d647c7acad2c9d6517075c70f24f2a811cd394e44a9f18d144b426feebfcafb2",
+   "bytes": 162477
+  },
+  {
+   "name": "scenes_h_4k.zip",
+   "repo": "ads/PL261210-SPA-V/img/scenes_h_4k.zip",
+   "sha256": "daea371afc3002994ff60de50e4e95b8f44a4ce63f6f402b4fe2ab0be60c4fc8",
+   "bytes": 11279178
+  },
+  {
+   "name": "scenes_h_fhd.zip",
+   "repo": "ads/PL261210-SPA-V/img/scenes_h_fhd.zip",
+   "sha256": "8044c5dc34e359a80e0a674951d25e8de12be36dfa5b6371d4e0a7c3b2bfabcc",
+   "bytes": 2406797
+  },
+  {
+   "name": "scenes_v_4k.zip",
+   "repo": "ads/PL261210-SPA-V/img/scenes_v_4k.zip",
+   "sha256": "2ba95d5cda3cdf699ebdd217ac51ebf05c0ce9d89c4d1e2235dcae98eca807ac",
+   "bytes": 10383786
+  },
+  {
+   "name": "scenes_v_fhd.zip",
+   "repo": "ads/PL261210-SPA-V/img/scenes_v_fhd.zip",
+   "sha256": "2204056207d2d9dd8c2ee3684e74d229e84b0d17ddc772ee7d8f37b41624a30f",
+   "bytes": 2202896
+  },
+  {
+   "name": "h_4k",
+   "drive": "1v9tKZ91kEE_pSAeNzEyUop1HwSr3nV8j"
+  },
+  {
+   "name": "h_fhd",
+   "drive": "1xl3Hoki98Ua6wPRP32mkgo9smn2Vonnt"
+  },
+  {
+   "name": "v_4k",
+   "drive": "19C98M_no5ctcEXezvrxrdKrSUHCFmKyL"
+  },
+  {
+   "name": "v_fhd",
+   "drive": "1H99pBj7hq4jhL3rh1-t66MgmbFKLAsDt"
+  }
+ ],
+ "files": [
+  {
+   "path": "gen/film.html",
+   "role": "generator",
+   "sha256": "efb03baef463decfdd6d7e6dfef249d9d44a000b1414a8b167693c1dcd1be5a6",
+   "bytes": 11794
+  },
+  {
+   "path": "gen/render.js",
+   "role": "generator",
+   "sha256": "a4381c220361a3351327b803cad122d4572d3fac4ddb103ec3baa70f9bc72c1f",
+   "bytes": 3022
+  },
+  {
+   "path": "gen/music.py",
+   "role": "generator",
+   "sha256": "2ad34d5ede3041cddfbce1ffd22d652b6eefb987c8e35d733a96ea5a7d2ae4c4",
+   "bytes": 4249
+  },
+  {
+   "path": "gen/encode.sh",
+   "role": "generator",
+   "sha256": "43b0d9f273f25b52e78f2645a800bc85362a3a66cdd16dae40721f33270f5d44",
+   "bytes": 1153
+  }
+ ],
+ "integrity": "sha256-3784ca2b97d9a949a2e1c609ee644ca54e696de7136d52e1d8dba707cdf56e68"
+}
