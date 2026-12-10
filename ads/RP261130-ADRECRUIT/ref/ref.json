@@ -3,7 +3,7 @@
  "code": "RP261130-ADRECRUIT",
  "kind": "report",
  "brand": "송해온",
- "updated": "2026-11-30T13:22:42+09:00",
+ "updated": "2026-12-10T11:08:48+09:00",
  "repo": {
   "url": "https://github.com/hoonk740-dotcom/sitelumi-design",
   "dir": "ads/RP261130-ADRECRUIT/ref/"
@@ -14,162 +14,331 @@
   "labels": [
    "광고제작보고서",
    "송해온"
-  ]
+  ],
+  "url": "https://www.decisionlabx.com/2026/11/blog-post_30.html",
+  "bloggerPostId": "5096910717131655082",
+  "blogId": "8137647935632071500"
  },
- "version": "v1",
- "status": "시안 v1 · 확인 요청",
+ "version": "v4",
+ "status": "완성본 · 확인 요청",
  "advertiser": {
   "name": "송해온",
   "kind": "자체 광고 (광고주 모집)"
  },
- "plan": {
-  "code": "PL261125-ADRECRUIT",
-  "url": "https://www.decisionlabx.com/2026/11/songhaeon-advertiser-30s-plan.html"
- },
  "media": {
-  "formats": [
-   "3840x2160 30fps",
-   "2160x3840 30fps",
-   "1080x1920 30fps"
+  "sizes": [
+   "3840x2160",
+   "2160x3840",
+   "1920x1080",
+   "1080x1920"
   ],
-  "duration": 30,
-  "audio": "silent AAC track"
+  "length": 30,
+  "fps": 30,
+  "audio": "AI 성우(ElevenLabs Yoori eleven_v4, 1.08배속) + BGM(eleven_music_v2_5), -16.6 LUFS"
  },
  "design": {
-  "bg": "#17140F",
-  "accent": "#D9B866",
-  "fonts": [
-   "Nanum Myeongjo 800",
-   "Pretendard 600-800"
+  "palette": {
+   "ivory": "#F6F0E5",
+   "deep": "#2E2418",
+   "gold": "#C9A96E",
+   "gold2": "#B8904F",
+   "coral": "#E88E78"
+  },
+  "font": "Pretendard",
+  "scenes": [
+   0,
+   3.2,
+   6.2,
+   9.2,
+   13.0,
+   16.9,
+   23.3,
+   30.0
   ],
-  "head": "100px css @2x",
-  "small": "56px css @2x"
+  "technique": "마스크 리빌 + 단어 하이라이트 + 가격 카운트업",
+  "transition": "가로 수평 밀기 / 세로 수직 밀기"
+ },
+ "copy": {
+  "main": "동네 손님은 동네에서 옵니다",
+  "vo": "동네 가게 손님은, 결국 동네에서 옵니다. 로컬 광고가 통하는 이유, 세 가지입니다. 첫째, 가까이 사는 손님에게 보입니다. 둘째, 오래 머무는 찜질방에서 여러 번 봅니다. 셋째, 송해온 웹사이트에서 한 번 더 만납니다. 매장 모니터와 웹사이트 배너를 함께, 런칭 특가 월 구만 원. 업종별 한 곳만 받습니다. 송해온 광고 문의, 공삼이, 팔삼일, 오구팔팔."
  },
  "generator": {
-  "files": [
-   "timeline.html",
-   "render.js",
-   "assets/quads.json"
-  ],
-  "render": "node render.js h|v --video out.mp4 (Playwright 1920x1080/1080x1920 @2x, ffmpeg libx264 26M)"
+  "dir": "ads/RP261130-ADRECRUIT/ref/gen_v4/",
+  "render": "npm i && node render.js h|v --video out/silent_x.mp4",
+  "audio": "audio/mix30.wav (프로젝트 폴더) — VO atempo 1.08, 0.3s 지연, BGM 0.32 사이드체인, loudnorm"
  },
- "sources": {
-  "flow": "Google Flow Nano Banana 2.1 2K: scene1 cafe, scene2 restaurant, scene4 laptop/phone, scene5 consult, jjim photo 18 + 2 monitors edit",
-  "photos": "songhaeon KakaoTalk_20231123_114016283_01/_03/_18, monitor photo 2026-11-30 (left screen replaced, small portrait monitor blurred)",
-  "crop": "Flow images cropped to top-left 93% to remove mark, upscaled Lanczos"
- },
+ "sources": [
+  "https://www.koreancenter.or.kr/news/articleView.html?idxno=1433265",
+  "https://navercorp.com/media/naverReportsDetail?seq=10034797",
+  "https://www.stackadapt.com/resources/blog/dooh-measurement-methods-performance-metrics",
+  "https://lbbonline.com/news/Ocean-Outdoor-Finds-Large-Format-DOOH-Attracts-5x-More-Attention-Than-Online-Ads",
+  "https://koreascience.kr/article/JAKO202013363976377.pdf"
+ ],
  "pending": [
-  "찜질방 합성 모니터 위치·크기 확인",
-  "수정 요청 본인 확인 번호 미등록"
+  "30초 송출 가능 여부(가이드는 15초만 명시)",
+  "매장 모니터 소리 재생 여부(현재 무음)"
  ],
  "history": [
   [
    "2026-11-30",
    "기획서 v3 반영, 시안 v1 · 4K 영상 v1 제작, 디씨젼랩 보고서 발행"
-  ]
+  ],
+  {
+   "date": "2026-12-10",
+   "version": "v4",
+   "note": "정보형·밝은 분위기·성우+BGM으로 전면 교체, 가로·세로 4K/FHD (블로거 편집기로 발행)"
+  }
  ],
- "howToEdit": "문구·타이밍은 timeline.html 의 build()/seek() 수정 후 node render.js h|v --video 로 다시 렌더, assets 는 ref 사진 목록 참조",
+ "howToEdit": "문구는 ref/gen_v4/timeline.html 장면 텍스트만 고치고 render.js로 다시 렌더한다. 팔레트·장면 시간·전환은 그대로 둔다. 같은 번호로 블로거 편집기에서 본문을 교체한다.",
  "outputs": [
   {
-   "name": "송해온_광고주모집_가로_30초_4K_v1.mp4",
-   "where": "user PC Downloads",
-   "sha256": "7df1554408c9465f55e7c6aaf1589757ec28dddffd64a2a703671f44f31713d2",
-   "bytes": 84458703,
-   "spec": {
-    "codec_name": "h264",
-    "profile": "High",
-    "width": 3840,
-    "height": 2160,
-    "r_frame_rate": "30/1",
-    "color_primaries": "bt709",
-    "duration": 30.0,
-    "bitrate": 22522320
-   }
+   "name": "s1_h_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s1_h_fhd.jpg",
+   "sha256": "d23d3608f8f2558d293ad9d329cd38c8e1ee1c8939ad0f2ca3720102c8e88f2b",
+   "bytes": 58238
   },
   {
-   "name": "송해온_광고주모집_세로_키오스크_30초_4K_v1.mp4",
-   "where": "user PC Downloads",
-   "sha256": "86f4d0ce444ac72016c2638a4a91861ede14dd00a0fa0ebe8880d9a43ad186bb",
-   "bytes": 85008072,
-   "spec": {
-    "codec_name": "h264",
-    "profile": "High",
-    "width": 2160,
-    "height": 3840,
-    "r_frame_rate": "30/1",
-    "color_primaries": "bt709",
-    "duration": 30.0,
-    "bitrate": 22668819
-   }
+   "name": "s2_h_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s2_h_fhd.jpg",
+   "sha256": "7042725f2e6e01e08f1049139fe53079080f4f4cd7a7e0e46803feafb9f35d37",
+   "bytes": 63248
   },
   {
-   "name": "송해온_광고주모집_세로_릴스_30초_1080x1920_v1.mp4",
-   "where": "user PC Downloads",
-   "sha256": "bf1350ded7d54053ce6b294b866f8a8711cf556e2da2f94f5e5eaff3a1c54017",
-   "bytes": 52601195,
-   "spec": {
-    "codec_name": "h264",
-    "profile": "High",
-    "width": 1080,
-    "height": 1920,
-    "r_frame_rate": "30/1",
-    "color_primaries": "bt709",
-    "duration": 30.016,
-    "bitrate": 14019508
-   }
+   "name": "s3_h_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s3_h_fhd.jpg",
+   "sha256": "85cc6e3a53a0fef4f063bd2ff59789d6a0da1ca65faef422bbaead92284cd767",
+   "bytes": 122967
+  },
+  {
+   "name": "s4_h_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s4_h_fhd.jpg",
+   "sha256": "42f7c0077087d22c59632bb72be35ad6eb96994073834b5979cab7b3d29c92cc",
+   "bytes": 110218
+  },
+  {
+   "name": "s5_h_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s5_h_fhd.jpg",
+   "sha256": "dc4e1251c6448935acf02903957c9b93876ed5ca7ae7ecbaa339c54bf3afed53",
+   "bytes": 95677
+  },
+  {
+   "name": "s6_h_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s6_h_fhd.jpg",
+   "sha256": "e4105095861736d6beeff179c054c425c02d2ccfdaf2b33e657ee8cf389b3d2e",
+   "bytes": 98538
+  },
+  {
+   "name": "s7_h_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s7_h_fhd.jpg",
+   "sha256": "e2f70c3ff4d1c2b3b6b4b133594fb0ef9cf89220cb61063f1c166a79d4fc8902",
+   "bytes": 102781
+  },
+  {
+   "name": "scenes_h_fhd.zip",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/scenes_h_fhd.zip",
+   "sha256": "dc8c1debc6d6b42cddaa7e6da648d7337ff39685ae12af8e1fd6ed708838e825",
+   "bytes": 652389
+  },
+  {
+   "name": "s1_h_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s1_h_4k.jpg",
+   "sha256": "b568d0810d2921c6656a8518372e603eb85182d6392e9a94b432d43c4d7803e1",
+   "bytes": 161138
+  },
+  {
+   "name": "s2_h_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s2_h_4k.jpg",
+   "sha256": "880896ab433fc2d1c63ccfd5623f2bca7244166ed3075f91b4306a9f345e7065",
+   "bytes": 169444
+  },
+  {
+   "name": "s3_h_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s3_h_4k.jpg",
+   "sha256": "bd80620979d00257a5e52367510cbebae18dd60a04228c88a5133108ee0ad03e",
+   "bytes": 428049
+  },
+  {
+   "name": "s4_h_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s4_h_4k.jpg",
+   "sha256": "e0c16906931bd07d62690ff4b104f1f22b772eaa615790f8b64c117b697bd124",
+   "bytes": 304717
+  },
+  {
+   "name": "s5_h_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s5_h_4k.jpg",
+   "sha256": "891e1974cd6f18eab28a01b731afed6e135a96d201b9081073ffc043c792ca72",
+   "bytes": 234383
+  },
+  {
+   "name": "s6_h_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s6_h_4k.jpg",
+   "sha256": "7c85e2447f7ca51f4e2d0157f3abb8908d1ee9175d225df13cca3bcbb2889508",
+   "bytes": 260508
+  },
+  {
+   "name": "s7_h_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s7_h_4k.jpg",
+   "sha256": "644515481efcb9bc00cb1655402639b4b0485556ec36e6d1800b0fc1244bf91d",
+   "bytes": 253401
+  },
+  {
+   "name": "scenes_h_4k.zip",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/scenes_h_4k.zip",
+   "sha256": "f9a294cffb0213448b0f5da3cf8216310b48e41bb5dcdd3952b8246ba22ffa22",
+   "bytes": 1812348
+  },
+  {
+   "name": "s1_v_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s1_v_fhd.jpg",
+   "sha256": "0dcdf519c70b8ddc11a453f35d2913e4deec0168740cd1358bf87d654a7dedbb",
+   "bytes": 57414
+  },
+  {
+   "name": "s2_v_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s2_v_fhd.jpg",
+   "sha256": "6cc34dfd2ef6cc71eca01fb66b62d09a768c97b2cfa84be9c1c3404b329b66a6",
+   "bytes": 63728
+  },
+  {
+   "name": "s3_v_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s3_v_fhd.jpg",
+   "sha256": "ae45339d57287167603184dd249dfc5b38d72392b5d85616a4121f3656f67b30",
+   "bytes": 126665
+  },
+  {
+   "name": "s4_v_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s4_v_fhd.jpg",
+   "sha256": "49c7ab12d65d9fee93b41c1391d485676d88c763b3ffff3dd7c7488cc4b01e24",
+   "bytes": 117049
+  },
+  {
+   "name": "s5_v_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s5_v_fhd.jpg",
+   "sha256": "4a90278a12bfd6c06ee5c9a9767aa5f967d18625933ae607b0a3e2b0520ce15a",
+   "bytes": 80806
+  },
+  {
+   "name": "s6_v_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s6_v_fhd.jpg",
+   "sha256": "1ce2d9f9b43dc749294a33c29ca06d90beafe922b37cc2696c9438257029943e",
+   "bytes": 91918
+  },
+  {
+   "name": "s7_v_fhd.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s7_v_fhd.jpg",
+   "sha256": "f69aeedca45856cd7522801c3d5ecaae246d5aba079eeb4164304a7cfd02a0f4",
+   "bytes": 103787
+  },
+  {
+   "name": "scenes_v_fhd.zip",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/scenes_v_fhd.zip",
+   "sha256": "47df7d2bf3dec8f5d96a4dc58217166a80911cb597c400a705b53e648817a26a",
+   "bytes": 642089
+  },
+  {
+   "name": "s1_v_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s1_v_4k.jpg",
+   "sha256": "65f25d0cc9258aa360019646aea1b4b3dfed2651f49cdc50b16a6f694008b026",
+   "bytes": 161679
+  },
+  {
+   "name": "s2_v_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s2_v_4k.jpg",
+   "sha256": "770fb402a83939c7c6943c028d62ebbe6501539da3d58f46c89c93db757dbdf9",
+   "bytes": 168136
+  },
+  {
+   "name": "s3_v_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s3_v_4k.jpg",
+   "sha256": "e9d901686972e622d53c3ddaf01283a25b39e24fa511886ce3f443cb7e7eb77c",
+   "bytes": 443615
+  },
+  {
+   "name": "s4_v_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s4_v_4k.jpg",
+   "sha256": "d91df74ba2be2ec9b18469df0d05922fe89410a6ae00b19de47ff7cebec48af0",
+   "bytes": 342441
+  },
+  {
+   "name": "s5_v_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s5_v_4k.jpg",
+   "sha256": "e4f3640c80d08a8e702956d5f10ad5628bf0aa65794931557e56ef2d4b6f08ed",
+   "bytes": 195784
+  },
+  {
+   "name": "s6_v_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s6_v_4k.jpg",
+   "sha256": "cc188473e2f93da2465841b276954716e1da2798b58d875cf217aecfc97327d4",
+   "bytes": 244644
+  },
+  {
+   "name": "s7_v_4k.jpg",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/s7_v_4k.jpg",
+   "sha256": "908c02ce1e4c500d85106346d700dffd3b6663393ef32c5cbb571ae92ed3fd8b",
+   "bytes": 251950
+  },
+  {
+   "name": "scenes_v_4k.zip",
+   "repo": "ads/RP261130-ADRECRUIT/v4/img/scenes_v_4k.zip",
+   "sha256": "4a663d1c5734dc9ecbef427edd91236ea00597bf1e24bae94f8516f85aa4f909",
+   "bytes": 1808957
   },
   {
    "name": "web_h.mp4",
-   "repo": "ads/RP261130-ADRECRUIT/web_h.mp4",
-   "sha256": "cbb1d0bb92d9fcfcc6f5bf46247421e378bcdbe65b507c00b81a1d51e2365ab2",
-   "bytes": 2596876,
-   "spec": {
-    "codec_name": "h264",
-    "profile": "High",
-    "width": 1280,
-    "height": 720,
-    "r_frame_rate": "30/1",
-    "color_primaries": "bt709",
-    "duration": 30.0,
-    "bitrate": 692500
-   }
+   "repo": "ads/RP261130-ADRECRUIT/v4/web_h.mp4",
+   "sha256": "f4d685572cd5eb6ffcd9cbc2e3819cba85d91da3bc7ea4313169a447a92968bd",
+   "bytes": 5731549,
+   "spec": {}
+  },
+  {
+   "name": "송해온_광고주모집_가로_30초_FHD_v4.mp4",
+   "drive": "1MiyhEn5Y3xf7C9ogYdIhDDMmY3qSvurN",
+   "sha256": "78005be6cb12d3f7a363394b2fbbb24ab5610960661b4983850bec71c7839eba",
+   "bytes": 60731038,
+   "spec": {}
+  },
+  {
+   "name": "송해온_광고주모집_가로_30초_4K_v4.mp4",
+   "drive": "12rLwWi6t0drKCGrrB0nxcwUR65VmfncP",
+   "sha256": "f24da683b1cd2b2563f723fc1e0546bf587fe7b6d1051ccb4f3b3162eb00e178",
+   "bytes": 90630843,
+   "spec": {}
   },
   {
    "name": "web_v.mp4",
-   "repo": "ads/RP261130-ADRECRUIT/web_v.mp4",
-   "sha256": "dbbebbdf6a8e6070aa9ccdf33177e7348e5c1fec2910434b1cb286fe982bd8e6",
-   "bytes": 2414108,
-   "spec": {
-    "codec_name": "h264",
-    "profile": "High",
-    "width": 720,
-    "height": 1280,
-    "r_frame_rate": "30/1",
-    "color_primaries": "bt709",
-    "duration": 30.0,
-    "bitrate": 643762
-   }
+   "repo": "ads/RP261130-ADRECRUIT/v4/web_v.mp4",
+   "sha256": "9eb0a5da3643326de08850178609017a177adba717e2fbb85fb95b76bc637411",
+   "bytes": 5527847,
+   "spec": {}
+  },
+  {
+   "name": "송해온_광고주모집_세로_30초_FHD_v4.mp4",
+   "drive": "1blhykahr8-dbhXUwZkRiCnoMXR7dCexV",
+   "sha256": "831deb31ae8e80fa9d1f7ef3a9e77aaee8c86a2433b669193e77e42508d78c2b",
+   "bytes": 60731047,
+   "spec": {}
+  },
+  {
+   "name": "송해온_광고주모집_세로_30초_4K_v4.mp4",
+   "drive": "1ZCfquUPepwdqPPnHX2qf_YJqis_UtJdH",
+   "sha256": "421c9fbf2d91aaab57178665de39d2c4e5090b48ce545596ef6f547ef02565a9",
+   "bytes": 90630926,
+   "spec": {}
   }
  ],
  "files": [
   {
-   "path": "frames/h_14.4.jpg",
-   "role": "reference-frame",
-   "sha256": "f07c37c5137bc5fe21bcb414cb69d0a52bb1fd49a4ee3fdab6bebfaa4d07de8c",
-   "bytes": 150058
-  },
-  {
    "path": "gen/timeline.html",
    "role": "generator",
-   "sha256": "5d084b0e5f77d46d71223525e0bff10373a6836ae73e7864a167116937d14e8f",
-   "bytes": 21462
+   "sha256": "25922239e682b84df244766a1c3a866bcd322c8185df7f490cc4491c93d0592a",
+   "bytes": 17815
   },
   {
    "path": "gen/render.js",
    "role": "generator",
-   "sha256": "7cfcde4fdd87349909378b87d8051db4a99c5485f535248720f0b7356a60e6fe",
-   "bytes": 2574
+   "sha256": "9355adfcd38ed802cf70a606cf80f37c79eedd921334f17933802ea2c4366503",
+   "bytes": 2606
   }
  ],
- "integrity": "sha256-d0537a93428ba60c236c1dd32705465a3adf76470e2fde2e8fca298a57a30668"
+ "integrity": "sha256-c2b787ce997dc8da48b1c91bcab76da99cfb40b6f7b08425a1463b28596fc52a"
 }

@@ -26,7 +26,7 @@ SCHEMA = 'dlx-ref/1'
 GAS = 'https://script.google.com/macros/s/AKfycbzcRM7Tpexe8vIsD-BTCnt72o-e69Cq4voBpXonPnlOytdi_noXjs1RqwghNKMhJSV8xA/exec'
 REPO_URL = 'https://github.com/hoonk740-dotcom/sitelumi-design'
 KST = timezone(timedelta(hours=9))
-PHONE = re.compile(r'01[016789][-. ]?\d{3,4}[-. ]?\d{4}')
+PHONE = re.compile(r'(?<![0-9a-fA-F])01[016789][-. ]?\d{3,4}[-. ]?\d{4}(?![0-9a-fA-F])')  # 해시·ID 안의 숫자열은 제외
 
 
 def sha(path):
