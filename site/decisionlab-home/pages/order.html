@@ -6,15 +6,13 @@ html.dlo-on,html.dlo-on body{overflow:hidden}
 .dlo-bar a{color:#0d7a5f;text-decoration:none;padding:10px 4px}
 .dlo-frame{position:fixed;left:0;top:44px;width:100%;height:calc(100% - 44px);border:0;z-index:2147483000;background:#f8fafc}
 </style>
-<p id="dlo-msg">신청서를 여는 중입니다. 열리지 않으면 <a id="dlo-direct" href="https://script.google.com/macros/s/AKfycbzcRM7Tpexe8vIsD-BTCnt72o-e69Cq4voBpXonPnlOytdi_noXjs1RqwghNKMhJSV8xA/exec?from=dlx">신청서 바로 열기</a>를 눌러 주세요.</p>
+<p id="dlo-msg">신청서를 여는 중입니다.</p>
 <script>
 (function () {
   // 신청서 화면은 GitHub(jsDelivr)에서 받아 여기서 그림. GAS 는 값(?a=boot)과 저장(doPost a:'run')만 맡음.
   var G = 'https://script.google.com/macros/s/AKfycbzcRM7Tpexe8vIsD-BTCnt72o-e69Cq4voBpXonPnlOytdi_noXjs1RqwghNKMhJSV8xA/exec';
   var C = 'https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@bf2f85b/site/decisionlab-home/order/';
   var q = location.search.replace(/^\?/, '') || 'from=dlx';
-  var direct = G + '?' + q;
-  document.getElementById('dlo-direct').href = direct;
   var bar = document.createElement('div');
   bar.className = 'dlo-bar';
   bar.innerHTML = '<a href="/" id="dlo-back">← 디씨젼랩</a><span>상품 신청</span>';
@@ -45,6 +43,6 @@ html.dlo-on,html.dlo-on body{overflow:hidden}
         .replace('<head>', '<head>' + shim);
       f.srcdoc = h;
     });
-  }).catch(function () { f.src = direct; });   // 못 받으면 예전처럼 GAS 화면
+  }).catch(function () { f.srcdoc = '<p style="font:16px/1.6 sans-serif;padding:24px">신청서를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.</p>'; });
 })();
 </script>
