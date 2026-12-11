@@ -1,0 +1,128 @@
+<!-- title: 미픽 - 링크 하나로 여는 모바일 명함 미니홈피 | 디씨젼랩 -->
+<!-- description: 미픽은 연락처 저장, 가게 소개, 메뉴·가격, 운영 시간을 링크 하나에 담은 모바일 명함 미니홈피입니다. 사장님 구글 계정에 설치해 월 이용료가 없고, 셀프 스타터 100,000원, 풀케어 대행 150,000원입니다. -->
+<style>
+.dlp{--k:var(--dl-point,#0d7a5f);--ink:var(--dl-ink,#111816);--sub:var(--dl-sub,#5b6662);--line:var(--dl-line,#e2e8e5);--soft:var(--dl-bg,#f5f7f6);line-height:1.75;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.dlp h2{font-size:1.45em;margin:2.2em 0 .6em;line-height:1.35;text-wrap:balance}
+.dlp h3{font-size:1.08em;margin:1.4em 0 .3em}
+.dlp p{text-wrap:pretty}
+.dlp .dlp-lead{font-size:1.08em}
+.dlp .dlp-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:1.6em 0;padding:0;list-style:none;border-top:2px solid var(--ink)}
+.dlp .dlp-facts li{padding:14px 4px;border-bottom:1px solid var(--line);font-size:.95em;color:var(--sub)}
+.dlp .dlp-facts b{display:block;font-size:1.5em;line-height:1.3;color:var(--k);font-variant-numeric:tabular-nums}
+.dlp table{border-collapse:collapse;width:100%;font-size:.95em}
+.dlp th,.dlp td{border-bottom:1px solid var(--line);padding:11px 8px;text-align:left;vertical-align:top}
+.dlp th{border-bottom:2px solid var(--ink);font-weight:700}
+.dlp td{font-variant-numeric:tabular-nums}
+.dlp .dlp-btns{display:flex;flex-wrap:wrap;gap:10px;margin:1.2em 0}
+.dlp .dlp-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--k);color:#fff!important;text-decoration:none;font-weight:700;transition:background-color .2s,color .2s}
+.dlp .dlp-btn:hover{background:var(--dl-point-d,#095c47)}
+.dlp .dlp-btn.is-line{background:transparent;color:var(--k)!important;box-shadow:inset 0 0 0 1.5px var(--k)}
+.dlp .dlp-btn.is-line:hover{background:var(--dl-point-soft,rgba(13,122,95,.08))}
+.dlp .dlp-note{font-size:.88em;color:var(--sub)}
+@media (max-width:560px){.dlp .dlp-btn{flex:1 1 100%;justify-content:center}}
+.dlp ol.dlp-steps li{margin:.4em 0}
+/* 데모: 글 안에 넣지 않고, 누르면 브라우저 화면 전체로 실제 사이트처럼 열림 */
+.dlp .dlp-demo-go{display:grid;gap:10px;margin:1.2em 0}
+.dlp .dlp-demo-go .dlp-btn{justify-content:center;min-height:56px;font-size:1.05em}
+@media (min-width:561px){.dlp .dlp-demo-go{grid-template-columns:1fr 1fr}}
+.bq-full{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:#f7f4ee;overscroll-behavior:contain}
+.bq-full[hidden]{display:none}
+.bq-full-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));padding-top:env(safe-area-inset-top);box-sizing:content-box;background:#111816;color:#fff;font:600 13px/1 system-ui,sans-serif}
+.bq-full-bar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:inherit;cursor:pointer;touch-action:manipulation}
+.bq-full-bar button:hover{background:rgba(255,255,255,.24)}
+.bq-full-bar button:focus-visible{outline:2px solid #34b38a;outline-offset:2px}
+.bq-full iframe{flex:1;width:100%;border:0;background:#f7f4ee}
+html.bq-full-on,html.bq-full-on body{overflow:hidden}
+</style>
+<div class="dlp">
+<p class="dlp-lead"><b>미픽은 연락처 저장, 가게 소개, 메뉴와 가격, 운영 시간을 링크 하나에 담는 모바일 명함 미니홈피입니다.</b> 사장님 구글 계정의 블로그와 Apps Script에 설치해 매달 내는 이용료가 없고, 내용은 사장님이 휴대폰에서 직접 고칩니다. 디씨젼랩이 만듭니다.</p>
+
+<ul class="dlp-facts">
+<li><b>0원</b>월 이용료</li>
+<li><b>7종</b>첫 화면 모양</li>
+<li><b>12종</b>내용 블록</li>
+<li><b>100,000원</b>셀프 스타터부터</li>
+</ul>
+
+<div class="dlp-btns"><a class="dlp-btn" href="#/" data-bq-open="#/">체험 명함 열기</a><a class="dlp-btn is-line" href="https://www.decisionlabx.com/#contact">제작 상담 신청</a></div>
+
+<h2 id="mp-try">체험 명함</h2>
+<p>버튼을 누르면 손님이 링크를 열었을 때와 같은 명함 화면이 브라우저 전체로 열립니다. 체험 명함의 가게 이름·주소·이메일은 예시이고, 실제 전화번호는 넣지 않았습니다.</p>
+<div class="dlp-demo-go"><a class="dlp-btn" href="#/" data-bq-open="#/">체험 명함 열기</a></div>
+
+<h2>주요 기능</h2>
+<table>
+<thead><tr><th>기능</th><th>내용</th></tr></thead>
+<tbody>
+<tr><td>연락 버튼</td><td>전화, 문자, 카카오톡, 길찾기, 링크 버튼을 첫 화면에 둡니다. 휴대폰 번호와 같은 전화 줄은 자동으로 정리합니다.</td></tr>
+<tr><td>연락처 저장</td><td>손님이 버튼 한 번으로 사장님 연락처를 휴대폰 주소록에 저장합니다(vCard).</td></tr>
+<tr><td>미니홈피 블록</td><td>공지, 소개, 메뉴·가격, 갤러리, 운영 시간, 자주 묻는 질문, 행사, 동영상, SNS 링크 등을 원하는 순서로 쌓습니다.</td></tr>
+<tr><td>첫 화면 모양</td><td>표지형, 사진형, 인물형, 벤토형, 종이형, 글자형, 기본형 7가지 중 고르고 대표색과 밝기를 정합니다.</td></tr>
+<tr><td>휴대폰 편집기</td><td>[내 명함 고치기]에서 휴대폰 번호와 비밀번호로 로그인해 내용과 사진을 고치면 바로 반영됩니다.</td></tr>
+<tr><td>공유</td><td>링크 복사, QR 코드, 카카오톡 미리보기 이미지를 지원합니다.</td></tr>
+</tbody>
+</table>
+
+<h2>가격</h2>
+<table>
+<thead><tr><th>상품</th><th>내용</th><th>가격</th></tr></thead>
+<tbody>
+<tr><td>미픽 셀프 스타터</td><td>명함 내용·사진을 맞춰 넣은 설치 파일과 단계별 설명서를 드리고, 사장님 구글 계정에 직접 설치합니다.</td><td>100,000원</td></tr>
+<tr><td>미픽 풀케어 대행</td><td>로그인만 해 주시면 디씨젼랩이 사장님 구글 계정에 끝까지 세팅합니다. 기존 미픽 명함 내용·사진 이전을 포함합니다.</td><td>150,000원</td></tr>
+</tbody>
+</table>
+<p class="dlp-note">월 이용료는 없습니다. 명함·사진·편집 기록은 모두 사장님 구글 계정에 남습니다.</p>
+
+<h2>만드는 순서</h2>
+<ol class="dlp-steps">
+<li>상담 신청에서 명함에 넣을 내용(상호, 연락처, 소개, 메뉴, 사진)을 받습니다.</li>
+<li>사장님 구글 계정에 블로그와 Apps Script, 로그인용 Firebase를 준비합니다. 비밀번호는 사장님이 직접 입력합니다.</li>
+<li>명함 내용과 사진을 넣고, 첫 화면 모양과 대표색을 맞춥니다.</li>
+<li>완성된 링크와 QR 코드를 받아 손님에게 보냅니다. 이후 수정은 휴대폰에서 직접 합니다.</li>
+</ol>
+
+<h2>자주 묻는 질문</h2>
+<h3>미픽은 무엇인가요?</h3>
+<p>링크 하나로 여는 모바일 명함 미니홈피입니다. 손님은 링크에서 연락처를 저장하고 가게 소개와 메뉴, 운영 시간을 봅니다.</p>
+<h3>매달 내는 비용이 있나요?</h3>
+<p>없습니다. 사장님 구글 계정의 블로그와 Apps Script를 무료로 쓰는 구조라 제작비만 한 번 냅니다.</p>
+<h3>내용은 누가 고치나요?</h3>
+<p>사장님이 휴대폰에서 [내 명함 고치기]로 직접 고칩니다. 휴대폰 번호와 비밀번호 6자리로 로그인합니다.</p>
+<h3>이미 쓰던 미픽 명함이 있어요.</h3>
+<p>풀케어 대행으로 기존 명함의 내용과 사진을 새 명함으로 옮겨 드립니다. 기존 자료는 지우지 않습니다.</p>
+
+<div class="dlp-btns"><a class="dlp-btn" href="https://www.decisionlabx.com/#contact">제작 상담 신청</a><a class="dlp-btn is-line" href="https://www.decisionlabx.com/#products">다른 독립 상품 보기</a></div>
+</div>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://www.decisionlabx.com/p/miipick.html#app", "name": "미픽", "applicationCategory": "BusinessApplication", "operatingSystem": "Web", "inLanguage": "ko-KR", "url": "https://www.decisionlabx.com/p/miipick.html", "description": "연락처 저장, 가게 소개, 메뉴·가격, 운영 시간을 링크 하나에 담은 모바일 명함 미니홈피. 사장님 구글 계정에 설치해 월 이용료가 없습니다.", "offers": [{"@type": "Offer", "name": "미픽 셀프 스타터", "price": "100000", "priceCurrency": "KRW"}, {"@type": "Offer", "name": "미픽 풀케어 대행", "price": "150000", "priceCurrency": "KRW"}], "publisher": {"@id": "https://www.decisionlabx.com/#org"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "미픽은 무엇인가요?", "acceptedAnswer": {"@type": "Answer", "text": "링크 하나로 여는 모바일 명함 미니홈피입니다. 손님은 링크에서 연락처를 저장하고 가게 소개와 메뉴, 운영 시간을 봅니다."}}, {"@type": "Question", "name": "매달 내는 비용이 있나요?", "acceptedAnswer": {"@type": "Answer", "text": "없습니다. 사장님 구글 계정의 블로그와 Apps Script를 무료로 쓰는 구조라 제작비만 한 번 냅니다."}}, {"@type": "Question", "name": "내용은 누가 고치나요?", "acceptedAnswer": {"@type": "Answer", "text": "사장님이 휴대폰에서 [내 명함 고치기]로 직접 고칩니다. 휴대폰 번호와 비밀번호 6자리로 로그인합니다."}}, {"@type": "Question", "name": "이미 쓰던 미픽 명함이 있어요.", "acceptedAnswer": {"@type": "Answer", "text": "풀케어 대행으로 기존 명함의 내용과 사진을 새 명함으로 옮겨 드립니다. 기존 자료는 지우지 않습니다."}}]}]}</script>
+<script>(function(){
+var P='https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@219f80d/tools/miipick-v2/src/';
+var CARD={"v": 2, "id": "demo", "plan": "managed", "industry": "service", "profile": {"name": "미픽 견본 명함", "title": "대표", "org": "동네 소품가게 (예시)", "intro": "모바일 명함 미니홈피 미픽 체험판입니다. 이 화면의 가게 이름과 연락처는 모두 예시입니다.", "slogan": "링크 하나로 명함과 가게 소개를 한 번에", "showSlogan": true, "cover": {"id": "i_cover", "ratio": "16:9", "alt": "가게 입구 사진"}}, "style": {"layout": "cover", "color": "#0d7a5f", "mode": "light", "buttons": "grid"}, "contact": [{"key": "email", "label": "", "value": "hello@example.com", "show": true, "vcard": true}, {"key": "web", "label": "", "value": "https://www.decisionlabx.com/p/miipick.html", "show": true, "vcard": true}, {"key": "addr", "label": "", "value": "○○시 ○○구 ○○로 12 (예시 주소)", "show": true, "vcard": false}], "actions": [{"type": "link", "label": "홈페이지", "value": "https://www.decisionlabx.com/p/miipick.html", "show": true}, {"type": "save", "label": "연락처 저장", "value": "", "show": true}, {"type": "share", "label": "공유하기", "value": "", "show": true}], "topbar": {"text": "", "show": false}, "blocks": [{"id": "b1", "type": "notice", "title": "공지", "show": true, "items": [{"title": "체험판 안내", "text": "실제 명함에는 사장님 전화·문자·카카오톡 버튼이 들어갑니다. 체험판에는 실제 번호를 넣지 않았습니다."}]}, {"id": "b2", "type": "about", "title": "소개", "show": true, "items": [{"text": "손님이 명함 링크를 열면 연락처 저장, 가게 소개, 메뉴와 가격, 운영 시간, 자주 묻는 질문을 한 화면에서 봅니다. 내용은 사장님이 휴대폰에서 직접 고칩니다."}]}, {"id": "b3", "type": "menu", "title": "대표 상품", "show": true, "items": [{"name": "선물 포장", "price": "3,000원", "text": "리본·카드 포함"}, {"name": "향초 세트", "price": "28,000원", "text": "3종 중 선택"}, {"name": "원데이 클래스", "price": "35,000원", "text": "예약제, 2시간"}]}, {"id": "b4", "type": "hours", "title": "운영 시간", "show": true, "items": [{"days": [1, 2, 3, 4, 5], "open": "10:00", "close": "20:00", "note": ""}, {"days": [6], "open": "11:00", "close": "18:00", "note": "일요일 휴무"}]}, {"id": "b5", "type": "faq", "title": "자주 묻는 질문", "show": true, "items": [{"q": "명함 내용은 누가 고치나요?", "a": "사장님이 휴대폰에서 [내 명함 고치기]로 직접 고칩니다."}, {"q": "매달 내는 비용이 있나요?", "a": "없습니다. 사장님 구글 계정의 블로그와 Apps Script를 씁니다."}]}], "share": {"save": true, "qr": true, "copy": true, "homescreen": false, "appName": "미픽 견본", "appShort": "미픽"}, "seo": {"index": false}, "media": {"i_cover": {"src": "https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@5e0fd8a/site/decisionlab-home/hero-gate.webp", "w": 1600, "h": 900, "fmt": "webp"}}};
+var D=document,H=D.documentElement,box=null,last=null;
+function build(){
+  box=D.createElement('div'); box.className='bq-full'; box.hidden=true;
+  box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label','미픽 체험 명함');
+  box.innerHTML='<div class="bq-full-bar"><span>미픽 체험 명함</span><button type="button" data-bq-close aria-label="체험 닫고 소개로 돌아가기">&#x2715; 닫기</button></div>';
+  D.body.appendChild(box);
+  box.querySelector('[data-bq-close]').onclick=function(){ close(); };
+}
+function open(){
+  if(!box) build();
+  var old=box.querySelector('iframe'); if(old) old.remove();
+  var f=D.createElement('iframe'); f.title='미픽 체험 명함'; f.setAttribute('allow','clipboard-write; web-share');
+  /* 명함 화면은 html·body까지 꾸미므로 이 페이지와 섞이지 않게 iframe 안에서 그린다 */
+  f.srcdoc='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">'
+   +'<link rel="stylesheet" href="'+P+'style.css"><style>html,body{margin:0;background:#fff}@media (min-width:520px){html,body{background:#eceef2}}</style></head><body>'
+   +'<div id="mp-root"></div><script src="'+P+'schema.js"><\/script><script src="'+P+'render.js"><\/script>'
+   +'<script>MP.render(document.getElementById("mp-root"),MP.normalize('+JSON.stringify(CARD).replace(/</g,'\\u003c')+'),{mode:"view",preview:true,pageUrl:"https://www.decisionlabx.com/p/miipick.html"});<\/script></body></html>';
+  box.appendChild(f); box.hidden=false; H.classList.add('bq-full-on');
+  last=D.activeElement; box.querySelector('[data-bq-close]').focus();
+}
+function close(){
+  if(!box||box.hidden) return;
+  box.hidden=true; H.classList.remove('bq-full-on');
+  var f=box.querySelector('iframe'); if(f) f.remove();
+  if(last&&last.focus) last.focus();
+}
+D.addEventListener('click',function(e){ var a=e.target.closest('[data-bq-open]'); if(!a) return; e.preventDefault(); open(); });
+D.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+})();</script>
