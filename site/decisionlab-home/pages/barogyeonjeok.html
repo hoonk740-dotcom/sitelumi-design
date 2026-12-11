@@ -1,23 +1,33 @@
 <!-- title: 바로 견적 - 현장 업체용 모바일 견적서·명함 사이트 -->
 <!-- description: 현장에서 견적서를 쓰고 링크로 보내는 모바일 견적 사이트. 견적서·발주서·납품서·거래명세서·청구서·영수증 7종, 기본 제작 10만 원. 무료 체험 데모와 빈 양식을 제공합니다. -->
 <style>
-.dlp{--k:#c4501f;--ink:#1b1915;--sub:#6f685c;--line:#e8e1d5;--soft:#f8f5ef;line-height:1.75;color:var(--ink);word-break:keep-all}
-.dlp h2{font-size:1.45em;margin:2.2em 0 .6em;line-height:1.35}
+.dlp{--k:var(--dl-point,#0d7a5f);--ink:var(--dl-ink,#111816);--sub:var(--dl-sub,#5b6662);--line:var(--dl-line,#e2e8e5);--soft:var(--dl-bg,#f5f7f6);line-height:1.75;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.dlp h2{font-size:1.45em;margin:2.2em 0 .6em;line-height:1.35;text-wrap:balance}
 .dlp h3{font-size:1.08em;margin:1.4em 0 .3em}
+.dlp p{text-wrap:pretty}
 .dlp .dlp-lead{font-size:1.08em}
-.dlp .dlp-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:1.4em 0;padding:0;list-style:none}
-.dlp .dlp-facts li{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:.95em}
-.dlp .dlp-facts b{display:block;font-size:1.25em;color:var(--k)}
+.dlp .dlp-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:1.6em 0;padding:0;list-style:none;border-top:2px solid var(--ink)}
+.dlp .dlp-facts li{padding:14px 4px;border-bottom:1px solid var(--line);font-size:.95em;color:var(--sub)}
+.dlp .dlp-facts b{display:block;font-size:1.5em;line-height:1.3;color:var(--k);font-variant-numeric:tabular-nums}
 .dlp table{border-collapse:collapse;width:100%;font-size:.95em}
-.dlp th,.dlp td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
-.dlp th{background:var(--soft)}
+.dlp th,.dlp td{border-bottom:1px solid var(--line);padding:11px 8px;text-align:left;vertical-align:top}
+.dlp th{border-bottom:2px solid var(--ink);font-weight:700}
+.dlp td{font-variant-numeric:tabular-nums}
 .dlp .dlp-btns{display:flex;flex-wrap:wrap;gap:10px;margin:1.2em 0}
-.dlp .dlp-btn{display:inline-block;padding:12px 18px;border-radius:999px;background:var(--k);color:#fff!important;text-decoration:none;font-weight:600}
-.dlp .dlp-btn.is-line{background:transparent;color:var(--k)!important;border:1px solid var(--k)}
-.dlp .dlp-demo{max-width:440px;margin:1.2em auto;border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:0 18px 40px rgba(27,25,21,.12)}
-.dlp .dlp-demo iframe{display:block;width:100%;height:780px;border:0;background:#f7f4ee}
+.dlp .dlp-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--k);color:#fff!important;text-decoration:none;font-weight:700;transition:background-color .2s,color .2s}
+.dlp .dlp-btn:hover{background:var(--dl-point-d,#095c47)}
+.dlp .dlp-btn.is-line{background:transparent;color:var(--k)!important;box-shadow:inset 0 0 0 1.5px var(--k)}
+.dlp .dlp-btn.is-line:hover{background:var(--dl-point-soft,rgba(13,122,95,.08))}
 .dlp .dlp-note{font-size:.88em;color:var(--sub)}
-.dlp ul.dlp-forms{columns:2;gap:24px}
+@media (max-width:560px){.dlp .dlp-btn{flex:1 1 100%;justify-content:center}}
+/* 데모: 감싸는 틀 없이 앱 화면을 그대로. 휴대폰에서는 화면 끝까지 */
+.dlp .dlp-app{display:block;width:100%;max-width:480px;height:min(860px,100svh);margin:1.2em auto;border:0;background:#f7f4ee}
+@media (max-width:640px){.dlp .dlp-app{width:100vw;max-width:none;margin-left:calc(50% - 50vw);margin-right:0;height:100svh}}
+.dlp .dlp-forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 24px;margin:1em 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.dlp .dlp-forms li{border-bottom:1px solid var(--line)}
+.dlp .dlp-forms a{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 4px;color:var(--ink);font-weight:600;text-decoration:none}
+.dlp .dlp-forms a::after{content:"\2192";color:var(--k)}
+.dlp .dlp-forms a:hover{color:var(--k)}
 </style>
 <div class="dlp">
 <p class="dlp-lead"><b>바로 견적은 현장 시공·설비·자재 업체가 휴대폰으로 견적서를 쓰고 링크로 바로 보내는 모바일 견적 사이트입니다.</b> 손님은 링크에서 견적을 확인하고 승인하며, 사장님은 같은 주소에서 견적서, 발주서, 납품서, 납품확인서, 거래명세서, 청구서, 영수증 7종을 만듭니다. 디씨젼랩이 만들어 드립니다.</p>
@@ -46,8 +56,7 @@
 
 <h2 id="bq-try">무료 체험 데모</h2>
 <p>아래 화면은 실제 업체 사이트와 같은 화면입니다. 체험에서 입력한 내용은 이 기기에만 저장되고 다른 곳으로 보내지지 않습니다.</p>
-<div class="dlp-demo"><iframe id="bq-frame" title="바로 견적 체험 데모" loading="lazy"></iframe></div>
-<p class="dlp-note">화면이 좁게 보이면 휴대폰에서 이 페이지를 열어 보세요.</p>
+<iframe class="dlp-app" id="bq-frame" title="바로 견적 체험 데모 (손님 화면·관리자 화면)" loading="lazy"></iframe>
 
 <h2>무료 빈 양식 내려받기</h2>
 <p>인쇄해서 손으로 쓰거나, 양식 위에 바로 써서 PDF·이미지로 저장할 수 있습니다. 품목 줄 수도 늘리거나 줄일 수 있습니다.</p>
@@ -90,7 +99,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","@id":"https://www.decisionlabx.com/p/barogyeonjeok.html#app","name":"바로 견적","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","url":"https://www.decisionlabx.com/p/barogyeonjeok.html","description":"현장 업체가 휴대폰으로 견적서를 쓰고 링크로 보내는 모바일 견적 사이트. 견적서·발주서·납품서·납품확인서·거래명세서·청구서·영수증 7종.","offers":[{"@type":"Offer","name":"기본 제작","price":"100000","priceCurrency":"KRW"},{"@type":"Offer","name":"맞춤 제작","price":"290000","priceCurrency":"KRW"}],"publisher":{"@id":"https://www.decisionlabx.com/#org"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"바로 견적은 무엇인가요?","acceptedAnswer":{"@type":"Answer","text":"현장 시공, 설비, 자재 업체를 위한 모바일 견적·명함 사이트입니다. 손님은 명함에서 전화, 문자, 견적 요청을 하고, 사장님은 같은 주소에서 서류 7종을 만들어 링크로 보냅니다."}},{"@type":"Question","name":"견적 요청과 전화 문의를 함께 관리할 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 명함으로 들어온 요청은 요청함에 숫자 배지로 표시되고, 전화로 받은 문의는 전화 접수로 등록해 명함 요청과 나누어 통계를 봅니다."}},{"@type":"Question","name":"서류 서식은 실무 양식과 같나요?","acceptedAnswer":{"@type":"Answer","text":"거래명세서는 공급자와 공급받는자, 월일, 품목, 규격, 수량, 단가, 공급가액, 세액을 담고, 견적서는 합계 금액을 한글과 숫자로 함께 적고 부가세 포함 여부, 유효기간, 결제 조건을 표시합니다."}},{"@type":"Question","name":"데이터는 어디에 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"구매한 업체 사이트는 사장님 구글 계정의 블로그와 Apps Script에 저장됩니다. 체험 데모에서 입력한 내용은 방문자 기기에만 저장됩니다."}},{"@type":"Question","name":"매달 내는 비용이 있나요?","acceptedAnswer":{"@type":"Answer","text":"없습니다. 블로그와 구글 Apps Script를 무료로 쓰는 구조라 제작비만 한 번 냅니다."}},{"@type":"Question","name":"빈 양식만 무료로 받을 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 견적서, 발주서, 납품서, 납품확인서, 거래명세서, 청구서, 영수증 빈 양식을 무료로 인쇄하거나 PDF·이미지로 저장할 수 있습니다."}}]}]}</script>
 <script>(function(){
 var f=document.getElementById('bq-frame'); if(!f) return;
-var APP='https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@ea65ed2/site/barogyeonjeok/app.js';
+var APP='https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@e534d49/site/barogyeonjeok/app.js';
 var GAS='https://script.google.com/macros/s/AKfycbxl-lTf1JIg5bM6DCWBDKxwXZlogrs2aEOdAnjvFMbtyNGlqYQpItv8IrOYRLbISz1cEQ/exec';
 var SITE='https://www.decisionlabx.com/p/barogyeonjeok.html';
 function load(h){

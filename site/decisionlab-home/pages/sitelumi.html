@@ -1,20 +1,25 @@
 <!-- title: 사이트루미 - 월 이용료 없는 업종 맞춤 홈페이지·모바일 명함 제작 -->
 <!-- description: 76개 업종에 맞춰 채워진 홈페이지와 모바일 명함을 사장님이 휴대폰으로 직접 고칩니다. 월 이용료 0원, 무료부터 맞춤형 549,000원까지. 디씨젼랩이 만듭니다. -->
 <style>
-.dlp{--k:#c4501f;--ink:#1b1915;--sub:#6f685c;--line:#e8e1d5;--soft:#f8f5ef;line-height:1.75;color:var(--ink);word-break:keep-all}
-.dlp h2{font-size:1.45em;margin:2.2em 0 .6em;line-height:1.35}
+.dlp{--k:var(--dl-point,#0d7a5f);--ink:var(--dl-ink,#111816);--sub:var(--dl-sub,#5b6662);--line:var(--dl-line,#e2e8e5);--soft:var(--dl-bg,#f5f7f6);line-height:1.75;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.dlp h2{font-size:1.45em;margin:2.2em 0 .6em;line-height:1.35;text-wrap:balance}
 .dlp h3{font-size:1.08em;margin:1.4em 0 .3em}
+.dlp p{text-wrap:pretty}
 .dlp .dlp-lead{font-size:1.08em}
-.dlp .dlp-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:1.4em 0;padding:0;list-style:none}
-.dlp .dlp-facts li{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:.95em}
-.dlp .dlp-facts b{display:block;font-size:1.25em;color:var(--k)}
+.dlp .dlp-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:1.6em 0;padding:0;list-style:none;border-top:2px solid var(--ink)}
+.dlp .dlp-facts li{padding:14px 4px;border-bottom:1px solid var(--line);font-size:.95em;color:var(--sub)}
+.dlp .dlp-facts b{display:block;font-size:1.5em;line-height:1.3;color:var(--k);font-variant-numeric:tabular-nums}
 .dlp table{border-collapse:collapse;width:100%;font-size:.95em}
-.dlp th,.dlp td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
-.dlp th{background:var(--soft)}
+.dlp th,.dlp td{border-bottom:1px solid var(--line);padding:11px 8px;text-align:left;vertical-align:top}
+.dlp th{border-bottom:2px solid var(--ink);font-weight:700}
+.dlp td{font-variant-numeric:tabular-nums}
 .dlp .dlp-btns{display:flex;flex-wrap:wrap;gap:10px;margin:1.2em 0}
-.dlp .dlp-btn{display:inline-block;padding:12px 18px;border-radius:999px;background:var(--k);color:#fff!important;text-decoration:none;font-weight:600}
-.dlp .dlp-btn.is-line{background:transparent;color:var(--k)!important;border:1px solid var(--k)}
+.dlp .dlp-btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--k);color:#fff!important;text-decoration:none;font-weight:700;transition:background-color .2s,color .2s}
+.dlp .dlp-btn:hover{background:var(--dl-point-d,#095c47)}
+.dlp .dlp-btn.is-line{background:transparent;color:var(--k)!important;box-shadow:inset 0 0 0 1.5px var(--k)}
+.dlp .dlp-btn.is-line:hover{background:var(--dl-point-soft,rgba(13,122,95,.08))}
 .dlp .dlp-note{font-size:.88em;color:var(--sub)}
+@media (max-width:560px){.dlp .dlp-btn{flex:1 1 100%;justify-content:center}}
 .dlp ol.dlp-steps li{margin:.4em 0}
 </style>
 <div class="dlp">
