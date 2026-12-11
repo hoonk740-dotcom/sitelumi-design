@@ -7,7 +7,7 @@
 
 <!-- =================================================
      사이트루미 테마 v2.2 (Hybrid Split V5.0 기반)
-     sitelumi.blogspot.com · 판매/유지보수: 디씨젼
+     decisionlabx.com/p/sitelumi.html · 판매/유지보수: 디씨젼
 ================================================= -->
 
 <!-- =================================================
@@ -32,7 +32,7 @@
                            Blogger 설정 &gt; 검색 설명을 켜고 입력하면 그 값이 우선
      &#9654; siteLogo    : 대표 이미지(로고) URL, 1200x630 또는 정사각 512px 이상 PNG
 ================================================= -->
-<b:with value='&quot;https://sitelumi.blogspot.com/favicon.ico&quot;' var='siteLogo'>
+<b:with value='&quot;https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@ea65ed2/site/sitelumi/favicon.ico&quot;' var='siteLogo'>
 <b:with value='&quot;업종별 홈페이지 빌더&quot;' var='siteTagline'>
 <b:with value='&quot;동네 가게와 1인 사업자를 위한 업종별 홈페이지. 사장님이 직접 고치고, 글을 쓰면 검색 최적화와 AI 인용 구조가 자동으로 적용됩니다.&quot;' var='siteDesc'>
 <b:with value='data:view.featuredImage ? resizeImage(data:view.featuredImage, 1200, &quot;1200:630&quot;) : (data:blog.postImageThumbnailUrl ? resizeImage(data:blog.postImageThumbnailUrl, 1200, &quot;1200:630&quot;) : data:siteLogo)' var='ogImg'>
