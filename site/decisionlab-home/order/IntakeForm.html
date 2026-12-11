@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root { --key: #6366f1; --ink: #0f172a; --sub: #475569; --mute: #94a3b8; --line: #e2e8f0; --soft: #f8fafc; --ok: #12B76A; --err: #D92D20; --r: 14px; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--soft); color: var(--ink); font: 16px/1.6 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', sans-serif; word-break: keep-all; overflow-wrap: break-word; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .top { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .top-in { max-width: 720px; margin: 0 auto; padding: 14px 20px 10px; }
+  .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand b { font-size: 17px; letter-spacing: -0.01em; }
+  .brand small { color: var(--mute); font-size: 13px; }
+  .bar { height: 6px; margin-top: 10px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--key); border-radius: 99px; transition: width .3s; }
+  .steps { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .steps::-webkit-scrollbar { display: none; }
+  .steps button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 12px; font-size: 13px; color: var(--sub); cursor: pointer; white-space: nowrap; }
+  .steps button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .steps button.done::before { content: "✓ "; color: var(--ok); }
+  .steps button.on.done::before { color: #A6F4C5; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 20px 120px; }
+  .intro { background: #fff; border-radius: var(--r); padding: 20px; margin-bottom: 16px; }
+  .intro h1 { margin: 0 0 8px; font-size: 24px; line-height: 1.3; letter-spacing: -0.02em; }
+  .intro p { margin: 0; color: var(--sub); }
+  .intro ul { margin: 12px 0 0; padding-left: 18px; color: var(--sub); font-size: 15px; }
+  section.step { display: none; }
+  section.step.on { display: block; }
+  .card { background: #fff; border-radius: var(--r); padding: 20px; margin-bottom: 12px; }
+  .card > h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.02em; }
+  .card > .desc { margin: 0 0 16px; color: var(--sub); font-size: 15px; }
+  .f { padding: 16px 0; border-top: 1px solid var(--line); }
+  .f:first-of-type { border-top: 0; padding-top: 4px; }
+  .lab { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; font-size: 16px; }
+  .tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--soft); color: var(--mute); }
+  .tag.req { background: #FEE4E2; color: var(--err); }
+  .help { margin: 4px 0 10px; color: var(--sub); font-size: 14px; line-height: 1.6; }
+  .help b { color: var(--ink); }
+  .ex { color: var(--mute); font-size: 13px; margin-top: 6px; }
+  input[type=text], input[type=tel], input[type=email], input[type=url], input[type=number], input[type=time], select, textarea {
+    width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; outline: none; transition: border-color .15s, box-shadow .15s; }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
+  input:focus, select:focus, textarea:focus { border-color: var(--key); box-shadow: 0 0 0 3px rgba(47,91,234,.14); }
+  .bad { border-color: var(--err) !important; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { position: relative; }
+  .chips input { position: absolute; opacity: 0; pointer-events: none; }
+  .chips span { display: inline-flex; align-items: center; justify-content: center; line-height: 1.25; text-align: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 99px; background: #fff; font-size: 15px; cursor: pointer; user-select: none; }
+  .chips input:checked + span { background: var(--key); border-color: var(--key); color: #fff; }
+  .chips input:focus-visible + span { box-shadow: 0 0 0 3px rgba(99,102,241,.25); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hours { display: grid; gap: 8px; }
+  .hrow { display: grid; grid-template-columns: 34px 1fr 1fr auto; align-items: center; gap: 8px; }
+  .hrow b { text-align: center; }
+  .hrow input[type=time] { min-height: 44px; padding: 8px 10px; }
+  .hrow.off input[type=time] { opacity: .35; }
+  .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--sub); white-space: nowrap; cursor: pointer; }
+  .chk input { width: 18px; height: 18px; accent-color: var(--key); }
+  .svc { display: grid; gap: 8px; }
+  .svc-row { display: grid; grid-template-columns: 1fr 120px 36px; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--soft); }
+  .svc-row .d { grid-column: 1 / -1; }
+  .svc-row button { border: 0; background: none; color: var(--mute); font-size: 20px; cursor: pointer; }
+  .add { margin-top: 8px; width: 100%; min-height: 46px; border: 1px dashed #C7CDD6; border-radius: 12px; background: #fff; color: var(--sub); cursor: pointer; }
+  .drop { display: block; border: 1.5px dashed #C7CDD6; border-radius: 14px; padding: 18px; text-align: center; background: var(--soft); cursor: pointer; color: var(--sub); }
+  .drop strong { display: block; color: var(--ink); }
+  .drop input { display: none; }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }
+  .thumbs figure { position: relative; margin: 0; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--line); }
+  .thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumbs button { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(16,24,40,.7); color: #fff; cursor: pointer; line-height: 1; }
+  .color { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .color input[type=color] { width: 56px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .agree { padding: 14px; border-radius: 12px; background: var(--soft); font-size: 14px; color: var(--sub); }
+  .agree p { margin: 0 0 8px; }
+  .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: rgba(255,255,255,.96); border-top: 1px solid var(--line); padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); }
+  .nav-in { max-width: 720px; margin: 0 auto; display: flex; gap: 8px; align-items: center; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; line-height: 1.25; min-height: 50px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-weight: 700; cursor: pointer; }
+  .btn.main { flex: 1; background: var(--key); border-color: var(--key); color: #fff; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .saved { font-size: 12px; color: var(--mute); white-space: nowrap; }
+  .done-box { text-align: center; padding: 40px 20px; }
+  .done-box .ico { width: 64px; height: 64px; margin: 0 auto 16px; border-radius: 50%; background: #D1FADF; color: var(--ok); display: grid; place-items: center; font-size: 32px; }
+  .done-box h2 { margin: 0 0 8px; font-size: 24px; }
+  .done-box p { margin: 0 0 6px; color: var(--sub); }
+  .msg { margin-top: 10px; color: var(--err); font-size: 14px; }
+  .prog { margin-top: 10px; font-size: 14px; color: var(--sub); }
+  @media (max-width: 480px) {
+    .svc-row { grid-template-columns: 1fr 96px 30px; }
+    .hrow { grid-template-columns: 28px 1fr 1fr; }
+    .hrow .chk { grid-column: 2 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="top"><div class="top-in">
+  <div class="brand"><b id="brandTitle">사이트루미 · 세팅 자료 보내기</b><small id="saved">자동 저장됨</small></div>
+  <div class="bar"><i id="bar"></i></div>
+  <nav class="steps" id="steps" aria-label="단계"></nav>
+</div></div>
+
+<main id="main">
+  <div class="intro" id="intro">
+    <h1 id="introH">홈페이지에 들어갈 자료를 보내 주세요</h1>
+    <p id="introP">보내 주신 내용으로 판매자가 사이트를 대신 만들어 드립니다. <b>모르는 칸은 비워 두셔도 됩니다.</b> 비운 칸은 업종에 맞는 예시 문구로 채우고, 필요하면 연락드릴게요.</p>
+    <ul>
+      <li>빨간색 <b>필수</b> 표시만 꼭 채워 주세요 (연락처·상호·동의). 입금 전이면 입금자명은 비워 두셔도 됩니다.</li>
+      <li>궁금한 것만 물어보고 싶으면 <a id="askLink" href="#">간단 문의</a>로 보내 주세요.</li>
+      <li>단계는 위에서 아무 곳이나 눌러 옮겨 다닐 수 있고, 적은 내용은 이 휴대폰에 자동 저장됩니다. 사진은 저장되지 않으니 보내기 전에 다시 넣어 주세요.</li>
+      <li>다 적으면 마지막 단계에서 「자료 보내기」를 눌러 주세요.</li>
+    </ul>
+  </div>
+  <form id="form" novalidate></form>
+  <input type="text" id="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+</main>
+
+<div class="nav"><div class="nav-in">
+  <button type="button" class="btn" id="prev">이전</button>
+  <button type="button" class="btn main" id="next">다음</button>
+</div></div>
+
+<script>
+var BOOT = <?!= boot ?>;
+var ORDER = <?!= JSON.stringify(order) ?>;
+var PRE = <?!= JSON.stringify(pre) ?>;
+var FROM = <?!= JSON.stringify(from) ?>;
+var BLOG = <?!= JSON.stringify(blog) ?>;
+</script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'slIntakeDraft' + (BOOT.service && BOOT.service !== 'sitelumi' ? '_' + BOOT.service : '') + (BOOT.draftKey ? '_' + BOOT.draftKey : '');
+  var PROD = BOOT.product;   // 광고 제작물(영상·전단지·명함 …) 접수면 상품 정보, 홈페이지 세팅이면 null
+  var HOURS = [['mon', '월'], ['tue', '화'], ['wed', '수'], ['thu', '목'], ['fri', '금'], ['sat', '토'], ['sun', '일']];
+  var PHOTO_KINDS = {
+    hero:    { max: 1,  label: '대표 사진 (첫 화면)' },
+    shop:    { max: 20, label: '가게·작업 사진' },
+    logo:    { max: 1,  label: '로고' },
+    profile: { max: 1,  label: '대표자 사진 (모바일 명함용)' },
+    menu:    { max: 5,  label: '메뉴판·가격표 사진' },
+    ref:     { max: 15, label: '참고 자료' },
+    front:   { max: 3,  label: '매장 외관·간판' },
+    inside:  { max: 5,  label: '매장 내부' },
+    product: { max: 8,  label: '대표 상품' },
+    people:  { max: 4,  label: '출연 인물' },
+    detail:  { max: 8,  label: '디테일·사용 장면' },
+    mpcover: { max: 1,  label: '명함 대표 배경 사진' },
+    gallery: { max: 8,  label: '명함 갤러리 사진' }
+  };
+  var photos = { hero: [], shop: [], logo: [], profile: [], menu: [], ref: [], front: [], inside: [], product: [], people: [], detail: [], mpcover: [], gallery: [] };
+
+  /* ───── 단계와 항목: 항목마다 설명(help)과 예시(ex) ───── */
+  var industryOpts = [['', '업종을 골라 주세요']];
+  Object.keys(BOOT.industries).forEach(function (g) {
+    var grp = BOOT.industries[g];
+    industryOpts.push({ group: grp.name, items: grp.items.map(function (x) { return [x.id, x.name]; }) });
+  });
+  industryOpts.push([ '_other', '목록에 없어요 (직접 적기)' ]);
+
+  var STEPS = [
+    { id: 'order', title: '주문 정보', desc: '누가 주문했는지 확인하고 연락드릴 때 씁니다. 사이트에는 보이지 않습니다.', fields: [
+      { k: 'payer', t: 'text', label: '입금자명', help: '세팅비를 입금하신 이름을 그대로 적어 주세요. 입금 확인에 씁니다. <b>아직 입금 전이면 비워 두세요</b> — 접수 후 안내해 드립니다.', ex: '예: 홍길동 또는 루미헤어' },
+      { k: 'contactPhone', t: 'tel', req: true, label: '연락받을 전화번호', help: '자료가 빠졌거나 시험본이 준비되면 이 번호로 연락드립니다. 사이트에 보이는 번호와 달라도 됩니다.', ex: '예: 010-1234-5678' },
+      { k: 'contactEmail', t: 'email', label: '이메일', help: '적어 주시면 접수 확인 메일과 시험본 주소를 메일로도 보내 드립니다.', ex: '예: shop@gmail.com' },
+      { k: 'product', t: 'chips1', label: '구입하신 상품', help: '입금하신 상품을 골라 주세요. 기억나지 않으면 비워 두셔도 입금액으로 확인합니다.', opts: [['기본', '기본'], ['표준', '표준'], ['프리미엄', '프리미엄'], ['맞춤형', '맞춤형']] },
+      { k: 'blogUrl', t: 'url', label: '이미 만든 블로그스팟 주소', help: '사이트루미를 설치해 둔 블로그가 있으면 주소를 적어 주세요. 없으면 비워 두세요 — 함께 만들어 드립니다.', ex: '예: https://myshop.blogspot.com' },
+      { k: 'domain', t: 'text', label: '갖고 계신 도메인 (인터넷 주소)', help: '「www.가게이름.com」처럼 따로 산 주소가 있을 때만 적어 주세요. 없으면 블로그스팟 주소로 공개합니다.', ex: '예: www.lumihair.co.kr' }
+    ] },
+    { id: 'biz', title: '가게 기본', desc: '사이트 맨 위와 바닥글, 검색 결과에 나오는 정보입니다.', fields: [
+      { k: 'industry', t: 'select', label: '업종', help: '가장 가까운 업종을 골라 주세요. 업종에 맞는 디자인·메뉴 구성·예시 문구가 정해집니다.', opts: industryOpts },
+      { k: 'industryOther', t: 'text', label: '업종 직접 적기', help: '목록에 없을 때만 적어 주세요.', ex: '예: 수제 도장 공방', show: function (v) { return v.industry === '_other'; } },
+      { k: 'name', t: 'text', req: true, label: '상호 (가게 이름)', help: '간판·사업자등록증에 쓰는 이름입니다. 사이트 제목과 검색에 그대로 쓰입니다.', ex: '예: 루미헤어 연수점' },
+      { k: 'nameEn', t: 'text', label: '영문 상호', help: '디자인에 영문 이름을 함께 넣고 싶을 때만 적어 주세요.', ex: '예: LUMI HAIR' },
+      { k: 'area', t: 'text', label: '동네 이름', help: '손님이 검색할 때 쓰는 동네·역 이름입니다. 「연수동 미용실」처럼 검색에 걸리게 해 줍니다.', ex: '예: 연수동, 송도역' },
+      { k: 'address', t: 'text', label: '주소', help: '지도와 「오시는 길」에 씁니다. 방문 손님이 없는 업종(출장·온라인)이면 비워 두세요.', ex: '예: 인천 연수구 컨벤시아대로 1, 2층' },
+      { k: 'phone', t: 'tel', label: '사이트에 보일 전화번호', help: '손님이 누르면 바로 전화가 걸리는 번호입니다. 비우면 위 연락처 번호를 씁니다.', ex: '예: 032-123-4567' },
+      { k: 'owner', t: 'text', label: '대표자 이름', help: '바닥글의 사업자 정보와 모바일 명함에 씁니다.', ex: '예: 홍길동' },
+      { k: 'role', t: 'text', label: '직함', help: '모바일 명함에 이름과 함께 보입니다.', ex: '예: 원장, 대표, 실장' },
+      { k: 'bizNo', t: 'text', label: '사업자등록번호', help: '바닥글에 사업자 정보로 표시합니다. 표시하고 싶지 않으면 비워 두세요.', ex: '예: 123-45-67890' },
+      { k: 'mailOrderNo', t: 'text', label: '통신판매업 신고번호', help: '사이트에서 물건을 팔거나 예약금을 받는 경우에만 필요합니다. 아니면 비워 두세요.', ex: '예: 제2026-인천연수-0123호' }
+    ] },
+    { id: 'hours', title: '영업·찾아오기', desc: '「영업시간」과 「오시는 길」에 쓰고, 검색엔진에도 영업시간을 알려 줍니다.', fields: [
+      { k: 'hours', t: 'hours', label: '요일별 영업시간', help: '여는 시간과 닫는 시간을 골라 주세요. 쉬는 날은 「휴무」를 체크해 주세요. 매일 같으면 월요일만 넣고 「모든 요일에 복사」를 누르세요.' },
+      { k: 'hoursNote', t: 'text', label: '영업시간 메모', help: '브레이크 타임, 공휴일, 예약제 운영처럼 따로 알릴 내용입니다.', ex: '예: 15:00~16:00 브레이크 타임, 공휴일 휴무' },
+      { k: 'parking', t: 'text', label: '주차 안내', help: '주차가 되는지, 어디에 하면 되는지 적어 주세요.', ex: '예: 건물 지하 주차장 1시간 무료' },
+      { k: 'directions', t: 'textarea', label: '찾아오는 방법', help: '지도만으로 찾기 어려울 때 도움이 되는 설명입니다. 가까운 역·버스 정류장, 건물 입구 위치 등.', ex: '예: 인천대입구역 3번 출구에서 걸어서 5분, 1층 편의점 옆 계단으로 2층' }
+    ] },
+    { id: 'about', title: '소개·강점', desc: '첫 화면 문구와 「소개」 섹션에 씁니다. 짧게 적어 주시면 판매자가 읽기 좋게 다듬어 드립니다.', fields: [
+      { k: 'tagline', t: 'text', label: '한 줄 소개', help: '손님에게 가장 하고 싶은 말 한 문장입니다. 첫 화면 큰 글씨 아래에 들어갑니다.', ex: '예: 손상 없이 오래가는 펌, 1:1로 상담해요' },
+      { k: 'audience', t: 'chips', label: '주로 오시는 손님', help: '해당하는 것을 모두 골라 주세요 (최대 4개). 문구의 말투와 강조점이 달라집니다.', opts: ['동네 이웃', '직장인', '학생', '학부모', '어르신', '신혼부부', '반려인', '사장님(기업)'].map(function (x) { return [x, x]; }) },
+      { k: 'audienceMore', t: 'text', label: '그 밖의 손님', help: '위에 없는 손님층이 있으면 적어 주세요.', ex: '예: 외국인 관광객' },
+      { k: 'strengths', t: 'chips', label: '우리 가게 강점', help: '손님이 우리 가게를 고르는 이유를 3개까지 골라 주세요. 「소개」 섹션의 강점 카드가 됩니다.', max: 3, opts: BOOT.strengths.map(function (x) { return [x, x]; }) },
+      { k: 'strengthsMore', t: 'text', label: '다른 강점', help: '위에 없는 강점을 적어 주세요.', ex: '예: 유기농 재료만 사용, 일요일에도 영업' },
+      { k: 'years', t: 'number', label: '경력 (년)', help: '이 일을 한 햇수 또는 이 자리에서 영업한 햇수입니다. 「12년째」처럼 숫자로 크게 보여 줍니다.', ex: '예: 12' },
+      { k: 'credentials', t: 'text', label: '자격·인증·수상', help: '손님이 믿을 만한 근거가 되는 자격증, 인증, 수상 이력입니다.', ex: '예: 미용사 면허, 2025 우수 업소 선정' },
+      { k: 'staff', t: 'number', label: '함께 일하는 사람 수', help: '대표님을 포함한 인원입니다.', ex: '예: 3' },
+      { k: 'solo', t: 'check', label: '혼자 운영해요', help: '체크하면 「함께하는 사람들」 페이지를 숨깁니다.' },
+      { k: 'intro', t: 'textarea', label: '가게 소개 글', help: '어떻게 시작했는지, 무엇을 중요하게 생각하는지 편하게 적어 주세요. 말하듯 써도 됩니다. 판매자가 읽기 좋게 다듬습니다.', ex: '예: 10년 동안 큰 미용실에서 일하다가 동네 손님을 오래 만나고 싶어 2020년에 문을 열었어요…' },
+      { k: 'ownerWords', t: 'text', label: '대표님 한마디', help: '모바일 명함과 소개에 넣을 짧은 인사말입니다.', ex: '예: 머리 고민, 편하게 말씀해 주세요' }
+    ] },
+    { id: 'svc', title: '메뉴·가격', desc: '「메뉴」, 「시술·가격」 같은 서비스 섹션이 됩니다.', fields: [
+      { k: 'services', t: 'services', label: '메뉴·서비스 목록', help: '이름, 가격, 짧은 설명을 적어 주세요. 대표 메뉴부터 적으면 위쪽에 보입니다. 가격을 공개하기 어려우면 비워 두세요.' },
+      { k: 'priceMode', t: 'chips1', label: '가격 표시 방법', help: '가격이 정해져 있으면 「정확한 가격」, 상황마다 다르면 「~원부터」, 상담 후 정하면 「문의」를 골라 주세요.', opts: [['exact', '정확한 가격'], ['from', '~원부터'], ['ask', '가격은 문의']] },
+      { k: 'menuPhotoOnly', t: 'check', label: '메뉴판 사진으로 대신할게요', help: '목록을 적기 어려우면 체크하고, 「사진」 단계에서 메뉴판·가격표 사진을 올려 주세요. 판매자가 보고 옮겨 적습니다.' }
+    ] },
+    { id: 'photo', title: '사진·로고', desc: '사진이 사이트의 인상을 가장 크게 바꿉니다. 휴대폰으로 찍은 사진도 괜찮아요. 보낼 때 크기를 자동으로 줄입니다 (모두 합쳐 30장까지).', fields: [
+      { k: 'p_hero', t: 'photo', kind: 'hero', label: '대표 사진 (첫 화면)', help: '사이트를 열면 가장 먼저 보이는 사진입니다. <b>가로로 찍은, 밝고 가게 분위기가 잘 보이는 사진</b> 1장이 좋습니다. 없으면 비워 두세요 — 사진 없이도 예쁜 첫 화면으로 만듭니다.' },
+      { k: 'p_shop', t: 'photo', kind: 'shop', label: '가게·작업 사진 (20장까지)', help: '매장 안팎, 작업 결과, 메뉴, 시공 전·후처럼 보여 주고 싶은 사진입니다. 갤러리와 각 섹션에 나눠 넣습니다. <b>손님 얼굴이 나온 사진은 동의를 받은 것만</b> 보내 주세요.' },
+      { k: 'p_logo', t: 'photo', kind: 'logo', label: '로고', help: '로고 파일이나 간판을 정면에서 찍은 사진입니다. 없으면 상호 글자로 디자인합니다.' },
+      { k: 'p_profile', t: 'photo', kind: 'profile', label: '대표자 사진', help: '모바일 명함과 「함께하는 사람들」에 씁니다. 밝은 곳에서 찍은 상반신 사진이 좋습니다.' },
+      { k: 'p_menu', t: 'photo', kind: 'menu', label: '메뉴판·가격표 사진', help: '메뉴를 직접 적기 어려울 때 올려 주세요. 판매자가 보고 옮겨 적습니다.' }
+    ] },
+    { id: 'contact', title: '연락·버튼', desc: '손님이 누르는 버튼과 바닥글 링크입니다. 있는 것만 적어 주세요.', fields: [
+      { k: 'mainAction', t: 'chips1', label: '손님이 가장 많이 했으면 하는 행동', help: '첫 화면과 화면 아래 고정 버튼에서 가장 크게 보여 줄 행동 하나를 골라 주세요.', opts: [['call', '전화하기'], ['kakao', '카카오톡 상담'], ['booking', '예약하기'], ['contact', '문의 남기기'], ['map', '찾아오기'], ['sms', '문자 보내기']] },
+      { k: 'kakao', t: 'url', label: '카카오톡 채널 주소', help: '카카오톡 채널(구 플러스친구)이 있으면 채팅 주소를 적어 주세요. 채널 관리자 › 홍보 › 채널 URL에서 볼 수 있습니다.', ex: '예: https://pf.kakao.com/_abcde/chat' },
+      { k: 'booking', t: 'url', label: '예약 주소', help: '네이버 예약, 캐치테이블 등 이미 쓰는 예약 페이지 주소입니다. 없으면 사이트루미 예약 기능으로 만들어 드립니다.', ex: '예: https://booking.naver.com/booking/...' },
+      { k: 'review', t: 'url', label: '리뷰 보기 주소', help: '네이버 플레이스·카카오맵 리뷰 페이지 주소입니다. 「리뷰 보기」 버튼이 됩니다.', ex: '예: https://naver.me/abcd' },
+      { k: 'insta', t: 'url', label: '인스타그램', help: '계정 주소를 적어 주세요.', ex: '예: https://instagram.com/lumihair' },
+      { k: 'blogLink', t: 'url', label: '네이버 블로그 등 다른 블로그', help: '따로 운영하는 블로그가 있으면 적어 주세요. 바닥글에 링크합니다.', ex: '예: https://blog.naver.com/lumihair' },
+      { k: 'youtube', t: 'url', label: '유튜브', help: '채널 주소를 적어 주세요.', ex: '예: https://youtube.com/@lumihair' },
+      { k: 'smsText', t: 'text', label: '문자 상담 기본 문구', help: '손님이 「문자 보내기」를 누르면 미리 채워지는 문장입니다.', ex: '예: 안녕하세요, 홈페이지 보고 연락드립니다.' },
+      { k: 'leadEmail', t: 'email', label: '문의 알림 받을 이메일', help: '손님이 사이트에서 문의를 남기면 이 메일로 알려 드립니다. 비우면 위 연락용 이메일을 씁니다.', ex: '예: shop@gmail.com' }
+    ] },
+    { id: 'design', title: '원하는 느낌', desc: '디자인 스타일과 색을 고를 때 참고합니다. 모르면 비워 두세요 — 업종에 맞는 스타일로 만들어 드립니다.', fields: [
+      { k: 'moods', t: 'chips', label: '원하는 느낌', help: '3개까지 골라 주세요.', max: 3, opts: ['깔끔한', '따뜻한', '고급스러운', '친근한', '힘 있는', '차분한', '세련된', '귀여운', '자연스러운', '전문적인'].map(function (x) { return [x, x]; }) },
+      { k: 'moodMore', t: 'text', label: '느낌을 말로 설명하면', help: '머릿속에 그리는 분위기를 자유롭게 적어 주세요.', ex: '예: 하얀 바탕에 나무 느낌, 너무 화려하지 않게' },
+      { k: 'color', t: 'color', label: '대표색', help: '로고나 간판에 쓰는 색이 있으면 골라 주세요. 버튼·강조에 씁니다.' },
+      { k: 'ref1', t: 'url', label: '마음에 드는 사이트 1', help: '업종과 상관없이 「이런 느낌이면 좋겠다」 싶은 사이트 주소입니다.', ex: '예: https://...' },
+      { k: 'ref2', t: 'url', label: '마음에 드는 사이트 2', help: '하나 더 있으면 적어 주세요.' },
+      { k: 'avoid', t: 'text', label: '피하고 싶은 것', help: '쓰지 않았으면 하는 색이나 분위기가 있으면 적어 주세요.', ex: '예: 빨간색은 빼 주세요' }
+    ] },
+    { id: 'search', title: '검색 등록', desc: '네이버·구글·빙·다음에 사이트를 등록하고, 지도 서비스에 홈페이지 주소를 연결할 때 씁니다.', fields: [
+      { k: 'naverAcc', t: 'chips1', label: '네이버 아이디가 있나요?', help: '있으면 사장님 아이디로 네이버 검색 등록을 함께 진행합니다 (비밀번호는 받지 않습니다). 없으면 판매자가 대신 등록하고 현황을 넘겨 드립니다.', opts: [['yes', '있어요'], ['no', '없어요'], ['unknown', '잘 모르겠어요']] },
+      { k: 'kakaoAcc', t: 'chips1', label: '카카오(다음) 계정이 있나요?', help: '다음 검색 등록에 씁니다.', opts: [['yes', '있어요'], ['no', '없어요'], ['unknown', '잘 모르겠어요']] },
+      { k: 'placeNaver', t: 'chips1', label: '네이버 지도(스마트플레이스)에 가게가 나오나요?', help: '네이버 지도에서 상호를 검색하면 가게가 나오는지 확인해 주세요. 나오면 홈페이지 주소를 연결해 드립니다.', opts: [['yes', '나와요'], ['no', '안 나와요'], ['unknown', '모르겠어요']] },
+      { k: 'placeGoogle', t: 'chips1', label: '구글 지도에 가게가 나오나요?', help: '구글 지도에서 상호를 검색해 확인해 주세요.', opts: [['yes', '나와요'], ['no', '안 나와요'], ['unknown', '모르겠어요']] },
+      { k: 'placeKakao', t: 'chips1', label: '카카오맵에 가게가 나오나요?', help: '카카오맵에서 상호를 검색해 확인해 주세요.', opts: [['yes', '나와요'], ['no', '안 나와요'], ['unknown', '모르겠어요']] },
+      { k: 'placeLink', t: 'url', label: '지도 가게 페이지 주소', help: '나온다면 그 페이지의 공유 주소를 붙여 넣어 주세요. 몰라도 괜찮습니다.', ex: '예: https://naver.me/abcd' }
+    ] },
+    { id: 'finish', title: '확인·보내기', desc: '마지막으로 남기실 말과 동의를 확인해 주세요.', fields: [
+      { k: 'note', t: 'textarea', label: '판매자에게 남길 말', help: '꼭 넣고 싶은 내용, 원하는 페이지, 공개 희망 날짜 등을 자유롭게 적어 주세요.', ex: '예: 다음 달 1일 오픈 이벤트를 첫 화면에 넣고 싶어요' },
+      { k: 'photoOk', t: 'check', label: '보낸 사진은 제가 쓸 권리가 있는 사진입니다', help: '직접 찍었거나 사용 허락을 받은 사진, 얼굴이 나온 사람의 동의를 받은 사진만 사이트에 씁니다.' },
+      { k: 'agree', t: 'agree', req: true, label: '개인정보 수집·이용 동의' }
+    ] }
+  ];
+
+  /* ───── 광고 제작물 접수: 상품마다 「제작 사양」만 다르고 나머지 단계는 같음 ───── */
+  if (PROD) {
+    STEPS = PROD.steps;   // 공통 마케팅 진단 + 상품 제작 사양 + 자료 (정의는 접수 GAS 의 Products.gs)
+    document.getElementById('brandTitle').textContent = '디씨젼 · 제작 의뢰';
+    document.getElementById('introH').textContent = PROD.head || (PROD.name + ' 제작 의뢰');
+    if (PROD.intro) document.getElementById('introP').innerHTML = PROD.intro; else document.getElementById('introP').innerHTML = '적어 주신 내용으로 <b>업체 분석 → 고객 페르소나·슬로건 → 기획서 → 결과물</b> 순서로 전문 제작해 드립니다. 아는 만큼만 적고 <b>모르는 칸은 비워 두셔도 됩니다.</b> ' + esc(PROD.price || '') + (PROD.price ? ' — ' : '') + '내용을 보고 견적·일정을 연락드릴게요.';
+    document.title = (PROD.head || PROD.name + ' 제작 의뢰') + ' · 디씨젼';
+  }
+  (function () {
+    var a = document.getElementById('askLink'); if (!a) return;
+    a.href = (BOOT.base || '') + '?s=ask&p=' + encodeURIComponent(PROD ? PROD.id : 'sitelumi');
+  })();
+
+  /* ───── 그리기 ───── */
+  var form = document.getElementById('form'), stepsEl = document.getElementById('steps');
+  var cur = 0, draft = load();
+  if (ORDER && !draft.payer) draft.orderNo = ORDER;
+  /* 「내 사이트 만들어 보기」 체험 내용으로 미리 채우기 (주소의 pre=) — 이미 적어 둔 칸은 그대로 */
+  if (PRE) {
+    try {
+      var P = JSON.parse(decodeURIComponent(escape(atob(PRE.replace(/-/g, '+').replace(/_/g, '/')))));
+      ['industry', 'name', 'nameEn', 'area', 'address', 'phone', 'owner', 'role', 'bizNo', 'tagline', 'hoursNote', 'mainAction'].forEach(function (k) { if (P[k] && !draft[k]) draft[k] = P[k]; });
+      if (P.strengths && P.strengths.length && !(draft.strengths || []).length) draft.strengths = P.strengths.slice(0, 3);
+      if (P.services && P.services.length && !(draft.services || []).some(function (x) { return x.name; })) draft.services = P.services.map(function (x) { return { name: x.name || '', price: x.price || '' }; });
+      if (P.hours && !draft.hours) {
+        draft.hours = {};
+        Object.keys(P.hours).forEach(function (d) { var v = String(P.hours[d] || ''), m = v.match(/(\d{1,2}:\d{2})\s*[-~]\s*(\d{1,2}:\d{2})/); draft.hours[d] = m ? { open: m[1], close: m[2] } : { off: /휴무|쉼|off/i.test(v) }; });
+      }
+      draft.fromDemo = true;
+      draft.demo = PRE; draft.from = FROM || 'demo';   // 체험 답 전체(디자인·첫 화면·명함 모양 포함)를 접수에 함께 보냄
+      try { localStorage.setItem(KEY, JSON.stringify(draft)); } catch (e) {}
+    } catch (e) {}
+  }
+  if (BLOG && !draft.blogUrl) draft.blogUrl = BLOG;
+  /* 송해온 계약·브랜드 자산으로 미리 채우기 (주소의 k=) — 이미 적어 둔 칸은 그대로 */
+  var PF = BOOT.prefill;
+  if (PF && PF.fill) {
+    Object.keys(PF.fill).forEach(function (k) { var v = draft[k]; if (v == null || v === '' || (Array.isArray(v) && !v.length)) draft[k] = PF.fill[k]; });
+    draft._link = PF.fill._link; draft._bkey = PF.fill._bkey; draft._products = PF.fill._products;
+    var ib2 = document.getElementById('intro');
+    if (ib2) ib2.insertAdjacentHTML('afterbegin', '<p style="margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#EEF4FF;color:#1D2939;font-size:15px"><b>' +
+      (PF.from ? esc(PF.from) + ' 정보' : '보내 주신 정보') + (PF.reuse ? '와 지난번 답' : '') + '으로 미리 채워 두었어요.</b> ' + esc((PF.names || []).join(', ')) + ' 제작에 함께 쓰입니다. 바뀐 것만 고치고, 모르는 칸은 비워 두셔도 됩니다.' +
+      (PF.photos ? ' 지난번에 보내 주신 사진 ' + PF.photos + '장은 그대로 쓰니 <b>새로 생긴 사진만</b> 올려 주세요.' : '') + '</p>');
+  } else if (PROD && PROD.ids) draft._products = PROD.ids;
+  if (draft.demo && !PROD) {
+    var ib = document.getElementById('intro');
+    if (ib) ib.insertAdjacentHTML('afterbegin', '<p style="margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#EEF4FF;color:#1D2939;font-size:15px"><b>' +
+      (draft.from === 'install' ? '설치하다 멈춘 내용' : '「내 사이트 만들어 보기」에서 만든 내용') + '이 함께 전달돼요.</b> 고른 디자인·첫 화면·명함 모양과 적은 내용 그대로 판매자가 세팅해 드려요. 이미 채운 칸은 고치지 않아도 됩니다.</p>');
+  }
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function load() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(draft)); document.getElementById('saved').textContent = '자동 저장됨 ' + new Date().toTimeString().slice(0, 5); } catch (e) {}
+  }
+
+  function fieldHtml(f) {
+    var v = draft[f.k], id = 'f_' + f.k, tag = f.req ? '<span class="tag req">필수</span>' : (f.t === 'photo' || f.t === 'check' ? '<span class="tag">선택</span>' : '<span class="tag">모르면 비워 두세요</span>');
+    var head = '<div class="lab"><label for="' + id + '">' + esc(f.label) + '</label>' + tag + '</div>' + (f.help ? '<p class="help">' + f.help + '</p>' : '');
+    var ex = f.ex ? '<div class="ex">' + esc(f.ex) + '</div>' : '';
+    var body = '';
+    switch (f.t) {
+      case 'text': case 'tel': case 'email': case 'url': case 'number':
+        body = '<input id="' + id + '" data-k="' + f.k + '" type="' + (f.t === 'number' ? 'text' : f.t) + '"' + (f.t === 'number' ? ' inputmode="numeric"' : '') +
+          (f.t === 'tel' ? ' inputmode="tel" autocomplete="tel"' : '') + ' value="' + esc(v || '') + '" placeholder="' + esc((f.ex || '').replace(/^예:\s*/, '')) + '">';
+        ex = ''; break;
+      case 'textarea':
+        body = '<textarea id="' + id + '" data-k="' + f.k + '" placeholder="' + esc((f.ex || '').replace(/^예:\s*/, '')) + '">' + esc(v || '') + '</textarea>'; ex = ''; break;
+      case 'select':
+        body = '<select id="' + id + '" data-k="' + f.k + '">' + f.opts.map(function (o) {
+          if (o.group) return '<optgroup label="' + esc(o.group) + '">' + o.items.map(function (x) { return '<option value="' + x[0] + '"' + (v === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</optgroup>';
+          return '<option value="' + o[0] + '"' + (v === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>';
+        }).join('') + '</select>'; break;
+      case 'chips': case 'chips1':
+        var multi = f.t === 'chips', list = multi ? (v || []) : [v];
+        body = '<div class="chips" role="group" aria-label="' + esc(f.label) + '">' + f.opts.map(function (o) {
+          return '<label><input type="' + (multi ? 'checkbox' : 'radio') + '" name="' + f.k + '" data-k="' + f.k + '" data-multi="' + (multi ? 1 : 0) + '"' + (f.max ? ' data-max="' + f.max + '"' : '') +
+            ' value="' + esc(o[0]) + '"' + (list.indexOf(o[0]) >= 0 ? ' checked' : '') + '><span>' + esc(o[1]) + '</span></label>';
+        }).join('') + '</div>'; break;
+      case 'check':
+        head = '<label class="chk" style="font-size:16px;color:var(--ink);font-weight:700"><input type="checkbox" id="' + id + '" data-k="' + f.k + '" data-bool="1"' + (v ? ' checked' : '') + '> ' + esc(f.label) + '</label>' + (f.help ? '<p class="help" style="margin-top:4px">' + f.help + '</p>' : '');
+        break;
+      case 'hours':
+        var h = v || {};
+        body = '<div class="hours">' + HOURS.map(function (d) {
+          var x = h[d[0]] || {};
+          return '<div class="hrow' + (x.off ? ' off' : '') + '" data-day="' + d[0] + '"><b>' + d[1] + '</b>' +
+            '<input type="time" aria-label="' + d[1] + '요일 여는 시간" data-h="open" value="' + esc(x.open || '') + '"' + (x.off ? ' disabled' : '') + '>' +
+            '<input type="time" aria-label="' + d[1] + '요일 닫는 시간" data-h="close" value="' + esc(x.close || '') + '"' + (x.off ? ' disabled' : '') + '>' +
+            '<label class="chk"><input type="checkbox" data-h="off"' + (x.off ? ' checked' : '') + '> 휴무</label></div>';
+        }).join('') + '</div><button type="button" class="add" data-act="copyhours">월요일 시간을 모든 요일에 복사</button>'; break;
+      case 'services':
+        var s = (v && v.length) ? v : [{}, {}, {}];
+        body = '<div class="svc" id="svc">' + s.map(svcRow).join('') + '</div><button type="button" class="add" data-act="addsvc">+ 메뉴·서비스 추가</button>'; break;
+      case 'photo':
+        var k = PHOTO_KINDS[f.kind];
+        body = '<label class="drop"><input type="file" accept="image/*" data-photo="' + f.kind + '"' + (k.max > 1 ? ' multiple' : '') + '><strong>사진 고르기</strong>' +
+          (k.max > 1 ? k.max + '장까지 · 여러 장을 한 번에 고를 수 있어요' : '1장') + '</label><div class="thumbs" id="th_' + f.kind + '"></div>'; break;
+      case 'color':
+        body = '<div class="color"><input type="color" id="' + id + '" data-k="color" value="' + esc(/^#[0-9a-f]{6}$/i.test(v || '') ? v : '#2F5BEA') + '"' + (draft.colorAuto !== false ? ' disabled' : '') + '>' +
+          '<label class="chk"><input type="checkbox" data-k="colorAuto" data-bool="1"' + (draft.colorAuto !== false ? ' checked' : '') + '> 잘 모르겠어요 (업종에 맞게 골라 주세요)</label></div>'; break;
+      case 'agree':
+        head = '<div class="lab">' + esc(f.label) + ' <span class="tag req">필수</span></div>';
+        body = '<div class="agree"><p><b>수집 항목</b>: 이 양식에 적은 내용과 사진 · <b>목적</b>: ' + (PROD ? PROD.name + ' 제작' : '홈페이지 세팅 대행') + ', 연락, 세금계산서 발행 · <b>보관</b>: ' + (PROD ? '제작' : '세팅') + ' 완료 후 1년 (관련 법령이 정한 기간은 그 기간까지)</p>' +
+          '<p>사이트에 공개되는 정보(상호·주소·전화·영업시간·사진 등)는 사장님이 공개를 원하신 내용입니다. 동의하지 않으시면 세팅 대행을 진행할 수 없습니다.</p>' +
+          '<label class="chk" style="color:var(--ink);font-weight:700"><input type="checkbox" id="' + id + '" data-k="agree" data-bool="1"' + (v ? ' checked' : '') + '> 위 내용에 동의합니다</label></div>'; break;
+    }
+    var hidden = f.show && !f.show(draft) ? ' style="display:none"' : '';
+    return '<div class="f" data-f="' + f.k + '"' + hidden + '>' + head + body + ex + '</div>';
+  }
+  function svcRow(x, i) {
+    x = x || {};
+    return '<div class="svc-row"><input type="text" placeholder="이름 (예: 커트)" aria-label="메뉴 이름" data-s="name" value="' + esc(x.name || '') + '">' +
+      '<input type="text" placeholder="가격" aria-label="가격" data-s="price" value="' + esc(x.price || '') + '">' +
+      '<button type="button" data-act="delsvc" aria-label="이 줄 지우기">×</button>' +
+      '<input class="d" type="text" placeholder="짧은 설명 (예: 상담 후 얼굴형에 맞춰)" aria-label="설명" data-s="desc" value="' + esc(x.desc || '') + '"></div>';
+  }
+
+  function render() {
+    form.innerHTML = STEPS.map(function (s, i) {
+      return '<section class="step' + (i === cur ? ' on' : '') + '" data-step="' + i + '"><div class="card"><h2>' + (i + 1) + '. ' + esc(s.title) + '</h2><p class="desc">' + esc(s.desc) + '</p>' +
+        s.fields.map(fieldHtml).join('') + (i === STEPS.length - 1 ? '<div class="msg" id="msg" role="alert"></div><div class="prog" id="prog" aria-live="polite"></div>' : '') + '</div></section>';
+    }).join('');
+    Object.keys(photos).forEach(drawThumbs);
+    nav();
+  }
+  function nav() {
+    stepsEl.innerHTML = STEPS.map(function (s, i) {
+      return '<button type="button" class="' + (i === cur ? 'on ' : '') + (filled(s) ? 'done' : '') + '" data-go="' + i + '"' + (i === cur ? ' aria-current="step"' : '') + '>' + (i + 1) + '. ' + esc(s.title) + '</button>';
+    }).join('');
+    document.querySelectorAll('section.step').forEach(function (el, i) { el.classList.toggle('on', i === cur); });
+    document.getElementById('bar').style.width = Math.round((cur + 1) / STEPS.length * 100) + '%';
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').textContent = cur === STEPS.length - 1 ? '자료 보내기' : '다음';
+    document.getElementById('intro').style.display = cur === 0 ? '' : 'none';
+    var on = stepsEl.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+  function filled(s) {
+    return s.fields.some(function (f) {
+      if (f.t === 'photo') return photos[f.kind].length > 0;
+      var v = draft[f.k];
+      if (f.t === 'hours') return v && Object.keys(v).some(function (d) { return v[d].open || v[d].off; });
+      if (f.t === 'services') return v && v.some(function (x) { return x.name; });
+      return Array.isArray(v) ? v.length : !!v;
+    });
+  }
+  function go(i) {
+    cur = Math.max(0, Math.min(STEPS.length - 1, i));
+    nav();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ───── 입력 ───── */
+  form.addEventListener('input', onInput);
+  form.addEventListener('change', onInput);
+  function onInput(e) {
+    var el = e.target;
+    if (el.dataset.photo) return;
+    if (el.dataset.k) {
+      var k = el.dataset.k;
+      if (el.dataset.bool) draft[k] = el.checked;
+      else if (el.type === 'checkbox' && el.dataset.multi === '1') {
+        var box = form.querySelectorAll('input[data-k="' + k + '"]:checked'), max = Number(el.dataset.max || 0);
+        if (max && box.length > max) { el.checked = false; return; }
+        draft[k] = Array.prototype.map.call(form.querySelectorAll('input[data-k="' + k + '"]:checked'), function (x) { return x.value; });
+      } else draft[k] = el.value;
+      if (k === 'industry') toggleShow();
+      if (k === 'colorAuto') { var c = document.getElementById('f_color'); if (c) c.disabled = el.checked; }
+      el.classList.remove('bad');
+    } else if (el.dataset.h) {
+      var row = el.closest('.hrow'), day = row.dataset.day;
+      draft.hours = draft.hours || {}; draft.hours[day] = draft.hours[day] || {};
+      if (el.dataset.h === 'off') {
+        draft.hours[day].off = el.checked; row.classList.toggle('off', el.checked);
+        row.querySelectorAll('input[type=time]').forEach(function (t) { t.disabled = el.checked; });
+      } else draft.hours[day][el.dataset.h] = el.value;
+    } else if (el.dataset.s) readSvc();
+    save();
+    if (e.type === 'change') nav();
+  }
+  function toggleShow() {
+    STEPS.forEach(function (s) { s.fields.forEach(function (f) {
+      if (!f.show) return; var el = form.querySelector('[data-f="' + f.k + '"]'); if (el) el.style.display = f.show(draft) ? '' : 'none';
+    }); });
+  }
+  function readSvc() {
+    draft.services = Array.prototype.map.call(document.querySelectorAll('.svc-row'), function (r) {
+      var o = {}; r.querySelectorAll('[data-s]').forEach(function (x) { o[x.dataset.s] = x.value; }); return o;
+    });
+  }
+  form.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var act = b.dataset.act;
+    if (act === 'addsvc') { var w = document.getElementById('svc'); if (w.children.length < 30) w.insertAdjacentHTML('beforeend', svcRow({})); w.lastElementChild.querySelector('input').focus(); }
+    if (act === 'delsvc') { b.closest('.svc-row').remove(); readSvc(); save(); }
+    if (act === 'copyhours') {
+      var m = (draft.hours || {}).mon;
+      if (!m || (!m.open && !m.off)) { alert('월요일 시간을 먼저 넣어 주세요.'); return; }
+      draft.hours = draft.hours || {};
+      HOURS.forEach(function (d) { if (d[0] !== 'mon') draft.hours[d[0]] = { open: m.open, close: m.close, off: m.off }; });
+      save(); render();
+    }
+    if (act === 'delphoto') { photos[b.dataset.kind].splice(Number(b.dataset.i), 1); drawThumbs(b.dataset.kind); nav(); }
+  });
+  stepsEl.addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(Number(b.dataset.go)); });
+  document.getElementById('prev').addEventListener('click', function () { go(cur - 1); });
+  document.getElementById('next').addEventListener('click', function () { if (cur === STEPS.length - 1) submit(); else go(cur + 1); });
+
+  /* ───── 사진: 휴대폰에서 긴 변 1600px · JPEG 로 줄여서 보냄 ───── */
+  form.addEventListener('change', function (e) {
+    var el = e.target; if (!el.dataset.photo) return;
+    var kind = el.dataset.photo, k = PHOTO_KINDS[kind], files = Array.prototype.slice.call(el.files || []);
+    var room = k.max - photos[kind].length;
+    if (k.max === 1) { photos[kind] = []; room = 1; }
+    if (files.length > room) alert(k.label + '은(는) ' + k.max + '장까지 넣을 수 있어요. 앞의 ' + room + '장만 넣었습니다.');
+    files.slice(0, room).reduce(function (p, file) {
+      return p.then(function () { return shrink(file, kind === 'logo' ? 1000 : 1400).then(function (d) { photos[kind].push({ name: file.name, data: d }); drawThumbs(kind); }); })
+        .catch(function () { alert(file.name + ' 사진을 읽지 못했습니다. 다른 사진으로 해 주세요.'); });
+    }, Promise.resolve()).then(nav);
+    el.value = '';
+  });
+  function shrink(file, max) {
+    return new Promise(function (ok, no) {
+      var r = new FileReader();
+      r.onerror = no;
+      r.onload = function () {
+        var img = new Image();
+        img.onerror = no;
+        img.onload = function () {
+          var s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+          c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+          var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+          ok(c.toDataURL('image/jpeg', 0.8));
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    });
+  }
+  function drawThumbs(kind) {
+    var el = document.getElementById('th_' + kind); if (!el) return;
+    el.innerHTML = photos[kind].map(function (p, i) {
+      return '<figure><img src="' + p.data + '" alt="' + esc(p.name) + '"><button type="button" data-act="delphoto" data-kind="' + kind + '" data-i="' + i + '" aria-label="사진 빼기">×</button></figure>';
+    }).join('');
+  }
+
+  /* ───── 보내기 ───── */
+  function run(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    return new Promise(function (ok, no) {
+      var r = google.script.run.withSuccessHandler(ok).withFailureHandler(function (e) { no(e && e.message ? e.message : String(e)); });
+      r[fn].apply(r, args);
+    });
+  }
+  function need() {
+    var miss = [];
+    STEPS.forEach(function (s, i) { s.fields.forEach(function (f) {
+      if (!f.req) return;
+      var v = draft[f.k];
+      if (f.t === 'agree' ? !v : !String(v || '').trim()) miss.push([f.k, i, f.label.replace(/\s*\(.*\)$/, '')]);
+    }); });
+    return miss;
+  }
+  var sending = false;
+  function submit() {
+    if (sending) return;
+    var msg = document.getElementById('msg'), prog = document.getElementById('prog');
+    msg.textContent = '';
+    readSvc();
+    var miss = need();
+    if (miss.length) {
+      msg.innerHTML = '꼭 필요한 칸이 비었어요: ' + miss.map(function (m) { return '<a href="#" data-go-step="' + m[1] + '" data-focus="' + m[0] + '">' + esc(m[2]) + '</a>'; }).join(', ');
+      return;
+    }
+    var all = [];
+    Object.keys(photos).forEach(function (k) { photos[k].forEach(function (p) { all.push({ kind: k, name: p.name, data: p.data }); }); });
+    sending = true;
+    var btn = document.getElementById('next'); btn.disabled = true; btn.textContent = '보내는 중…';
+    /* 사진을 약 1MB 묶음으로 나눠 묶음마다 접수함 글 하나로 보냄 */
+    var groups = [], g = [], size = 0, LIM = BOOT.groupChars || 1400000;
+    all.forEach(function (ph, i) {
+      ph.i = i;
+      if (g.length && size + ph.data.length > LIM) { groups.push(g); g = []; size = 0; }
+      g.push(ph); size += ph.data.length;
+    });
+    if (g.length) groups.push(g);
+    var no, posts = [], done = 0;
+    run('intakeStart', BOOT.service || 'sitelumi').then(function (r) {
+      no = r.no;
+      return groups.reduce(function (p, grp, gi) {
+        return p.then(function () {
+          prog.textContent = '사진 보내는 중 ' + done + ' / ' + all.length;
+          return run('intakePhotos', no, draft.name, gi + 1, groups.length, grp, draft._bkey || ('tel:' + String(draft.contactPhone || '').replace(/\D/g, ''))).then(function (x) {
+            if (!x.ok) throw new Error(x.msg);
+            posts.push({ url: x.url, count: x.count }); done += grp.length;
+            prog.textContent = '사진 보내는 중 ' + done + ' / ' + all.length;
+          });
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      prog.textContent = '내용 보내는 중…';
+      var data = JSON.parse(JSON.stringify(draft));
+      if (data.industry === '_other') data.industry = '';
+      data.website = document.getElementById('hp').value;   // 사람에게는 안 보이는 칸 (자동 등록 막기)
+      return run('intakeSubmit', no, data, posts);
+    }).then(function (r) {
+      if (!r.ok) throw new Error(r.msg);
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      document.querySelector('.nav').style.display = 'none';
+      document.getElementById('main').innerHTML = '<div class="card done-box"><div class="ico">✓</div><h2>자료를 잘 받았습니다</h2>' +
+        '<p>접수번호 <b>' + esc(r.no) + '</b> · 사진 ' + r.photos + '장</p>' + (PROD ? '<p>먼저 콘티(시안)를 만들어 확인 링크로 보내 드릴게요. 확인해 주시면 제작을 시작합니다.</p>' :
+        (draft.payer ? '<p>입금 확인 후 2~3일 안에 미리 볼 수 있는 시험본 주소를 보내 드립니다.</p>' : '<p>입금 안내와 진행 일정을 적어 주신 번호로 연락드릴게요.</p>')) + '<p>빠진 자료가 있으면 적어 주신 번호로 연락드릴게요.</p></div>';
+      window.scrollTo(0, 0);
+    }).catch(function (e) {
+      msg.textContent = '보내지 못했습니다: ' + e + ' — 잠시 뒤 다시 눌러 주세요. 적은 내용은 그대로 남아 있습니다.';
+      prog.textContent = '';
+      btn.disabled = false; btn.textContent = '자료 보내기'; sending = false;
+    });
+  }
+  form.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-go-step]'); if (!a) return;
+    e.preventDefault(); go(Number(a.dataset.goStep));
+    setTimeout(function () { var el = form.querySelector('[data-k="' + a.dataset.focus + '"]'); if (el) { el.classList.add('bad'); el.focus(); } }, 350);
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
