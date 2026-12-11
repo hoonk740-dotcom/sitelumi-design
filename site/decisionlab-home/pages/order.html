@@ -1,0 +1,50 @@
+<!-- title: 상품 신청 | 디씨젼랩 -->
+<!-- description: 디씨젼랩 상품 신청서입니다. -->
+<style>
+html.dlo-on,html.dlo-on body{overflow:hidden}
+.dlo-bar{position:fixed;left:0;top:0;right:0;height:44px;z-index:2147483001;display:flex;align-items:center;gap:12px;padding:0 14px;background:#fff;border-bottom:1px solid #e6ece9;font:600 14px/1 Pretendard,system-ui,sans-serif;color:#10231c}
+.dlo-bar a{color:#0d7a5f;text-decoration:none;padding:10px 4px}
+.dlo-frame{position:fixed;left:0;top:44px;width:100%;height:calc(100% - 44px);border:0;z-index:2147483000;background:#f8fafc}
+</style>
+<p id="dlo-msg">신청서를 여는 중입니다. 열리지 않으면 <a id="dlo-direct" href="https://script.google.com/macros/s/AKfycbzcRM7Tpexe8vIsD-BTCnt72o-e69Cq4voBpXonPnlOytdi_noXjs1RqwghNKMhJSV8xA/exec?from=dlx">신청서 바로 열기</a>를 눌러 주세요.</p>
+<script>
+(function () {
+  // 신청서 화면은 GitHub(jsDelivr)에서 받아 여기서 그림. GAS 는 값(?a=boot)과 저장(doPost a:'run')만 맡음.
+  var G = 'https://script.google.com/macros/s/AKfycbzcRM7Tpexe8vIsD-BTCnt72o-e69Cq4voBpXonPnlOytdi_noXjs1RqwghNKMhJSV8xA/exec';
+  var C = 'https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@bf2f85b/site/decisionlab-home/order/';
+  var q = location.search.replace(/^\?/, '') || 'from=dlx';
+  var direct = G + '?' + q;
+  document.getElementById('dlo-direct').href = direct;
+  var bar = document.createElement('div');
+  bar.className = 'dlo-bar';
+  bar.innerHTML = '<a href="/" id="dlo-back">← 디씨젼랩</a><span>상품 신청</span>';
+  var f = document.createElement('iframe');
+  f.className = 'dlo-frame';
+  f.title = '디씨젼랩 상품 신청서';
+  document.body.appendChild(bar);
+  document.body.appendChild(f);
+  document.documentElement.className += ' dlo-on';
+  document.getElementById('dlo-back').onclick = function (e) {
+    if (document.referrer.indexOf(location.host) > -1) { e.preventDefault(); history.back(); }
+  };
+  function js(v) { return JSON.stringify(v == null ? '' : v).replace(/</g, '\\u003c'); }
+  // google.script.run 대역: 신청서 원본을 고치지 않고 GAS doPost 로 보냄
+  var shim = '<script>(function(){var G=' + js(G) + ';function mk(s,f){var o={withSuccessHandler:function(h){return mk(h,f)},withFailureHandler:function(h){return mk(s,h)}};' +
+    '["intakeStart","intakePhotos","intakeSubmit","askSubmit"].forEach(function(n){o[n]=function(){var a=[].slice.call(arguments);' +
+    'fetch(G,{method:"POST",body:JSON.stringify({a:"run",fn:n,args:a})}).then(function(r){return r.json()}).then(function(j){if(j&&j.ok){if(s)s(j.r)}else if(f)f(new Error(j&&j.msg||"error"))},function(e){if(f)f(e)})}});return o}' +
+    'window.google={script:{run:mk()}}})();<\/script>';
+  fetch(G + '?a=boot&' + q).then(function (r) { return r.json(); }).then(function (b) {
+    if (!b || !b.ok || !/^(IntakeForm|AskForm)$/.test(b.form)) throw new Error('boot');
+    b.boot.base = '/p/order.html';
+    return fetch(C + b.form + '.html').then(function (r) { if (!r.ok) throw new Error('form'); return r.text(); }).then(function (h) {
+      h = h.split('<?!= boot ?>').join(js(b.boot))
+        .split('<?!= JSON.stringify(order) ?>').join(js(b.order))
+        .split('<?!= JSON.stringify(pre) ?>').join(js(b.pre))
+        .split('<?!= JSON.stringify(from) ?>').join(js(b.from))
+        .split('<?!= JSON.stringify(blog) ?>').join(js(b.blog))
+        .replace('<head>', '<head>' + shim);
+      f.srcdoc = h;
+    });
+  }).catch(function () { f.src = direct; });   // 못 받으면 예전처럼 GAS 화면
+})();
+</script>
