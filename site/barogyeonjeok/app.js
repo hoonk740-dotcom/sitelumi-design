@@ -850,7 +850,7 @@ document.addEventListener('click', function(e){
 function anchorHome(){
   var h = location.hash || '#/';
   if (history.state && history.state.bqIn) return;
-  var base = location.pathname + location.search;
+  var base = location.href.split('#')[0]; /* srcdoc iframe(데모)에서도 같은 문서 주소 */
   if (/^#\/./.test(h)){ history.replaceState({ bqIn: 1, home: 1 }, '', base + '#/'); history.pushState({ bqIn: 1 }, '', base + h); }
   else history.replaceState({ bqIn: 1, home: 1 }, '');
 }
@@ -2668,7 +2668,7 @@ function blank(type){
   var on = r.querySelector('.blankseg .on'); if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
   r.oninput = r.onchange = null;
   r.onclick = function(e){
-    var b = e.target.closest('[data-bt]'); if (b){ history.replaceState(history.state, '', '#/blank/' + b.dataset.bt); blank(b.dataset.bt); return; }
+    var b = e.target.closest('[data-bt]'); if (b){ history.replaceState(history.state, '', location.href.split('#')[0] + '#/blank/' + b.dataset.bt); blank(b.dataset.bt); return; }
     var t = e.target.closest('[data-a]'); if (!t) return;
     if (t.dataset.a === 'bnew') return toField(type);
     padAct(t.dataset.a, pad, t, nm + ' 양식', function(bl, fn){ return BQ.doc.share(bl, fn, nm); });
