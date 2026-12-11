@@ -473,7 +473,7 @@ var CSS = [
 '.star{color:#a8791d}',
 '.sh2{margin:16px 0 12px;display:flex;align-items:baseline;gap:8px}.sh2 h3{margin:0;font-size:16px;font-weight:600}.sh2 small{color:var(--sub);font-size:13px}',
 '.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
-'.blankrows{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px}.blankrows>span{color:var(--sub)}.blankrows b{min-width:28px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}.blankrows .ib{width:36px;height:36px;border:1px solid var(--line);border-radius:8px}.blankrows .sp{flex:1}.blankrows .btn{height:36px}',
+'.blankedit{margin:0 0 12px}.blankedit .btn{width:100%;justify-content:center}.blankrows{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14px}.blankrows>span{color:var(--sub)}.blankrows b{min-width:28px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}.blankrows .ib{width:36px;height:36px;border:1px solid var(--line);border-radius:8px}.blankrows .sp{flex:1}.blankrows .btn{height:36px}',
 '.dzoom{min-width:0;max-width:100%;overflow:hidden}.dzoom .doc-wrap{overflow:auto;-webkit-overflow-scrolling:touch;max-width:100%}.dzoom .doc-scale{width:794px}',
 '#bq-doc.fillable .fc{outline:none;cursor:text;caret-color:#24425f;min-height:1.2em}#bq-doc.fillable span.fc{display:inline-block;min-width:24px;vertical-align:bottom}#bq-doc.fillable .fc:empty{min-height:18px}#bq-doc.fillable .fc:hover{background-color:rgba(36,66,95,.05)}#bq-doc.fillable .fc:focus{background-color:rgba(36,66,95,.08);box-shadow:inset 0 0 0 1.5px rgba(36,66,95,.45)}',
 '.fillmode{margin:0 0 12px}.fillmode button{flex:1}',
@@ -2576,7 +2576,9 @@ function fillPad(box, type, onRows){
     var d = doc(); if (!d) return;
     /* 칸마다 따로 편집: 지우기를 계속 눌러도 그 칸을 벗어나지 않음 */
     d.removeAttribute('contenteditable'); d.setAttribute('spellcheck', 'false'); d.classList.add('fillable');
-    d.querySelectorAll('[contenteditable]').forEach(function(x){ x.removeAttribute('contenteditable'); });
+    d.querySelectorAll('[contenteditable]').forEach(function(x){ x.removeAttribute('contenteditable'); x.classList.remove('fc'); });
+    if (!P.editing){ d.onclick = function(e){ if (e.target.closest('td, span')) BQ.toast('위의 「입력하기」를 누르면 칸에 쓸 수 있습니다'); }; if (onRows) onRows(count()); return; }
+    d.onclick = null;
     d.querySelectorAll('td, span, div').forEach(function(x){
       if (x === d || x.closest('[data-credit]') || x.hasAttribute('data-noedit') || x.querySelector('img')) return;
       if (x.children.length && x.tagName !== 'TD') return;
@@ -2585,17 +2587,7 @@ function fillPad(box, type, onRows){
       x.setAttribute('contenteditable', 'true'); x.classList.add('fc');
     });
     d.oninput = function(){ clearTimeout(P.t); P.t = setTimeout(save, 400); };
-    /* 휴대폰처럼 양식이 작게 보일 때 칸을 누르면 크게 펼친 뒤 그 칸에 바로 커서를 둠 */
-    d.onpointerdown = function(e){
-      var c = e.target.closest && e.target.closest('.fc'); if (!c || box.classList.contains('dzoom')) return;
-      var sc = box.querySelector('.doc-scale'), m = sc && /scale\(([\d.]+)\)/.exec(sc.style.transform), s = m ? +m[1] : 1;
-      if (s >= 0.75) return;
-      e.preventDefault(); P.zoom(); P.onzoom && P.onzoom(true);
-      setTimeout(function(){
-        c.focus(); var r = document.createRange(); r.selectNodeContents(c); r.collapse(false); var g = getSelection(); g.removeAllRanges(); g.addRange(r);
-        c.scrollIntoView({ block: 'center', inline: 'center' });
-      }, 30);
-    };
+    /* 입력은 「입력하기」를 누른 뒤에만: 화면을 밀다 칸에 닿아도 저절로 쓰기 상태가 되지 않게 */
     d.onkeydown = function(e){ var t = e.target; if (e.key === 'Enter' && t.tagName !== 'TD'){ e.preventDefault(); } };
     if (onRows) onRows(count());
   }
@@ -2622,15 +2614,29 @@ function fillPad(box, type, onRows){
   };
   P.reset = function(){ BQ.LS.del(key); P.draw(true); };
   P.zoom = function(){ box.classList.toggle('dzoom'); if (box._fit) box._fit(); return box.classList.contains('dzoom'); };
-  P.type = type; P.draw();
+  P.editing = false;
+  P.edit = function(on){
+    P.editing = !!on; box.classList.toggle('editing', P.editing); arm();
+    var bt = box.parentNode && box.parentNode.querySelector('[data-a="bedit"]');
+    if (bt){ bt.setAttribute('aria-pressed', P.editing ? 'true' : 'false'); bt.classList.toggle('pri', !P.editing); var l = bt.querySelector('[data-el]'); if (l) l.textContent = P.editing ? '입력 끝내기' : '입력하기'; }
+    if (P.editing && !box.classList.contains('dzoom')){
+      var sc = box.querySelector('.doc-scale'), m = sc && /scale\(([\d.]+)\)/.exec(sc.style.transform);
+      if (m && +m[1] < 0.75){ P.zoom(); P.onzoom && P.onzoom(true); }
+    }
+    if (!P.editing && document.activeElement && box.contains(document.activeElement)) document.activeElement.blur();
+    return P.editing;
+  };
+  P.type = type; P.draw(); P.edit(false);
   return P;
 }
 function padTools(){
-  return '<div class="blankrows"><span>품목 줄</span><button class="ib" data-a="rowminus" aria-label="품목 줄 빼기">' + ic('minus') + '</button><b data-rows></b><button class="ib" data-a="rowplus" aria-label="품목 줄 더하기">' + ic('plus') + '</button>' +
+  return '<div class="blankedit"><button class="btn pri" data-a="bedit" aria-pressed="false">' + ic('edit') + '<span data-el>입력하기</span></button></div>' +
+    '<div class="blankrows"><span>품목 줄</span><button class="ib" data-a="rowminus" aria-label="품목 줄 빼기">' + ic('minus') + '</button><b data-rows></b><button class="ib" data-a="rowplus" aria-label="품목 줄 더하기">' + ic('plus') + '</button>' +
     '<span class="sp"></span><button class="btn sm" data-a="bzoom">' + ic('search') + '<span data-zl>크게</span></button><button class="btn sm" data-a="breset">' + ic('undo') + '지우기</button></div>' +
     '<div class="blankoff"><span>파일 받기</span><button class="btn sm" data-a="bxls">엑셀</button><button class="btn sm" data-a="bhwp">한글</button><button class="btn sm" data-a="bdoc">워드</button></div>';
 }
 function padAct(a, pad, t, nm, dl){
+  if (a === 'bedit'){ if (pad.edit && pad.edit(!pad.editing)) BQ.toast('칸을 눌러 입력하세요'); return true; }
   if (a === 'rowplus' || a === 'rowminus'){ pad.rows(a === 'rowplus' ? 1 : -1); return true; }
   if (a === 'bzoom'){ var z = pad.zoom(); var l = t.querySelector('[data-zl]'); if (l) l.textContent = z ? '한눈에' : '크게'; return true; }
   if (a === 'breset'){ ui.confirm('양식에 쓴 내용을 모두 지울까요?', '지우기').then(function(ok){ if (ok) pad.reset(); }); return true; }
