@@ -2695,3 +2695,279 @@ ins.adsbygoogle {
 }
 
   
+
+/* ============================================================
+   [30] 디자인 v6 — 에디토리얼 (2026-12)
+        · 글자가 주인공: 아주 큰 상호·섹션 제목, 굵기 대비(가는 300 / 굵은 880)로 스타일 성격을 나눔
+        · 섹션마다 번호와 가로선(잡지 꼭지) · 간격은 일부러 고르지 않게(신뢰는 촘촘, 소개·마무리는 넓게)
+        · 움직임: 기본 등장(data-anim="up")을 「선이 그어지고 → 제목이 마스크에서 올라오고 → 항목이 줄어드는 간격으로」로 바꿈
+          스크롤 연동(사진 시차·바닥글 큰 글자)은 브라우저가 지원할 때만 CSS 로 · 움직임 줄이기면 전부 정지
+        · 글꼴은 Pretendard 하나 · 색은 스타일 팔레트 변수만 · 기존 규칙은 지우지 않고 덮어쓰기만
+        · 예전 모습이 필요하면 <html class="sl-v5"> 를 붙이면 이 층 전체가 꺼짐
+   ============================================================ */
+@property --e-rule { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+
+html:not(.sl-v5) .sl-page, html:not(.sl-v5) .sl-sitefoot, html:not(.sl-v5) .sl-dock {
+  --e-font: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  --e-dw: 820;              /* 큰 제목 굵기 */
+  --e-dt: -0.045em;         /* 큰 제목 자간 */
+  --e-hw: 760;              /* 섹션 제목 굵기 */
+  --e-out: cubic-bezier(.23, 1, .32, 1);
+  --e-move: cubic-bezier(.77, 0, .175, 1);
+  --e-ink2: color-mix(in srgb, var(--sl-ink) 72%, var(--sl-bg));
+  --sl-head-font: var(--e-font);
+  --sl-body-font: var(--e-font);
+}
+/* 가는 글자 스타일: 차분한 업종(미용·상담·법률·숙박·갤러리·한옥·케어…) */
+html:not(.sl-v5) :is(.sl-page, .sl-sitefoot):is(.sl-skin-atelier, .sl-skin-counsel, .sl-skin-gallery, .sl-skin-retreat, .sl-skin-editorial, .sl-skin-magazine, .sl-skin-lawfirm, .sl-skin-hanok, .sl-skin-care, .sl-skin-soft, .sl-skin-film, .sl-skin-wood, .sl-skin-trust, .sl-skin-clinic) {
+  --e-dw: 300; --e-dt: -0.055em; --e-hw: 400;
+}
+/* 아주 굵은 스타일: 현장·운동·자동차·키즈 */
+html:not(.sl-v5) :is(.sl-page, .sl-sitefoot):is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-bold, .sl-skin-coach, .sl-skin-noir, .sl-skin-kids, .sl-skin-paw, .sl-skin-blueprint) {
+  --e-dw: 880; --e-dt: -0.05em; --e-hw: 820;
+}
+
+html:not(.sl-v5) .sl-page { font-family: var(--e-font); }
+html:not(.sl-v5) .sl-page :is(h1, h2, h3, .sl-hero-title, .sl-h2, .sl-card-name) { font-family: var(--e-font) !important; }
+
+/* ── 섹션 제목: 번호 + 가로선 + 큰 제목 ── */
+html:not(.sl-v5) .sl-page:not([class*="sl-pts-"]) { --h2-a: 32; --h2-b: 68; --h2-lh: 1.1; }
+html:not(.sl-v5) .sl-page.sl-pts-xlarge, html:not(.sl-v5) .sl-page .sl-sec.sl-ts-xlarge { --h2-a: 36; --h2-b: 80; --h2-lh: 1.06; }
+html:not(.sl-v5) .sl-page.sl-pts-poster, html:not(.sl-v5) .sl-page .sl-sec.sl-ts-poster { --h2-a: 42; --h2-b: 104; --h2-lh: 1.02; }
+html:not(.sl-v5) .post-body .sl-page:not([class*="sl-pts-"]) { --h2-b: 44; --h2-lh: 1.2; }
+html:not(.sl-v5) .sl-page .sl-h2 { font-weight: var(--e-hw); letter-spacing: -0.035em; text-wrap: balance; }
+html:not(.sl-v5) .sl-page .sl-head .sl-lead { font-size: clamp(16px, 1.3vw, 18px); line-height: 1.7; color: var(--e-ink2); text-wrap: pretty; }
+
+html:not(.sl-v5) .sl-page { counter-reset: slv6; }
+html:not(.sl-v5) .sl-page:not(.sl-skin-magazine, .sl-skin-portfolio) .sl-sec:not(.sl-sec-hero, .sl-sec-trust, .sl-sec-cta, .sl-sec-banner, .sl-facts, .sl-notitle) > .sl-wrap > .sl-head::before,
+html:not(.sl-v5) .sl-page:not(.sl-skin-magazine, .sl-skin-portfolio) .sl-sec:not(.sl-sec-hero, .sl-sec-trust, .sl-sec-cta, .sl-sec-banner, .sl-facts, .sl-notitle) > .sl-wrap > .sl-body > .sl-head::before {
+  counter-increment: slv6;
+  content: counter(slv6, decimal-leading-zero);
+  grid-column: 1 / -1;
+  display: block;
+  margin-bottom: clamp(20px, 2.4vw, 32px);
+  padding-bottom: 12px;
+  font-size: 13px; font-weight: 700; letter-spacing: 0.12em; line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--sl-key);
+  background: linear-gradient(color-mix(in srgb, var(--sl-ink) 22%, transparent), color-mix(in srgb, var(--sl-ink) 22%, transparent)) left bottom / var(--e-rule) 1px no-repeat;
+}
+html:not(.sl-v5) .sl-page :is(.sl-bg-key, .sl-bg-dark, .sl-media-bg) .sl-head::before { color: currentColor !important; background-image: linear-gradient(rgba(255, 255, 255, .35), rgba(255, 255, 255, .35)) !important; }
+html:not(.sl-v5) .sl-page.sl-skin-night .sl-head::before { background-image: linear-gradient(rgba(255, 255, 255, .25), rgba(255, 255, 255, .25)); }
+@media (min-width: 900px) {
+  html:not(.sl-v5) #hp-root .sl-sec.sl-hd-top .sl-head { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: clamp(40px, 6vw, 112px); }
+  html:not(.sl-v5) #hp-root .sl-sec.sl-hd-center .sl-head::before { text-align: center; }
+}
+
+/* ── 폭: 960 → 1240 (넓게 옵션은 1440) · 좌우 여백은 화면에 비례 ── */
+html:not(.sl-v5) #hp-root .sl-page .sl-wrap { max-width: 1240px; padding-left: clamp(20px, 4vw, 56px); padding-right: clamp(20px, 4vw, 56px); }
+html:not(.sl-v5) #hp-root .sl-page .sl-w-wide .sl-wrap { max-width: 1440px; }
+
+/* ── 리듬: 간격을 일부러 다르게 ── */
+html:not(.sl-v5) .sl-page { --sec-y: clamp(56px, 7vw, 112px); --sec-in: clamp(72px, 9vw, 136px); --head-body: clamp(36px, 4.6vw, 72px); }
+html:not(.sl-v5) .sl-page .sl-sec-about:not(.sl-sp-tight) { padding-top: calc(var(--sec-in) * 1.15) !important; padding-bottom: calc(var(--sec-in) * 1.15) !important; }
+html:not(.sl-v5) .sl-page .sl-sec-faq:not(.sl-sp-loose) { padding-top: calc(var(--sec-y) * .8); padding-bottom: calc(var(--sec-y) * .8); }
+html:not(.sl-v5) .sl-page .sl-sec-pagelinks { padding-top: calc(var(--sec-y) * .7) !important; }
+
+/* ── 본문 글: 첫 문단은 큰 인용처럼, 나머지는 좁은 단 ── */
+html:not(.sl-v5) .sl-page .sl-text p:first-child { font-size: clamp(21px, 2.3vw, 32px); line-height: 1.45; font-weight: calc(var(--e-hw) - 100); letter-spacing: -0.03em; text-wrap: pretty; }
+html:not(.sl-v5) .sl-page .sl-text p:not(:first-child) { max-width: 38em; font-size: 17px; line-height: 1.85; color: var(--e-ink2); }
+@media (min-width: 900px) {
+  html:not(.sl-v5) #hp-root .sl-sec-about.sl-hd-top:not(.has-media) .sl-body > .sl-text > p:not(:first-child) { margin-left: 41.6%; }
+  html:not(.sl-v5) #hp-root .sl-sec-about.sl-hd-top:not(.has-media) .sl-body > .sl-points { margin-left: 41.6%; }
+}
+
+/* ── 첫 화면 ── */
+html:not(.sl-v5) .sl-page .sl-hero-title { font-size: clamp(54px, 11.2vw, 176px); font-weight: var(--e-dw); line-height: .98; letter-spacing: var(--e-dt); text-wrap: balance; }
+html:not(.sl-v5) .sl-page .sl-hero-place { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: var(--sl-key-deep); margin-bottom: clamp(24px, 3vw, 44px) !important; }
+html:not(.sl-v5) .sl-page .sl-hero-place::before { width: 48px; height: 1px; }
+html:not(.sl-v5) .sl-page .sl-hero-lead { font-size: clamp(17px, 1.5vw, 21px); line-height: 1.65; text-wrap: pretty; }
+html:not(.sl-v5) .sl-page .sl-hero-facts li { font-size: 14.5px; font-weight: 600; letter-spacing: -0.005em; }
+/* 간판형: 상호 아래를 비대칭 두 단으로 */
+html:not(.sl-v5) .sl-page .sl-hero-sign { min-height: min(92vh, 900px); padding: clamp(96px, 12vw, 168px) 0 clamp(48px, 6vw, 80px); align-items: flex-end; }
+@media (min-width: 900px) {
+  html:not(.sl-v5) #hp-root .sl-page .sl-hero-sign > .sl-wrap { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; align-items: end; }
+  html:not(.sl-v5) .sl-page .sl-hero-sign > .sl-wrap > * { grid-column: 1 / -1; }
+  html:not(.sl-v5) .sl-page .sl-hero-sign .sl-hero-title { margin-bottom: clamp(40px, 5vw, 72px) !important; }
+  html:not(.sl-v5) .sl-page .sl-hero-sign .sl-hero-lead { grid-column: 1 / span 6; margin-top: 0 !important; padding-top: 22px; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+  html:not(.sl-v5) .sl-page .sl-hero-sign .sl-hero-facts { grid-column: 8 / -1; align-self: start; margin: 0 !important; padding-top: 22px; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); flex-direction: column; gap: 8px; }
+  html:not(.sl-v5) #hp-root .sl-page .sl-hero-sign .sl-hero-lead { grid-row: 3; }
+  html:not(.sl-v5) #hp-root .sl-page .sl-hero-sign .sl-hero-facts { grid-row: 3; }
+  html:not(.sl-v5) .sl-page .sl-hero-sign .sl-hero-facts li { padding: 0; border-left: 0; }
+  html:not(.sl-v5) .sl-page .sl-hero-sign .sl-hero-btns { grid-column: 1 / span 7; margin-top: 36px !important; }
+}
+/* 사진 첫 화면: 큰 상호를 사진 아래쪽에 */
+html:not(.sl-v5) .sl-page .sl-hero-cover { min-height: min(100svh, 980px); }
+html:not(.sl-v5) .sl-page .sl-hero-cover .sl-hero-title { color: #ffffff; }
+html:not(.sl-v5) .sl-page .sl-hero-cover .sl-hero-over { padding-bottom: clamp(40px, 6vw, 88px); }
+html:not(.sl-v5) .sl-page :is(.sl-hero-split, .sl-hero-profile, .sl-hero-menu, .sl-hero-portfolio) .sl-hero-title { font-size: clamp(48px, 7.4vw, 120px); }
+html:not(.sl-v5) .sl-page .sl-hero-frame .sl-hero-title, html:not(.sl-v5) .sl-page .sl-hero-notice .sl-hero-title { font-size: clamp(54px, 10vw, 156px); }
+html:not(.sl-v5) .sl-page .sl-hero-magazine .sl-hero-title { font-size: clamp(60px, 14vw, 228px); line-height: .9; }
+html:not(.sl-v5) .sl-page .sl-hero-photo { overflow: hidden; }
+html:not(.sl-v5) .sl-page .sl-hero-noticebox, html:not(.sl-v5) .sl-page .sl-hero-board { box-shadow: none; border: 1px solid color-mix(in srgb, var(--sl-ink) 14%, transparent); }
+
+/* ── 신뢰 숫자: 크게, 촘촘하게 ── */
+html:not(.sl-v5) .sl-page .sl-trust dd { font-size: clamp(36px, 5.4vw, 80px); font-weight: var(--e-dw); letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+html:not(.sl-v5) .sl-page .sl-trust dt { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; }
+html:not(.sl-v5) .sl-page .sl-trust > div { padding-top: clamp(24px, 3vw, 40px); padding-bottom: clamp(28px, 3.4vw, 48px); }
+
+/* ── 차림표: 번호 · 큰 이름 · 가격, 올리면 대표색 면이 왼쪽에서 밀려옴 ── */
+html:not(.sl-v5) .sl-page .sl-menu-list { counter-reset: slv6m; }
+html:not(.sl-v5) .sl-page .sl-sec:not(.sl-v-cards) .sl-menu-list > li { position: relative; isolation: isolate; counter-increment: slv6m; padding: clamp(20px, 2.4vw, 32px) 4px; }
+html:not(.sl-v5) .sl-page .sl-sec:not(.sl-v-cards) .sl-menu-list > li:not(.has-img) { padding-left: 64px; }
+html:not(.sl-v5) .sl-page .sl-sec:not(.sl-v-cards) .sl-menu-list > li:not(.has-img)::before { content: counter(slv6m, decimal-leading-zero); position: absolute; left: 4px; top: clamp(24px, 2.6vw, 36px); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; color: var(--sl-key); }
+html:not(.sl-v5) .sl-page .sl-sec:not(.sl-v-cards) .sl-menu-list > li::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--sl-tint, var(--sl-soft)); transform: scaleX(0); transform-origin: left center; transition: transform .5s var(--e-out); }
+@media (hover: hover) {
+  html:not(.sl-v5) .sl-page .sl-sec:not(.sl-v-cards) .sl-menu-list > li:hover { background: none; padding-left: 64px; padding-right: 4px; }
+  html:not(.sl-v5) .sl-page .sl-sec:not(.sl-v-cards) .sl-menu-list > li.has-img:hover { padding-left: 4px; }
+  html:not(.sl-v5) .sl-page .sl-sec:not(.sl-v-cards) .sl-menu-list > li:hover::after { transform: scaleX(1); }
+}
+html:not(.sl-v5) .sl-page .sl-menu-list h3 { font-size: clamp(19px, 1.9vw, 26px); font-weight: calc(var(--e-hw) - 60); letter-spacing: -0.03em; }
+html:not(.sl-v5) .sl-page .sl-price { font-size: clamp(17px, 1.6vw, 22px); }
+
+/* ── 강점: 큰 번호 ── */
+html:not(.sl-v5) .sl-page .sl-points { counter-reset: slv6p; }
+html:not(.sl-v5) .sl-page .sl-points > li { counter-increment: slv6p; border-top-width: 1px; padding-top: 24px; }
+html:not(.sl-v5) .sl-page .sl-points > li::before { content: counter(slv6p, decimal-leading-zero); display: block; margin-bottom: 18px; font-size: clamp(40px, 4.4vw, 64px); font-weight: var(--e-dw); line-height: 1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; color: var(--sl-key); }
+html:not(.sl-v5) .sl-page .sl-points strong { font-size: 19px; }
+
+/* ── 진행 과정: 바깥선 큰 숫자 ── */
+html:not(.sl-v5) .sl-page .sl-steps li::before { font-size: clamp(36px, 4vw, 56px) !important; font-weight: 800; color: transparent !important; -webkit-text-stroke: 1.2px var(--sl-key); letter-spacing: -0.04em; }
+html:not(.sl-v5) .sl-page .sl-steps li, html:not(.sl-v5) .sl-page .sl-steps li:first-child { grid-template-columns: clamp(64px, 7vw, 96px) 1fr; }
+html:not(.sl-v5) .sl-page .sl-steps h3, html:not(.sl-v5) .sl-page .sl-steps strong { font-size: clamp(18px, 1.7vw, 22px); letter-spacing: -0.02em; }
+
+/* ── 질문: 크게, 원 안의 + ── */
+html:not(.sl-v5) .sl-page .sl-faq summary { padding: clamp(22px, 2.4vw, 30px) 64px clamp(22px, 2.4vw, 30px) 0; font-size: clamp(18px, 1.8vw, 24px); font-weight: calc(var(--e-hw) - 80); letter-spacing: -0.025em; }
+html:not(.sl-v5) .sl-page .sl-faq summary::after { width: 40px; height: 40px; margin-top: -20px; right: 0; background: none; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 50%; -webkit-mask: none; mask: none;
+  background-image: linear-gradient(currentColor, currentColor), linear-gradient(currentColor, currentColor); background-size: 14px 1.5px, 1.5px 14px; background-position: center; background-repeat: no-repeat;
+  transition: transform .45s var(--e-out), background-color .25s, border-color .25s, color .25s; }
+html:not(.sl-v5) .sl-page .sl-faq details[open] summary::after { transform: rotate(135deg); background-color: var(--sl-key); border-color: var(--sl-key); color: var(--sl-on-key); }
+html:not(.sl-v5) .sl-page .sl-faq details p { max-width: 44em; font-size: 16.5px; }
+
+/* ── 후기: 큰 따옴표 인용 ── */
+html:not(.sl-v5) .sl-page .sl-reviews blockquote p { font-size: clamp(18px, 1.8vw, 24px); line-height: 1.55; letter-spacing: -0.02em; font-weight: calc(var(--e-hw) - 120); }
+html:not(.sl-v5) .sl-page .sl-reviews blockquote::before { content: "\201C"; display: block; height: .5em; font-size: 72px; line-height: 1; font-weight: 800; color: var(--sl-key); }
+
+/* ── 사진 ── */
+html:not(.sl-v5) .sl-page .sl-gallery img { transition: transform .9s var(--e-out); }
+@media (hover: hover) { html:not(.sl-v5) .sl-page .sl-gallery li:hover img { transform: scale(1.045); } }
+
+/* ── 마무리: 화면 가득한 대표색, 아주 큰 문장 ── */
+html:not(.sl-v5) .sl-page .sl-cta { padding-top: clamp(96px, 13vw, 200px); padding-bottom: clamp(88px, 11vw, 168px); }
+html:not(.sl-v5) .sl-page .sl-cta .sl-h2 { font-size: clamp(40px, 7.2vw, 116px) !important; font-weight: var(--e-dw); line-height: 1.02; letter-spacing: var(--e-dt); max-width: 14em; }
+html:not(.sl-v5) .sl-page .sl-cta .sl-head { max-width: none !important; }
+html:not(.sl-v5) .sl-page .sl-cta .sl-lead { font-size: clamp(17px, 1.5vw, 20px); }
+html:not(.sl-v5) .sl-page .sl-cta-phone { font-weight: var(--e-dw); letter-spacing: -0.05em; }
+html:not(.sl-v5) .post-body .sl-page .sl-cta .sl-h2 { font-size: clamp(30px, 4.4vw, 44px) !important; }
+
+/* ── 더 알아보기: 큰 줄 목록 ── */
+html:not(.sl-v5) .sl-page .sl-pagelinks strong { font-size: clamp(20px, 2.2vw, 30px); font-weight: calc(var(--e-hw) - 60); letter-spacing: -0.03em; }
+html:not(.sl-v5) .sl-page .sl-pagelinks a { padding-top: clamp(22px, 2.4vw, 32px); padding-bottom: clamp(22px, 2.4vw, 32px); }
+
+/* ── 바닥글: 상호를 화면 폭만큼 크게 ── */
+html:not(.sl-v5) .sl-sitefoot { overflow: hidden; }
+html:not(.sl-v5) .sl-sitefoot .sl-foot-name { font-family: var(--e-font); font-size: clamp(48px, 11vw, 200px); font-weight: var(--e-dw); line-height: .92; letter-spacing: -0.055em; margin-bottom: 20px; white-space: nowrap; }
+html:not(.sl-v5) .sl-sitefoot .sl-foot-tag { font-size: 15px; color: var(--e-ink2); }
+@media (min-width: 900px) { html:not(.sl-v5) .sl-sitefoot .sl-foot-top { display: block; } html:not(.sl-v5) .sl-sitefoot .sl-foot-top > .sl-foot-col { display: inline-block; vertical-align: top; min-width: 240px; margin: 32px 64px 0 0; } }
+
+/* ── 버튼: 대표 행동 화살표 · 눌림 ── */
+html:not(.sl-v5) .sl-page .sl-btn { font-weight: 700; letter-spacing: -0.015em; }
+html:not(.sl-v5) .sl-page .sl-btn:active { transform: scale(.97); }
+html:not(.sl-v5) .sl-page :is(.sl-btn.is-main, .sl-hero-btns:not(:has(.is-main)) > .sl-btn:first-child):not(.sl-btn-call, .sl-btn-map)::after { content: ""; width: 16px; height: 16px; flex: none; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .3s var(--e-out); }
+@media (hover: hover) { html:not(.sl-v5) .sl-page .sl-btn:hover::after { transform: translateX(4px); } }
+
+/* ============================================================
+   [30-M] 움직임 (기본 등장 data-anim="up" 만 바꿈 — 사장님이 고른 다른 효과는 그대로)
+   ============================================================ */
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"]:not(.is-in) { opacity: 1; transform: none; }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"] .sl-head::before { --e-rule: 0%; transition: --e-rule 1.1s var(--e-move); }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"].is-in .sl-head::before { --e-rule: 100%; }
+/* 제목: 아래 마스크에서 올라옴 (주인공 — 멀리서, 길게) */
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"] .sl-h2 { transition: transform 1s var(--e-out) .12s, clip-path 1s var(--e-out) .12s, opacity .5s linear .12s; }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"]:not(.is-in) .sl-h2 { transform: translateY(40%); clip-path: inset(0 0 100% 0); opacity: 0; }
+/* 설명: 짧게 */
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"] .sl-head .sl-lead { transition: opacity .7s var(--e-out) .32s, transform .7s var(--e-out) .32s; }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"]:not(.is-in) .sl-head .sl-lead { opacity: 0; transform: translateY(12px); }
+/* 목록 항목: 간격이 점점 줄어듦 */
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"] :is(.sl-menu-list, .sl-points, .sl-steps, .sl-faq, .sl-pagelinks, .sl-reviews, .sl-team, .sl-cases, .sl-creds, .sl-trust) > * { transition: opacity .8s var(--e-out) var(--e-d, .3s), transform .9s var(--e-out) var(--e-d, .3s); }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"]:not(.is-in) :is(.sl-menu-list, .sl-points, .sl-steps, .sl-faq, .sl-pagelinks, .sl-reviews, .sl-team, .sl-cases, .sl-creds, .sl-trust) > * { opacity: 0; transform: translateY(28px); }
+html:not(.sl-v5) .sl-page :is(.sl-menu-list, .sl-points, .sl-steps, .sl-faq, .sl-pagelinks, .sl-reviews, .sl-team, .sl-gallery, .sl-cases, .sl-creds, .sl-trust) > :nth-child(1) { --e-d: .24s; }
+html:not(.sl-v5) .sl-page :is(.sl-menu-list, .sl-points, .sl-steps, .sl-faq, .sl-pagelinks, .sl-reviews, .sl-team, .sl-gallery, .sl-cases, .sl-creds, .sl-trust) > :nth-child(2) { --e-d: .33s; }
+html:not(.sl-v5) .sl-page :is(.sl-menu-list, .sl-points, .sl-steps, .sl-faq, .sl-pagelinks, .sl-reviews, .sl-team, .sl-gallery, .sl-cases, .sl-creds, .sl-trust) > :nth-child(3) { --e-d: .40s; }
+html:not(.sl-v5) .sl-page :is(.sl-menu-list, .sl-points, .sl-steps, .sl-faq, .sl-pagelinks, .sl-reviews, .sl-team, .sl-gallery, .sl-cases, .sl-creds, .sl-trust) > :nth-child(4) { --e-d: .455s; }
+html:not(.sl-v5) .sl-page :is(.sl-menu-list, .sl-points, .sl-steps, .sl-faq, .sl-pagelinks, .sl-reviews, .sl-team, .sl-gallery, .sl-cases, .sl-creds, .sl-trust) > :nth-child(5) { --e-d: .495s; }
+html:not(.sl-v5) .sl-page :is(.sl-menu-list, .sl-points, .sl-steps, .sl-faq, .sl-pagelinks, .sl-reviews, .sl-team, .sl-gallery, .sl-cases, .sl-creds, .sl-trust) > :nth-child(n+6) { --e-d: .525s; }
+/* 사진: 커튼이 걷히듯 */
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"] .sl-gallery > li { transition: clip-path 1.2s var(--e-move) var(--e-d, .2s); }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"]:not(.is-in) .sl-gallery > li { clip-path: inset(100% 0 0 0); }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"] .sl-gallery img { transition: transform 1.6s var(--e-out) var(--e-d, .2s); }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"]:not(.is-in) .sl-gallery img { transform: scale(1.18); }
+/* 본문 */
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"] .sl-text > p { transition: opacity .9s var(--e-out) .3s, transform .9s var(--e-out) .3s; }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-anim[data-anim="up"]:not(.is-in) .sl-text > p { opacity: 0; transform: translateY(20px); }
+/* 마무리 띠: 위로 열리고 문장이 따라옴 */
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-sec-cta.sl-anim[data-anim="up"] .sl-cta { transition: clip-path 1.1s var(--e-move); }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-sec-cta.sl-anim[data-anim="up"]:not(.is-in) .sl-cta { clip-path: inset(18% 0 0 0); }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-sec-cta.sl-anim[data-anim="up"] .sl-cta-act { transition: opacity .8s var(--e-out) .5s, transform .8s var(--e-out) .5s; }
+html:not(.sl-v5).sl-anim-ready .sl-page .sl-sec-cta.sl-anim[data-anim="up"]:not(.is-in) .sl-cta-act { opacity: 0; transform: translateY(24px); }
+
+/* 첫 화면: 페이지를 열면 한 번 (효과 라이브러리 첫 화면 효과가 있으면 그쪽에 맡김) */
+@keyframes e6-rise { from { transform: translateY(38%); clip-path: inset(0 0 100% 0); } to { transform: none; clip-path: inset(-10% -5% -20% -5%); } }
+@keyframes e6-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes e6-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes e6-settle { from { transform: scale(1.12); } to { transform: scale(1); } }
+html.js:not(.sl-v5):not(.hp-reveal-all) .sl-page[data-hero-anim="rise"]:not([data-fx-hero]) .sl-sec-hero .sl-hero-title { animation: e6-rise 1.15s var(--e-out) .1s both; }
+html.js:not(.sl-v5):not(.hp-reveal-all) .sl-page[data-hero-anim="rise"] .sl-sec-hero .sl-hero-place::before { transform-origin: left; animation: e6-line .9s var(--e-move) both; }
+html.js:not(.sl-v5):not(.hp-reveal-all) .sl-page[data-hero-anim="rise"] .sl-sec-hero :is(.sl-hero-place, .sl-hero-lead, .sl-hero-facts, .sl-hero-btns, .sl-hero-noticebox, .sl-hero-board) { animation: e6-in .8s var(--e-out) both; }
+html.js:not(.sl-v5):not(.hp-reveal-all) .sl-page[data-hero-anim="rise"] .sl-sec-hero .sl-hero-lead { animation-delay: .55s; }
+html.js:not(.sl-v5):not(.hp-reveal-all) .sl-page[data-hero-anim="rise"] .sl-sec-hero :is(.sl-hero-facts, .sl-hero-noticebox, .sl-hero-board) { animation-delay: .66s; }
+html.js:not(.sl-v5):not(.hp-reveal-all) .sl-page[data-hero-anim="rise"] .sl-sec-hero .sl-hero-btns { animation-delay: .74s; }
+html.js:not(.sl-v5):not(.hp-reveal-all) .sl-page .sl-sec-hero .sl-hero-photo img { animation: e6-settle 2.4s var(--e-out) both; }
+
+/* 스크롤 연동 (지원 브라우저만) */
+@supports (animation-timeline: view()) {
+  @keyframes e6-par { from { transform: translateY(0) scale(1.06); } to { transform: translateY(14%) scale(1.06); } }
+  @keyframes e6-drift { from { transform: translateX(6%); } to { transform: translateX(-4%); } }
+  html.js:not(.sl-v5):not(.hp-reveal-all) .sl-page .sl-hero-cover .sl-hero-photo img { animation: e6-par linear both; animation-timeline: view(); animation-range: exit 0% exit 100%; }
+  html.js:not(.sl-v5):not(.hp-reveal-all) .sl-sitefoot .sl-foot-name { animation: e6-drift linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.sl-v5) .sl-page *, html:not(.sl-v5) .sl-page *::before, html:not(.sl-v5) .sl-page *::after, html:not(.sl-v5) .sl-sitefoot * { animation: none !important; transition: none !important; }
+  html:not(.sl-v5) .sl-page .sl-anim * { opacity: 1 !important; transform: none !important; clip-path: none !important; }
+  html:not(.sl-v5) .sl-page .sl-head::before { --e-rule: 100% !important; }
+}
+.hp-reveal-all .sl-page .sl-anim :is(.sl-h2, .sl-cta, .sl-gallery > li) { clip-path: none !important; }
+.hp-reveal-all .sl-page .sl-head::before { --e-rule: 100% !important; }
+@media print { html:not(.sl-v5) .sl-page * { animation: none !important; clip-path: none !important; } }
+
+/* ── 휴대폰 ── */
+@media (max-width: 768px) {
+  html:not(.sl-v5) .sl-page .sl-hero-title { font-size: clamp(46px, 15.5vw, 76px); line-height: 1; }
+  html:not(.sl-v5) .sl-page .sl-hero-sign { min-height: calc(100svh - 64px); padding: 88px 0 40px; }
+  html:not(.sl-v5) .sl-page .sl-hero-sign .sl-hero-title { margin-bottom: 28px !important; }
+  html:not(.sl-v5) .sl-page .sl-hero-sign .sl-hero-lead { padding-top: 18px; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); }
+  html:not(.sl-v5) .sl-page .sl-trust dd { font-size: clamp(30px, 9vw, 40px); }
+  html:not(.sl-v5) .sl-page .sl-sec:not(.sl-v-cards) .sl-menu-list > li:not(.has-img) { padding-left: 44px; }
+  html:not(.sl-v5) .sl-page .sl-sec:not(.sl-v-cards) .sl-menu-list > li:not(.has-img)::before { top: 25px; font-size: 12px; }
+  html:not(.sl-v5) .sl-page .sl-faq summary { padding-right: 56px; }
+  html:not(.sl-v5) .sl-page .sl-faq summary::after { width: 34px; height: 34px; margin-top: -17px; }
+  html:not(.sl-v5) .sl-page .sl-cta .sl-h2 { font-size: clamp(34px, 10.4vw, 48px) !important; }
+  html:not(.sl-v5) .sl-sitefoot .sl-foot-name { font-size: clamp(40px, 14vw, 64px); white-space: normal; }
+  html:not(.sl-v5) .sl-page .sl-text p:first-child { font-size: 21px; }
+}
+/* [30-fix] v5 층 .sl-page .sl-hero-board 흰 바탕이 bistro·garage 어두운 메뉴판(흰 글씨)을 덮던 문제 */
+html:not(.sl-v5) .sl-page.sl-skin-bistro .sl-hero-board { background: #2F5D46; border-color: transparent; }
+html:not(.sl-v5) .sl-page.sl-skin-garage .sl-hero-board { background: #23262B; border-color: rgba(255,255,255,.15); }
+/* [30-AA] 밝은 키 색(금색·연두 등) 위 흰 글씨가 AA에 못 미치던 문제: 흰 글씨를 얹는 키 바탕만 명도 상한(oklch L .52)을 둔다. 어두운 키는 그대로. */
+@supports (color: oklch(from red l c h)) {
+  html:not(.sl-v5) :is(.sl-page, .sl-dock) { --e-key-ink: oklch(from var(--sl-key) min(l, 0.52) c h); }
+  html:not(.sl-v5) .sl-page :is(.sl-cta, .sl-banner, .sl-bg-key, .sl-btn.is-main, .sl-hero-btns:not(:has(.is-main)) > .sl-btn:first-child, .sl-card-acts li:first-child a, .sl-cphoto.is-empty, .sl-ccover.is-empty),
+  html:not(.sl-v5) .sl-page.sl-skin-bold :is(.sl-hero-sign, .sl-hero-notice, .sl-hero-menu),
+  html:not(.sl-v5) .sl-dock .sl-dock-btn.is-main { background-color: var(--e-key-ink); border-color: var(--e-key-ink); }
+}
+@supports (color: oklch(from red l c h)) {
+  html:not(.sl-v5) .sl-page:is(.sl-skin-garage, .sl-skin-motion) :is(.sl-hero-sign, .sl-hero-notice, .sl-hero-menu) .sl-hero-btns:not(:has(.is-main)) > .sl-btn:first-child { background-color: var(--e-key-ink); border-color: var(--e-key-ink); }
+}
+/* CTA 설명: 반투명 흰 글씨(82%)가 AA 4.5 아래로 떨어져 불투명으로 */
+html:not(.sl-v5) .sl-page .sl-cta .sl-lead { color: var(--sl-on-key) !important; }
