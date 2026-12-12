@@ -20,20 +20,10 @@
 .dlp .dlp-btn.is-line:hover{background:var(--dl-point-soft,rgba(13,122,95,.08))}
 .dlp .dlp-note{font-size:.88em;color:var(--sub)}
 @media (max-width:560px){.dlp .dlp-btn{flex:1 1 100%;justify-content:center}}
-/* 데모: 감싸는 틀 없이 앱 화면을 그대로. 휴대폰에서는 화면 끝까지 */
-/* 데모: 글 안에 넣지 않고, 누르면 브라우저 화면 전체로 실제 사이트처럼 열림 */
 .dlp .dlp-demo-go{display:grid;gap:10px;margin:1.2em 0}
 .dlp .dlp-demo-go .dlp-btn{justify-content:center;min-height:56px;font-size:1.05em}
 @media (min-width:561px){.dlp .dlp-demo-go{grid-template-columns:1fr 1fr}}
-.bq-full{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;background:#f7f4ee;overscroll-behavior:contain}
-.bq-full[hidden]{display:none}
-.bq-full-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;height:44px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));padding-top:env(safe-area-inset-top);box-sizing:content-box;background:#111816;color:#fff;font:600 13px/1 system-ui,sans-serif}
-.bq-full-bar button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font:inherit;cursor:pointer;touch-action:manipulation}
-.bq-full-bar button:hover{background:rgba(255,255,255,.24)}
-.bq-full-bar button:focus-visible{outline:2px solid #34b38a;outline-offset:2px}
-.bq-full iframe{flex:1;width:100%;border:0;background:#f7f4ee}
-html.bq-full-on,html.bq-full-on body{overflow:hidden}
-.dlp .dlp-forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 24px;margin:1em 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+html.dlp .dlp-forms{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 24px;margin:1em 0;padding:0;list-style:none;border-top:1px solid var(--line)}
 .dlp .dlp-forms li{border-bottom:1px solid var(--line)}
 .dlp .dlp-forms a{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 4px;color:var(--ink);font-weight:600;text-decoration:none}
 .dlp .dlp-forms a::after{content:"\2192";color:var(--k)}
@@ -49,7 +39,7 @@ html.bq-full-on,html.bq-full-on body{overflow:hidden}
 <li><b>0원</b>월 이용료</li>
 </ul>
 
-<div class="dlp-btns"><a class="dlp-btn" href="#bq-try">무료 체험해 보기</a><a class="dlp-btn is-line" href="https://www.decisionlabx.com/#contact">제작 상담 신청</a></div>
+<div class="dlp-btns"><a class="dlp-btn" href="https://barogyeonjeok.blogspot.com/">바로 견적 사이트에서 체험하기</a><a class="dlp-btn is-line" href="https://www.decisionlabx.com/#contact">제작 상담 신청</a></div>
 
 <h2>바로 견적으로 할 수 있는 일</h2>
 <table>
@@ -64,9 +54,9 @@ html.bq-full-on,html.bq-full-on body{overflow:hidden}
 </tbody>
 </table>
 
-<h2 id="bq-try">무료 체험 데모</h2>
-<p>버튼을 누르면 실제 업체 사이트와 같은 화면이 브라우저 전체로 열립니다. 손님 화면과 관리자 화면을 오가며 견적서를 써 보세요. 체험에서 입력한 내용은 이 기기에만 저장되고 다른 곳으로 보내지지 않습니다.</p>
-<div class="dlp-demo-go"><a class="dlp-btn" href="#/" data-bq-open="#/">체험 데모 열기</a><a class="dlp-btn is-line" href="#/form/quote" data-bq-open="#/form/quote">빈 견적서 양식 열기</a></div>
+<h2 id="bq-try">무료 체험</h2>
+<p>체험은 바로 견적 전용 사이트(barogyeonjeok.blogspot.com)에서 열립니다. 손님 화면과 관리자 화면을 오가며 견적서를 써 보세요. 체험에서 입력한 내용은 이 기기에만 저장되고 다른 곳으로 보내지지 않습니다.</p>
+<div class="dlp-demo-go"><a class="dlp-btn" href="https://barogyeonjeok.blogspot.com/">체험 사이트 열기</a><a class="dlp-btn is-line" href="https://barogyeonjeok.blogspot.com/#/form/quote">빈 견적서 양식 열기</a></div>
 
 <h2>무료 빈 양식 내려받기</h2>
 <p>인쇄해서 손으로 쓰거나, 양식 위에 바로 써서 PDF·이미지로 저장할 수 있습니다. 품목 줄 수도 늘리거나 줄일 수 있습니다.</p>
@@ -107,40 +97,5 @@ html.bq-full-on,html.bq-full-on body{overflow:hidden}
 <p class="dlp-note">만든 곳: 디씨젼랩(decisionlabx.com) · 최종 수정 <time datetime="2026-12-11">2026-12-11</time></p>
 </div>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SoftwareApplication","@id":"https://www.decisionlabx.com/p/barogyeonjeok.html#app","name":"바로 견적","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":"ko-KR","url":"https://www.decisionlabx.com/p/barogyeonjeok.html","description":"현장 업체가 휴대폰으로 견적서를 쓰고 링크로 보내는 모바일 견적 사이트. 견적서·발주서·납품서·납품확인서·거래명세서·청구서·영수증 7종.","offers":[{"@type":"Offer","name":"기본 제작","price":"100000","priceCurrency":"KRW"},{"@type":"Offer","name":"맞춤 제작","price":"290000","priceCurrency":"KRW"}],"publisher":{"@id":"https://www.decisionlabx.com/#org"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"바로 견적은 무엇인가요?","acceptedAnswer":{"@type":"Answer","text":"현장 시공, 설비, 자재 업체를 위한 모바일 견적·명함 사이트입니다. 손님은 명함에서 전화, 문자, 견적 요청을 하고, 사장님은 같은 주소에서 서류 7종을 만들어 링크로 보냅니다."}},{"@type":"Question","name":"견적 요청과 전화 문의를 함께 관리할 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 명함으로 들어온 요청은 요청함에 숫자 배지로 표시되고, 전화로 받은 문의는 전화 접수로 등록해 명함 요청과 나누어 통계를 봅니다."}},{"@type":"Question","name":"서류 서식은 실무 양식과 같나요?","acceptedAnswer":{"@type":"Answer","text":"거래명세서는 공급자와 공급받는자, 월일, 품목, 규격, 수량, 단가, 공급가액, 세액을 담고, 견적서는 합계 금액을 한글과 숫자로 함께 적고 부가세 포함 여부, 유효기간, 결제 조건을 표시합니다."}},{"@type":"Question","name":"데이터는 어디에 저장되나요?","acceptedAnswer":{"@type":"Answer","text":"구매한 업체 사이트는 사장님 구글 계정의 블로그와 Apps Script에 저장됩니다. 체험 데모에서 입력한 내용은 방문자 기기에만 저장됩니다."}},{"@type":"Question","name":"매달 내는 비용이 있나요?","acceptedAnswer":{"@type":"Answer","text":"없습니다. 블로그와 구글 Apps Script를 무료로 쓰는 구조라 제작비만 한 번 냅니다."}},{"@type":"Question","name":"빈 양식만 무료로 받을 수 있나요?","acceptedAnswer":{"@type":"Answer","text":"네. 견적서, 발주서, 납품서, 납품확인서, 거래명세서, 청구서, 영수증 빈 양식을 무료로 인쇄하거나 PDF·이미지로 저장할 수 있습니다."}}]}]}</script>
-<script>(function(){
-var APP='https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@7bef8da/site/barogyeonjeok/app.js';
-var GAS='https://script.google.com/macros/s/AKfycbxl-lTf1JIg5bM6DCWBDKxwXZlogrs2aEOdAnjvFMbtyNGlqYQpItv8IrOYRLbISz1cEQ/exec';
-var SITE='https://www.decisionlabx.com/p/barogyeonjeok.html';
-var D=document,H=D.documentElement,box=null,last=null;
-function build(){
-  box=D.createElement('div'); box.className='bq-full'; box.hidden=true;
-  box.setAttribute('role','dialog'); box.setAttribute('aria-modal','true'); box.setAttribute('aria-label','바로 견적 체험 데모');
-  box.innerHTML='<div class="bq-full-bar"><span>바로 견적 체험판</span><button type="button" data-bq-close aria-label="체험 닫고 소개로 돌아가기">&#x2715; 닫기</button></div>';
-  D.body.appendChild(box);
-  box.querySelector('[data-bq-close]').onclick=function(){ close(true); };
-}
-function open(h){
-  if(!box) build();
-  var old=box.querySelector('iframe'); if(old) old.remove();
-  var f=D.createElement('iframe'); f.title='바로 견적 체험 데모'; f.setAttribute('allow','clipboard-write; web-share');
-  /* 앱은 html·body 전체를 꾸미므로 이 페이지 디자인과 섞이지 않게 iframe 안에서 돌린다 */
-  f.srcdoc='<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"></head><body>'
-   +'<div id="bq-app"></div><script>document.documentElement.className+=" bq-js";window.BQ_BOOT={gas:'+JSON.stringify(GAS)+',site:'+JSON.stringify(SITE)+',mode:"demo"};'
-   +(h&&h!=='#/'?'location.hash='+JSON.stringify(h)+';':'')+'<\/script><script src="'+APP+'"><\/script></body></html>';
-  box.appendChild(f); box.hidden=false; H.classList.add('bq-full-on');
-  last=D.activeElement; box.querySelector('[data-bq-close]').focus();
-  if(!(history.state&&history.state.bqFull)) history.pushState({bqFull:1},'');
-}
-function close(fromBtn){
-  if(!box||box.hidden) return;
-  box.hidden=true; H.classList.remove('bq-full-on');
-  var f=box.querySelector('iframe'); if(f) f.remove();
-  if(/^#(\/|v=|c=)/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search+'#bq-try');
-  if(last&&last.focus) last.focus();
-}
-D.addEventListener('click',function(e){ var a=e.target.closest('[data-bq-open]'); if(!a) return; e.preventDefault(); open(a.getAttribute('data-bq-open')); });
-D.addEventListener('keydown',function(e){ if(e.key==='Escape') close(true); });
-addEventListener('popstate',function(){ if(box&&!box.hidden&&!(history.state&&history.state.bqFull)) close(false); });
-/* 빈 양식 글의 버튼처럼 #/form/… 주소로 들어오면 바로 전체 화면으로 */
-if(/^#(\/|v=|c=)/.test(location.hash)) open(location.hash);
-})();</script>
+<script>/* 옛 주소 /p/barogyeonjeok.html#/… (빈 양식 글의 버튼 등) → 바로 견적 사이트 같은 화면 */
+if(/^#(\/|v=|c=)/.test(location.hash))location.replace('https://barogyeonjeok.blogspot.com/'+location.hash);</script>
