@@ -22,9 +22,6 @@ html.dlo-on,html.dlo-on body{overflow:hidden}
   document.body.appendChild(bar);
   document.body.appendChild(f);
   document.documentElement.className += ' dlo-on';
-  document.getElementById('dlo-back').onclick = function (e) {
-    if (document.referrer.indexOf(location.host) > -1) { e.preventDefault(); history.back(); }
-  };
   function js(v) { return JSON.stringify(v == null ? '' : v).replace(/</g, '\\u003c'); }
   // google.script.run 대역: 신청서 원본을 고치지 않고 GAS doPost 로 보냄
   var shim = '<script>(function(){var G=' + js(G) + ';function mk(s,f){var o={withSuccessHandler:function(h){return mk(h,f)},withFailureHandler:function(h){return mk(s,h)}};' +
