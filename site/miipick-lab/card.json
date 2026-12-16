@@ -79,7 +79,7 @@
   {
    "id": "b2",
    "type": "about",
-   "title": "미픽은 이런 명함입니다",
+   "title": "미픽 소개",
    "items": [
     {
      "text": "받는 사람은 앱을 깔지 않습니다. 링크나 QR을 열면 명함이 바로 보이고, 버튼 하나로 연락처가 주소록에 저장됩니다.\n\n주소나 가격이 바뀌면 휴대폰에서 고치세요. 이미 나눠 준 종이 명함의 QR에도 바뀐 내용이 그대로 나옵니다."
@@ -206,7 +206,7 @@
   {
    "id": "ba",
    "type": "menu",
-   "title": "함께 쓰는 디씨젼랩 상품",
+   "title": "디씨젼랩 상품",
    "items": [
     {
      "name": "사이트루미 홈페이지",
@@ -231,7 +231,7 @@
   {
    "id": "b6",
    "type": "custom",
-   "title": "인쇄소, 디자인 업체 제휴",
+   "title": "제휴 문의",
    "ratio": "4:3",
    "items": [
     {
@@ -247,8 +247,78 @@
    ]
   },
   {
-   "old": "links",
-   "title": "디씨젼랩이 운영하는 사이트"
+   "id": "b5",
+   "type": "links",
+   "title": "운영 사이트",
+   "show": true,
+   "items": [
+    {
+     "kind": "web",
+     "title": "송해온 해수온천",
+     "url": "https://www.songhaeon.co.kr/",
+     "img": {
+      "id": "ie_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    },
+    {
+     "kind": "web",
+     "title": "건강팩트체크",
+     "url": "https://health.lifebridge.info/",
+     "img": {
+      "id": "if_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    },
+    {
+     "kind": "web",
+     "title": "복지정책 쉽게정리",
+     "url": "https://www.lifebridge.info/",
+     "img": {
+      "id": "ig_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    },
+    {
+     "kind": "web",
+     "title": "지입앤잡 카고다",
+     "url": "https://cargoda.m-bia.com/",
+     "img": {
+      "id": "ih_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    },
+    {
+     "kind": "web",
+     "title": "모든종합할부",
+     "url": "https://loan.m-bia.com/",
+     "img": {
+      "id": "ii_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    },
+    {
+     "kind": "web",
+     "title": "모두의 환불",
+     "url": "https://refund.lifebridge.info/",
+     "img": {
+      "id": "ij_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    }
+   ]
   },
   {
    "old": "video"
@@ -268,5 +338,6 @@
   "n3_self",
   "n4_full",
   "n6_partner"
- ]
+ ],
+ "rev": 6
 }
