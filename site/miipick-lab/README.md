@@ -13,9 +13,12 @@
 
 `card.json`의 `old` 항목(유튜브 영상, 이벤트)은 사이트에서 숨긴 칸이라 예전 내용을 그대로 둡니다.
 
-## GAS를 다시 배포할 때
+## GAS (미픽 모바일 명함)
 
-`STEP2_deployCore`를 실행하기 전에 GAS의 `core_css` 파일을 `tools/miipick-v2/deploy/1-gas/core_css.html` 내용으로 바꿉니다. 바꾸지 않으면 예전 디자인으로 돌아갑니다.
+2026-12-16에 GAS의 `core_css`, `core_js`, `editor_js`, `editor_css`를 실제 사이트와 같은 코드로 맞췄습니다. `STEP2_deployCore`를 실행해도 지금 디자인이 유지됩니다.
+
+- `core_js`에는 저장소 파일 뒤에 판매자용 「명함 설치」 탭 설정(`MP.INSTALL`) 한 줄이 더 있습니다. 파일을 다시 바꿀 때 이 줄을 빼면 탭이 사라집니다.
+- `STEP3_migrateCard`는 실행하지 않습니다. `card_json`이 예전 명함 내용이라 지금 내용을 덮어씁니다.
 
 ## 상품 가격 (디씨젼랩 decisionlabx.com과 동일)
 
