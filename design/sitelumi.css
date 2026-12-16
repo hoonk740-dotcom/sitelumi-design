@@ -3129,3 +3129,4 @@ html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-night, .sl-skin-garage, .sl-skin-
 html:not(.sl-v5) .sl-page .sl-hero > canvas.sc-motif { -webkit-mask-image: linear-gradient(90deg, transparent 40%, #000 82%); mask-image: linear-gradient(90deg, transparent 40%, #000 82%); }
 @media (max-width: 899px) { html:not(.sl-v5) .sl-page .sl-hero > canvas.sc-motif { opacity: .7; -webkit-mask-image: linear-gradient(180deg, #000 0, transparent 26%); mask-image: linear-gradient(180deg, #000 0, transparent 26%); } }
 html:not(.sl-v5) #hp-root .sl-page.sl-skin-noir .sl-hero-cover :is(.sl-btn.is-main, .sl-hero-btns > .sl-btn:first-child) { background: #ffffff !important; border-color: #ffffff !important; color: #0E0E0F !important; }
+@media (min-width: 900px) { html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-hero-sign .sl-hero-facts { padding-top: 26px !important; } }
