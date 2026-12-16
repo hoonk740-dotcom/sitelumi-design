@@ -30,6 +30,8 @@
 
 <!-- 첫 방문 속도: 코어가 있는 블로그와 미리 연결 -->
 <link href='https://miipick-lab.blogspot.com' rel='preconnect'/>
+<!-- 글꼴: Pretendard (필요한 글자만 내려받음) -->
+<link href='https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.min.css' rel='stylesheet'/>
 
 <b:skin><![CDATA[
 /* 셸 기본 스타일 — 명함 화면 스타일은 코어(mp-core 페이지)에서 불러옴 */
