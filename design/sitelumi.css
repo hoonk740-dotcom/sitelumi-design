@@ -3125,3 +3125,7 @@ html:not(.sl-v5) .sl-page.sl-skin-night .sl-cs-polaroid .sl-card-acts li:not(:fi
 @supports (color: oklch(from red l c h)) { html:not(.sl-v5) #hp-root .sl-page.sl-skin-counsel :is(.sl-hero-sign, .sl-hero-notice, .sl-hero-menu) .sl-btn.is-main { color: var(--e-kd) !important; } }
 /* 어두운 스타일에 어두운 대표색을 고른 경우에도 버튼 윤곽이 보이게 */
 html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-night, .sl-skin-garage, .sl-skin-motion) :is(.sl-btn.is-main, .sl-hero-btns > .sl-btn:first-child, .sl-card-acts li:first-child a) { border: 1px solid color-mix(in srgb, var(--sl-on-key) 45%, var(--sl-key)) !important; }
+/* 첫 화면 배경 장면(canvas)이 글자를 가로지르지 않게 빈 쪽으로만 보이기 */
+html:not(.sl-v5) .sl-page .sl-hero > canvas.sc-motif { -webkit-mask-image: linear-gradient(90deg, transparent 40%, #000 82%); mask-image: linear-gradient(90deg, transparent 40%, #000 82%); }
+@media (max-width: 899px) { html:not(.sl-v5) .sl-page .sl-hero > canvas.sc-motif { opacity: .7; -webkit-mask-image: linear-gradient(180deg, #000 0, transparent 26%); mask-image: linear-gradient(180deg, #000 0, transparent 26%); } }
+html:not(.sl-v5) #hp-root .sl-page.sl-skin-noir .sl-hero-cover :is(.sl-btn.is-main, .sl-hero-btns > .sl-btn:first-child) { background: #ffffff !important; border-color: #ffffff !important; color: #0E0E0F !important; }
