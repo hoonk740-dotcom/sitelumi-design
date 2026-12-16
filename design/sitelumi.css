@@ -3130,3 +3130,24 @@ html:not(.sl-v5) .sl-page .sl-hero > canvas.sc-motif { -webkit-mask-image: linea
 @media (max-width: 899px) { html:not(.sl-v5) .sl-page .sl-hero > canvas.sc-motif { opacity: .7; -webkit-mask-image: linear-gradient(180deg, #000 0, transparent 26%); mask-image: linear-gradient(180deg, #000 0, transparent 26%); } }
 html:not(.sl-v5) #hp-root .sl-page.sl-skin-noir .sl-hero-cover :is(.sl-btn.is-main, .sl-hero-btns > .sl-btn:first-child) { background: #ffffff !important; border-color: #ffffff !important; color: #0E0E0F !important; }
 @media (min-width: 900px) { html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-hero-sign .sl-hero-facts { padding-top: 26px !important; } }
+
+/* ── [31] 로딩 중 화면 밀림 방지 ──────────────────────────── */
+/* 윈도우 기본 글꼴(맑은 고딕)의 폭·높이를 Pretendard 에 맞춤 → 글꼴이 늦게 바뀌어도 글줄이 움직이지 않음.
+   테마 글꼴 목록의 두 번째 이름(Pretendard)을 씀 · 맑은 고딕이 없는 기기는 다음 글꼴로 넘어감 */
+@font-face { font-family: Pretendard; src: local('Malgun Gothic Semilight'), local('MalgunGothic-Semilight'); font-weight: 45 349; size-adjust: 86.4%; ascent-override: 110.2%; descent-override: 27.9%; line-gap-override: 0%; }
+@font-face { font-family: Pretendard; src: local('Malgun Gothic'), local('MalgunGothic'); font-weight: 350 599; size-adjust: 86.4%; ascent-override: 110.2%; descent-override: 27.9%; line-gap-override: 0%; }
+@font-face { font-family: Pretendard; src: local('Malgun Gothic Bold'), local('MalgunGothicBold'); font-weight: 600 920; size-adjust: 86.4%; ascent-override: 110.2%; descent-override: 27.9%; line-gap-override: 0%; }
+/* 본문 안 메뉴는 스크립트가 머리말로 옮김 → 처음부터 자리를 차지하지 않음 (스크립트가 안 오면 6초 뒤 제자리에 보임) */
+html.js .post-body .sl-pagenav { height: 0; margin: 0; overflow: hidden; visibility: hidden; animation: slNavBack 0s 6s forwards; }
+@keyframes slNavBack { to { height: auto; visibility: visible; } }
+/* 바닥글은 늦게 채워지므로 짧은 페이지에서도 첫 화면 아래에서 시작 */
+body:not(#layout):not([data-page-type="homepage"]) #left-section { min-height: 100svh; }
+/* 씬 구도: sitelumi-scenes.js 안의 같은 규칙을 미리 적용 */
+.sc-hero { position: relative; isolation: isolate; overflow: hidden; }
+.sc-hero > *:not(.sc-layer):not(.sc-motif) { position: relative; z-index: 2; }
+.sc-c1 .sl-hero-text, .sc-c1 .sl-hero-over .sl-wrap { text-align: center; margin-left: auto; margin-right: auto; }
+.sc-c1 .sl-hero-btns { justify-content: center; }
+.sc-c2 .sl-hero-photo img { object-position: 70% 50%; }
+.sc-c2 .sl-hero-title { letter-spacing: -.03em; }
+.sc-c3 .sl-hero-title { font-size: clamp(40px, 9vw, 112px) !important; line-height: 1.02; }
+.sc-c3 .sl-hero-text, .sc-c3 .sl-hero-over .sl-wrap { align-self: flex-end; }

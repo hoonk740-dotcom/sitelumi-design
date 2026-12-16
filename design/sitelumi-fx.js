@@ -76,13 +76,14 @@
   /* ───── 첫 화면 ───── */
   var HERO = {
     splitline: function (hero, o) {
+      if (o.still) return;
       var t = hero.querySelector('.sl-hero-title, .sl-hero-statement'); if (!t) return;
       wordsWrap(t, o.speed); hero.style.setProperty('--fx-d', (0.9 * o.speed) + 's');
       var lead = hero.querySelector('.sl-hero-lead'); if (lead) { lead.style.transition = 'opacity .8s ease .5s, transform .8s ' + EASE + ' .5s'; lead.style.opacity = 0; lead.style.transform = 'translateY(12px)'; }
       requestAnimationFrame(function () { requestAnimationFrame(function () { hero.classList.add('fx-go'); if (lead) { lead.style.opacity = 1; lead.style.transform = 'none'; } }); });
     },
     slice: function (hero, o) {
-      if (!once(hero, 'slice')) return;
+      if (o.still || !once(hero, 'slice')) return;
       var n = W.innerWidth < 700 ? 4 : 6, box = D.createElement('div'); box.className = 'fx-slices'; box.setAttribute('aria-hidden', 'true');
       for (var i = 0; i < n; i++) { var s = D.createElement('i'); s.style.setProperty('--fx-dl', (0.07 * i * o.speed).toFixed(2) + 's'); box.appendChild(s); }
       if (getComputedStyle(hero).position === 'static') hero.style.position = 'relative';
@@ -91,6 +92,7 @@
       setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 2200 * o.speed);
     },
     morph: function (hero, o) {
+      if (o.still) return;
       var ph = hero.querySelector('.sl-hero-photo'); if (!ph || !once(hero, 'morph')) return;
       var fam = o.family, start = fam === 'food' ? 'inset(30% 30% 0 30% round 50% 50% 0 0)' : fam === 'beauty' ? 'circle(14% at 50% 55%)' : fam === 'medical' ? 'inset(36% 36% 36% 36% round 18%)' : 'circle(12% at 50% 50%)';
       ph.style.clipPath = start; hero.classList.add('fx-morph');
@@ -98,12 +100,14 @@
       HERO.splitline(hero, o);
     },
     kinetic: function (hero, o) {
+      if (o.still) return;
       var t = hero.querySelector('.sl-hero-title'); if (!t || !once(hero, 'kin')) return;
       t.style.fontFamily = "'Pretendard Variable', Pretendard, var(--sl-head-font)"; t.style.transition = 'font-variation-settings .2s linear, letter-spacing .2s linear';
       onScroll(function () { var p = Math.min(1, W.scrollY / (W.innerHeight * 0.8)); t.style.fontVariationSettings = "'wght' " + Math.round(800 - 500 * p * o.str); t.style.letterSpacing = (-0.04 + 0.04 * p) + 'em'; });
       HERO.splitline(hero, o);
     },
     textmask: function (hero, o) {
+      if (o.still) return;
       var img = hero.querySelector('.sl-hero-photo img'), name = o.name; if (!img || !name || !once(hero, 'tm')) return HERO.splitline(hero, o);
       var src = img.currentSrc || img.src; if (!src || /^data:image\/svg/.test(src)) return HERO.splitline(hero, o);
       if (getComputedStyle(hero).position === 'static') hero.style.position = 'relative';
@@ -113,6 +117,7 @@
       setTimeout(function () { if (tm.parentNode) tm.parentNode.removeChild(tm); }, 2600);
     },
     zoomout: function (hero, o) {
+      if (o.still) return;
       var ph = hero.querySelector('.sl-hero-photo img') || hero.querySelector('.sl-hero-photo'); if (!ph || !once(hero, 'zoom')) return HERO.splitline(hero, o);
       ph.style.willChange = 'transform'; ph.style.transformOrigin = '50% 40%';
       onScroll(function () { var p = Math.min(1, W.scrollY / (W.innerHeight * 0.7)); ph.style.transform = 'scale(' + (1 + 0.28 * o.str * (1 - p)).toFixed(4) + ')'; });
@@ -351,7 +356,9 @@
   ['particles', 'liquid', 'glaurora', 'depth'].forEach(function (k) { HERO[k] = heavy(k); });
   SCROLL.sequence = heavy('sequence');
 
-  function init(scope) {
+  /* 늦게 도착했는데 첫 화면이 이미 보였으면 열기 연출을 하지 않음 (보인 화면을 다시 덮으면 두 번 그려진 것처럼 보임) */
+  function shown() { var c = D.documentElement.classList; return !(c.contains('sl-css-wait') || (c.contains('sl-splash-on') && !c.contains('sl-splash-out'))); }
+  function init(scope, opt) {
     scope = scope || D;
     var pages = scope.classList && scope.classList.contains('sl-page') ? [scope] : [].slice.call(scope.querySelectorAll('.sl-page'));
     if (!pages.length) return;
@@ -362,7 +369,7 @@
       page.setAttribute('data-fx-on', '1');
       var d = page.dataset || {};
       var o = { speed: d.fxSpeed === 'slow' ? 1.35 : d.fxSpeed === 'fast' ? 0.75 : 1, str: d.fxStrength === 'low' ? 0.55 : d.fxStrength === 'high' ? 1.4 : 1,
-                name: d.fxName || '', family: d.fxFamily || '', seed: Number(d.fxSeed || 1), season: d.fxSeason || '', from: d.fxFrom || '', to: d.fxTo || '' };
+                name: d.fxName || '', family: d.fxFamily || '', seed: Number(d.fxSeed || 1), season: d.fxSeason || '', from: d.fxFrom || '', to: d.fxTo || '', still: !!(opt && opt.late && shown()) };
       var hero = page.querySelector('.sl-sec-hero'), h = d.fxHero;
       if (hero && h && HERO[h]) try { HERO[h](hero, o); } catch (e) {}
       page.querySelectorAll('.sl-sec[data-fx-scroll]').forEach(function (s) { var k = s.getAttribute('data-fx-scroll'); if (SCROLL[k]) try { SCROLL[k](s, o); } catch (e) {} });
@@ -372,5 +379,5 @@
     });
   }
   W.SLFX = { ver: '4.0.0', init: init, list: { hero: Object.keys(HERO), scroll: Object.keys(SCROLL), hover: Object.keys(HOVER), footer: Object.keys(FOOT), global: Object.keys(GLOBAL) } };
-  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', function () { init(D); }); else init(D);
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', function () { init(D); }); else init(D, { late: true });
 })();

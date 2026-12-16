@@ -375,6 +375,10 @@
       var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
         es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); } });
       }, { rootMargin: '0px 0px -10% 0px', threshold: 0.05 }) : null;
+      /* 이미 보인 화면 안의 구역은 숨기지 않음 (보였다 사라졌다 다시 나타나는 것 방지) */
+      if (!document.documentElement.classList.contains('sl-css-wait')) document.querySelectorAll('.sl-anim').forEach(function (el) {
+        if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('is-in');
+      });
       document.documentElement.classList.add('sl-anim-ready');   // 이 스크립트가 돌 때만 숨겼다가 보여 줌 (오류가 나도 내용은 보임)
       HP.anim = function (root) {
         var list = (root || document).querySelectorAll('.sl-anim:not(.is-in):not([data-anim-on])');
@@ -601,6 +605,11 @@
         scope = scope || document;
         if (!scope.querySelector) return;
         if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        /* 씬 구도는 파일을 기다리지 않고 바로 (나중에 붙으면 글 자리가 움직임) */
+        scope.querySelectorAll('.sl-page[data-fx-scene]').forEach(function (p) {
+          var h = p.querySelector('.sl-sec-hero'), v = Math.max(0, Math.min(35, Number(p.getAttribute('data-fx-sv')) || 0));
+          if (h) (h.querySelector('.sl-hero') || h).classList.add('sc-hero', 'sc-c' + v % 4);
+        });
         load(LIBS.fx, scope);
         load(LIBS.scene, scope);
       };

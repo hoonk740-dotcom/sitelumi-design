@@ -216,9 +216,11 @@
   }
 
   function find(id) { var m = String(id || '').match(/^([a-z]+)-(\d)$/); if (!m) return null; var list = m[1] === 'brand' ? GENERIC : S[m[1]]; return list ? list[Number(m[2]) - 1] || null : null; }
+  /* 늦게 도착했는데 첫 화면이 이미 보였으면 열기 연출을 하지 않음 (보인 화면을 다시 덮으면 두 번 그려진 것처럼 보임) */
+  function shown() { var c = D.documentElement.classList; return !(c.contains('sl-css-wait') || (c.contains('sl-splash-on') && !c.contains('sl-splash-out'))); }
   function init(scope, opt) {
     if (reduce) return;
-    var again = opt && opt.again;                           // 편집기 미리보기 다시 그리기: 열기 연출은 건너뛰고 배경·목록만
+    var again = opt && (opt.again || (opt.late && shown()));                           // 편집기 미리보기 다시 그리기: 열기 연출은 건너뛰고 배경·목록만
     scope = scope || D;
     var pages = scope.classList && scope.classList.contains('sl-page') ? [scope] : [].slice.call(scope.querySelectorAll('.sl-page[data-fx-scene]'));
     pages.forEach(function (page) {
@@ -235,5 +237,5 @@
     });
   }
   W.SLSCENE = { ver: '4.0.0', init: init, scenes: S, generic: GENERIC, reveals: Object.keys(REVEAL), motifs: Object.keys(MOTIF) };
-  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', function () { init(D); }); else init(D);
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', function () { init(D); }); else init(D, { late: true });
 })();
