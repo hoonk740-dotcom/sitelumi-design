@@ -2778,7 +2778,7 @@ html:not(.sl-v5) .sl-page .sl-text p:not(:first-child) { max-width: 38em; font-s
 }
 
 /* ── 첫 화면 ── */
-html:not(.sl-v5) .sl-page .sl-hero-title { font-size: clamp(54px, 11.2vw, 176px); font-weight: var(--e-dw); line-height: .98; letter-spacing: var(--e-dt); text-wrap: balance; }
+html:not(.sl-v5) .sl-page .sl-hero-title { font-size: clamp(54px, 11.2vw, 176px); font-weight: var(--e-dw); line-height: 1.04; letter-spacing: var(--e-dt); text-wrap: balance; }
 html:not(.sl-v5) .sl-page .sl-hero-place { font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: var(--sl-key-deep); margin-bottom: clamp(24px, 3vw, 44px) !important; }
 html:not(.sl-v5) .sl-page .sl-hero-place::before { width: 48px; height: 1px; }
 html:not(.sl-v5) .sl-page .sl-hero-lead { font-size: clamp(17px, 1.5vw, 21px); line-height: 1.65; text-wrap: pretty; }
@@ -2854,7 +2854,7 @@ html:not(.sl-v5) .sl-page .sl-gallery img { transition: transform .9s var(--e-ou
 
 /* ── 마무리: 화면 가득한 대표색, 아주 큰 문장 ── */
 html:not(.sl-v5) .sl-page .sl-cta { padding-top: clamp(96px, 13vw, 200px); padding-bottom: clamp(88px, 11vw, 168px); }
-html:not(.sl-v5) .sl-page .sl-cta .sl-h2 { font-size: clamp(40px, 7.2vw, 116px) !important; font-weight: var(--e-dw); line-height: 1.02; letter-spacing: var(--e-dt); max-width: 14em; }
+html:not(.sl-v5) .sl-page .sl-cta .sl-h2 { font-size: clamp(40px, 7.2vw, 116px) !important; font-weight: var(--e-dw); line-height: 1.1; letter-spacing: var(--e-dt); max-width: 14em; }
 html:not(.sl-v5) .sl-page .sl-cta .sl-head { max-width: none !important; }
 html:not(.sl-v5) .sl-page .sl-cta .sl-lead { font-size: clamp(17px, 1.5vw, 20px); }
 html:not(.sl-v5) .sl-page .sl-cta-phone { font-weight: var(--e-dw); letter-spacing: -0.05em; }
@@ -2952,22 +2952,176 @@ html.js:not(.sl-v5):not(.hp-reveal-all) .sl-page .sl-sec-hero .sl-hero-photo img
   html:not(.sl-v5) .sl-page .sl-sec:not(.sl-v-cards) .sl-menu-list > li:not(.has-img)::before { top: 25px; font-size: 12px; }
   html:not(.sl-v5) .sl-page .sl-faq summary { padding-right: 56px; }
   html:not(.sl-v5) .sl-page .sl-faq summary::after { width: 34px; height: 34px; margin-top: -17px; }
-  html:not(.sl-v5) .sl-page .sl-cta .sl-h2 { font-size: clamp(34px, 10.4vw, 48px) !important; }
+  html:not(.sl-v5) .sl-page .sl-cta .sl-h2 { font-size: clamp(34px, 10.4vw, 48px) !important; line-height: 1.14; }
   html:not(.sl-v5) .sl-sitefoot .sl-foot-name { font-size: clamp(40px, 14vw, 64px); white-space: normal; }
   html:not(.sl-v5) .sl-page .sl-text p:first-child { font-size: 21px; }
 }
 /* [30-fix] v5 층 .sl-page .sl-hero-board 흰 바탕이 bistro·garage 어두운 메뉴판(흰 글씨)을 덮던 문제 */
 html:not(.sl-v5) .sl-page.sl-skin-bistro .sl-hero-board { background: #2F5D46; border-color: transparent; }
 html:not(.sl-v5) .sl-page.sl-skin-garage .sl-hero-board { background: #23262B; border-color: rgba(255,255,255,.15); }
-/* [30-AA] 밝은 키 색(금색·연두 등) 위 흰 글씨가 AA에 못 미치던 문제: 흰 글씨를 얹는 키 바탕만 명도 상한(oklch L .52)을 둔다. 어두운 키는 그대로. */
-@supports (color: oklch(from red l c h)) {
-  html:not(.sl-v5) :is(.sl-page, .sl-dock) { --e-key-ink: oklch(from var(--sl-key) min(l, 0.52) c h); }
-  html:not(.sl-v5) .sl-page :is(.sl-cta, .sl-banner, .sl-bg-key, .sl-btn.is-main, .sl-hero-btns:not(:has(.is-main)) > .sl-btn:first-child, .sl-card-acts li:first-child a, .sl-cphoto.is-empty, .sl-ccover.is-empty),
-  html:not(.sl-v5) .sl-page.sl-skin-bold :is(.sl-hero-sign, .sl-hero-notice, .sl-hero-menu),
-  html:not(.sl-v5) .sl-dock .sl-dock-btn.is-main { background-color: var(--e-key-ink); border-color: var(--e-key-ink); }
+/* [30-AA] 대표색 위 글자: 대표색은 그대로 두고, 밝으면 검정·어두우면 흰 글자로 자동 전환 (휘도 .1833 기준이라 어떤 대표색이든 AA 4.5 이상) */
+@supports (color: color(from red xyz-d65 x y z)) {
+  html:not(.sl-v5) :is(.sl-page, .sl-dock) { --sl-on-key: color(from var(--sl-key) xyz-d65 calc(clamp(0, (0.1833 - y) * 1000, 1) * .9505) clamp(0, (0.1833 - y) * 1000, 1) calc(clamp(0, (0.1833 - y) * 1000, 1) * 1.089)) !important; --e-key-ink: oklch(from var(--sl-key) min(l, 0.52) c h); }
+  html:not(.sl-v5) .sl-page :is(.sl-bg-key, .sl-cphoto.is-empty, .sl-ccover.is-empty) { background-color: var(--e-key-ink); }
+  html:not(.sl-v5) .sl-page .sl-card-acts li:first-child a, html:not(.sl-v5) .sl-dock .sl-dock-btn.is-main, html:not(.sl-v5) .sl-page .sl-banner, html:not(.sl-v5) .sl-page .sl-banner :is(p, .sl-h2, .sl-lead) { color: var(--sl-on-key) !important; }
 }
-@supports (color: oklch(from red l c h)) {
-  html:not(.sl-v5) .sl-page:is(.sl-skin-garage, .sl-skin-motion) :is(.sl-hero-sign, .sl-hero-notice, .sl-hero-menu) .sl-hero-btns:not(:has(.is-main)) > .sl-btn:first-child { background-color: var(--e-key-ink); border-color: var(--e-key-ink); }
+html:not(.sl-v5) .sl-page .sl-cta :is(.sl-h2, .sl-lead, .sl-cta-phone, p, .sl-btn:not(.is-main)) { color: var(--sl-on-key) !important; }
+html:not(.sl-v5) .sl-page .sl-cta .sl-btn:not(.is-main) { border-color: color-mix(in srgb, var(--sl-on-key) 60%, transparent); }
+html:not(.sl-v5) .sl-page .sl-cta .sl-btn.is-main { background: var(--sl-on-key); border-color: var(--sl-on-key); color: var(--sl-key) !important; }
+html:not(.sl-v5) #hp-root .sl-page.sl-skin-bold :is(.sl-hero-sign, .sl-hero-notice, .sl-hero-menu) { background-color: var(--e-key-ink, var(--sl-key)); }
+
+/* ============================================================
+   [30-F] 구성 갈래 — 스타일마다 색만 다르고 배치가 같던 것을 여섯 갈래로 나눔
+     기본(가는 글자)  · 현장(굵은 선·채운 면)  · 문서(오른쪽 사실표)
+     격자(칸으로 나눔) · 세로(한옥: 세로쓰기 상호) · 간판(둥근 판·가운데)
+   ============================================================ */
+html:not(.sl-v5) .sl-page .sl-btn { box-shadow: none !important; }
+html:not(.sl-v5) .sl-page { --e-rw: 1px; --e-hon: var(--sl-on-key); --e-hbg: var(--sl-key); }
+html:not(.sl-v5) .sl-page.sl-skin-noir { --e-hon: #ffffff; --e-hbg: #0E0E0F; }
+html:not(.sl-v5) .sl-page .sl-head::before { background-size: var(--e-rule) var(--e-rw) !important; }
+
+/* 현장: 상호가 맨 위, 아래 굵은 선 */
+html:not(.sl-v5) .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) { --e-rw: 5px; }
+html:not(.sl-v5) .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-head::before { background-image: linear-gradient(currentColor, currentColor); padding-bottom: 16px; }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-handy, .sl-skin-coach, .sl-skin-noir) .sl-hero-sign { background: var(--sl-key); color: var(--e-hon); }
+html:not(.sl-v5) #hp-root .sl-page.sl-skin-noir .sl-hero-sign { background: #0E0E0F; }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-handy, .sl-skin-coach, .sl-skin-noir) .sl-hero-sign :is(.sl-hero-title, .sl-hero-lead, .sl-hero-place, .sl-hero-facts, .sl-hero-facts li, .sl-status) { color: var(--e-hon); }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-handy, .sl-skin-coach, .sl-skin-noir) .sl-hero-sign .sl-hero-place::before { background: var(--e-hon); }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-handy, .sl-skin-coach, .sl-skin-noir) .sl-hero-sign .sl-hero-btns > .sl-btn { background: transparent; border-color: color-mix(in srgb, var(--e-hon) 60%, transparent); color: var(--e-hon); }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-handy, .sl-skin-coach, .sl-skin-noir) .sl-hero-sign .sl-hero-btns > :is(.sl-btn.is-main, .sl-btn:first-child:not(:has(~ .is-main))) { background: var(--e-hon); border-color: var(--e-hon); color: var(--e-hbg); }
+@media (min-width: 900px) {
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-hero-sign { padding-top: clamp(40px, 4vw, 64px); align-items: stretch; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-hero-sign > .sl-wrap { grid-template-rows: auto 1fr auto auto; align-items: start; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-hero-sign .sl-hero-title { font-size: clamp(64px, 13.4vw, 212px); line-height: 1; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-hero-sign :is(.sl-hero-lead, .sl-hero-facts) { align-self: stretch; border-top: 5px solid currentColor; }
 }
-/* CTA 설명: 반투명 흰 글씨(82%)가 AA 4.5 아래로 떨어져 불투명으로 */
-html:not(.sl-v5) .sl-page .sl-cta .sl-lead { color: var(--sl-on-key) !important; }
+
+/* 문서: 상호는 왼쪽 여덟 칸, 사실은 오른쪽 세로 칸 */
+@media (min-width: 900px) {
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-lawfirm, .sl-skin-trust, .sl-skin-clinic, .sl-skin-care) .sl-hero-sign > .sl-wrap { grid-template-columns: minmax(0, 8fr) minmax(220px, 3fr); column-gap: clamp(40px, 6vw, 96px); }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-lawfirm, .sl-skin-trust, .sl-skin-clinic, .sl-skin-care) .sl-hero-sign > .sl-wrap > * { grid-column: 1; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-lawfirm, .sl-skin-trust, .sl-skin-clinic, .sl-skin-care) .sl-hero-sign .sl-hero-title { font-size: clamp(52px, 8.2vw, 128px); }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-lawfirm, .sl-skin-trust, .sl-skin-clinic, .sl-skin-care) .sl-hero-sign .sl-hero-lead { grid-column: 1; border-top: 0; padding-top: 0; max-width: 32em; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-lawfirm, .sl-skin-trust, .sl-skin-clinic, .sl-skin-care) .sl-hero-sign .sl-hero-facts { grid-column: 2; grid-row: 1 / span 4; align-self: stretch; justify-content: flex-end; border-top: 0; padding: 0 0 4px 28px; border-left: 1px solid color-mix(in srgb, currentColor 26%, transparent); gap: 0; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-lawfirm, .sl-skin-trust, .sl-skin-clinic, .sl-skin-care) .sl-hero-sign .sl-hero-facts li { width: 100%; padding: 16px 0; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-lawfirm, .sl-skin-trust, .sl-skin-clinic, .sl-skin-care) .sl-hero-sign .sl-hero-btns { grid-column: 1; }
+}
+
+/* 격자: 첫 화면에 칸막이, 차림표는 두 칸 */
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-grid, .sl-skin-bento, .sl-skin-map, .sl-skin-campus, .sl-skin-blueprint, .sl-skin-mono, .sl-skin-card) .sl-hero-sign { background-color: var(--sl-bg); background-image: linear-gradient(90deg, color-mix(in srgb, var(--sl-key) 20%, transparent) 1px, transparent 1px); background-size: calc(100% / 6) 100%; background-position: -1px 0; }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-blueprint, .sl-skin-grid) .sl-hero-sign { background-image: linear-gradient(90deg, color-mix(in srgb, var(--sl-key) 22%, transparent) 1px, transparent 1px), linear-gradient(color-mix(in srgb, var(--sl-key) 22%, transparent) 1px, transparent 1px); background-size: calc(100% / 12) calc(100vw / 12); }
+@media (min-width: 900px) {
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-grid, .sl-skin-bento, .sl-skin-map, .sl-skin-campus, .sl-skin-blueprint, .sl-skin-mono, .sl-skin-card) .sl-hero-sign { align-items: center; padding-top: clamp(64px, 7vw, 104px); }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-grid, .sl-skin-bento, .sl-skin-map, .sl-skin-campus, .sl-skin-blueprint, .sl-skin-mono, .sl-skin-card) .sl-hero-sign .sl-hero-title { color: var(--sl-key-deep); }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-grid, .sl-skin-bento, .sl-skin-map, .sl-skin-campus, .sl-skin-blueprint, .sl-skin-mono, .sl-skin-card) .sl-hero-sign .sl-hero-lead { grid-column: 7 / -1; grid-row: 3; align-self: start; border-top: 0; padding: 0; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-grid, .sl-skin-bento, .sl-skin-map, .sl-skin-campus, .sl-skin-blueprint, .sl-skin-mono, .sl-skin-card) .sl-hero-sign .sl-hero-facts { grid-column: 1 / span 5; grid-row: 3; border-top: 0; padding: 0; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-grid, .sl-skin-bento, .sl-skin-map, .sl-skin-campus, .sl-skin-blueprint, .sl-skin-mono, .sl-skin-card) .sl-hero-sign .sl-hero-btns { grid-column: 7 / -1; }
+  html:not(.sl-v5) .sl-page:is(.sl-skin-grid, .sl-skin-map, .sl-skin-campus, .sl-skin-blueprint, .sl-skin-mono, .sl-skin-card) .sl-sec:not(.sl-v-cards) .sl-menu-list:not(:has(.has-img)) { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid color-mix(in srgb, var(--sl-ink) 18%, transparent); border-width: 1px 0 0 1px; }
+  html:not(.sl-v5) .sl-page:is(.sl-skin-grid, .sl-skin-map, .sl-skin-campus, .sl-skin-blueprint, .sl-skin-mono, .sl-skin-card) .sl-sec:not(.sl-v-cards) .sl-menu-list > li:not(.has-img) { min-height: 168px; padding: 60px 28px 28px !important; align-items: end; border: 1px solid color-mix(in srgb, var(--sl-ink) 18%, transparent); border-width: 0 1px 1px 0; }
+  html:not(.sl-v5) .sl-page:is(.sl-skin-grid, .sl-skin-map, .sl-skin-campus, .sl-skin-blueprint, .sl-skin-mono, .sl-skin-card) .sl-sec:not(.sl-v-cards) .sl-menu-list > li:not(.has-img)::before { left: 28px; top: 26px; }
+}
+
+/* 세로: 한옥은 상호를 세로로 세움 */
+@media (min-width: 900px) {
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-hanok .sl-hero-sign { padding: 72px 0; align-items: stretch; }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-hanok .sl-hero-sign > .sl-wrap { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr auto auto; align-items: end; }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-hanok .sl-hero-sign > .sl-wrap > * { grid-column: 1; }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-hanok .sl-hero-sign .sl-hero-title { grid-column: 2; grid-row: 1 / -1; justify-self: end; align-self: start; writing-mode: vertical-rl; text-orientation: upright; max-height: 720px; margin: 0 !important; font-size: clamp(64px, 8.4vw, 124px); line-height: 1.15; letter-spacing: 0; }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-hanok .sl-hero-sign .sl-hero-facts { grid-column: 1; grid-row: 2; align-self: end; border-top: 0; margin-bottom: 28px !important; }
+}
+
+/* 간판: 둥근 판 하나를 화면 안에 세움 */
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign { margin: clamp(10px, 1.4vw, 20px); border-radius: clamp(24px, 3vw, 44px); background: var(--sl-key); color: var(--e-hon); text-align: center; align-items: center; }
+html:not(.sl-v5) #hp-root .sl-page.sl-skin-bistro .sl-hero-sign { border-radius: 4px; outline: 1px solid color-mix(in srgb, var(--e-hon) 50%, transparent); outline-offset: -14px; }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign :is(.sl-hero-title, .sl-hero-lead, .sl-hero-place, .sl-hero-facts, .sl-hero-facts li, .sl-status) { color: var(--e-hon); }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign .sl-hero-place { justify-content: center; }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign .sl-hero-place::before { display: none; }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign .sl-hero-lead { border-top: 0 !important; padding-top: 0 !important; margin-left: auto !important; margin-right: auto !important; }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign :is(.sl-hero-btns, .sl-hero-facts) { justify-content: center; }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign .sl-hero-btns > .sl-btn { background: transparent; border-color: color-mix(in srgb, var(--e-hon) 60%, transparent); color: var(--e-hon); }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign .sl-hero-btns > :is(.sl-btn.is-main, .sl-btn:first-child:not(:has(~ .is-main))) { background: var(--e-hon); border-color: var(--e-hon); color: var(--e-hbg); }
+@media (min-width: 900px) {
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign > .sl-wrap { display: block; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign .sl-hero-lead { max-width: 30em; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign .sl-hero-facts { flex-direction: row; border-top: 0; gap: 8px 28px; margin-top: 8px !important; }
+}
+
+/* 갤러리·필름·숙박·나무: 글자를 줄이고 여백을 키움 */
+@media (min-width: 900px) {
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-gallery, .sl-skin-film, .sl-skin-retreat, .sl-skin-wood) .sl-hero-sign .sl-hero-title { grid-column: 4 / -1; font-size: clamp(44px, 6vw, 92px); font-weight: 400; letter-spacing: -0.04em; line-height: 1.06; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-gallery, .sl-skin-film, .sl-skin-retreat, .sl-skin-wood) .sl-hero-sign .sl-hero-place { grid-column: 4 / -1; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-gallery, .sl-skin-film, .sl-skin-retreat, .sl-skin-wood) .sl-hero-sign .sl-hero-lead { grid-column: 4 / span 6; border-top: 0; padding-top: 0; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-gallery, .sl-skin-film, .sl-skin-retreat, .sl-skin-wood) .sl-hero-sign .sl-hero-facts { grid-column: 1 / span 3; border-top: 0; padding-top: 4px; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-gallery, .sl-skin-film, .sl-skin-retreat, .sl-skin-wood) .sl-hero-sign .sl-hero-btns { grid-column: 4 / -1; }
+}
+
+/* 휴대폰: 하단 고정 버튼(약 90px)에 첫 화면 버튼이 가리지 않게 + 갈래별 배치 */
+@media (max-width: 899px) {
+  html:not(.sl-v5) #hp-root .sl-page .sl-hero-sign { min-height: min(calc(100svh - 168px), 640px); padding: 64px 0 32px; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-hero-sign { align-items: stretch; padding-top: 36px; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-hero-sign > .sl-wrap { display: flex; flex-direction: column; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-hero-sign .sl-hero-title { margin-bottom: auto !important; font-size: clamp(50px, 17.4vw, 96px); line-height: 1.02; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-handy, .sl-skin-motion, .sl-skin-coach, .sl-skin-bold, .sl-skin-noir) .sl-hero-sign .sl-hero-lead { margin-top: 40px !important; border-top: 5px solid currentColor; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-lawfirm, .sl-skin-trust, .sl-skin-clinic, .sl-skin-care) .sl-hero-sign .sl-hero-facts { flex-direction: column; gap: 0; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-lawfirm, .sl-skin-trust, .sl-skin-clinic, .sl-skin-care) .sl-hero-sign .sl-hero-facts li { width: 100%; padding: 12px 0; border-left: 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-lawfirm, .sl-skin-trust, .sl-skin-clinic, .sl-skin-care) .sl-hero-sign .sl-hero-lead { border-top: 0; padding-top: 0; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign { min-height: min(calc(100svh - 190px), 620px); padding: 48px 0; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-kids, .sl-skin-paw, .sl-skin-soft, .sl-skin-bistro) .sl-hero-sign .sl-hero-facts { flex-direction: row; flex-wrap: wrap; gap: 6px 20px; }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-hanok .sl-hero-sign { align-items: stretch; padding: 36px 0 32px; }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-hanok .sl-hero-sign > .sl-wrap { display: flex; flex-direction: column; }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-hanok .sl-hero-sign .sl-hero-title { align-self: flex-end; writing-mode: vertical-rl; text-orientation: upright; max-height: 240px; margin: 0 0 24px !important; font-size: clamp(44px, 13vw, 64px); line-height: 1.2; letter-spacing: 0; }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-hanok .sl-hero-sign .sl-hero-place { margin-bottom: 0 !important; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-gallery, .sl-skin-film, .sl-skin-retreat, .sl-skin-wood) .sl-hero-sign .sl-hero-title { font-size: clamp(38px, 11.6vw, 56px); font-weight: 400; letter-spacing: -0.04em; line-height: 1.1; }
+  html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-gallery, .sl-skin-film, .sl-skin-retreat, .sl-skin-wood) .sl-hero-sign .sl-hero-lead { border-top: 0; padding-top: 0; }
+}
+/* 사진 첫 화면: 밝은 사진에서도 글자가 읽히게 (흰 글자 4.5 이상) */
+html:not(.sl-v5) #hp-root .sl-page .sl-hero-cover::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(to top, rgba(9, 10, 12, .84) 0, rgba(9, 10, 12, .7) 42%, rgba(9, 10, 12, .3) 72%, rgba(9, 10, 12, .06) 100%); }
+html:not(.sl-v5) #hp-root .sl-page .sl-hero-cover .sl-hero-over { z-index: 1; }
+html:not(.sl-v5) #hp-root .sl-page .sl-hero-cover :is(.sl-hero-place, .sl-hero-lead, .sl-hero-facts, .sl-hero-facts li, .sl-status) { color: #ffffff; }
+html:not(.sl-v5) #hp-root .sl-page .sl-hero-cover .sl-hero-place::before { background: #ffffff; }
+@media (max-width: 899px) { html:not(.sl-v5) #hp-root .sl-page .sl-hero-cover { min-height: min(calc(100svh - 168px), 660px); } }
+/* ============================================================
+   [30-C] 모바일 명함 9종 — 이름은 크게, 안내는 선으로, 버튼은 빈칸 없이
+   ============================================================ */
+html:not(.sl-v5) .sl-page .sl-card .sl-card-name { font-size: clamp(30px, 9.4vw, 44px); font-weight: var(--e-dw); line-height: 1.12; letter-spacing: -0.05em; text-wrap: balance; }
+html:not(.sl-v5) .sl-page .sl-cs-minimal .sl-card-name { font-size: clamp(44px, 14vw, 68px); line-height: 1.04; margin-bottom: 20px; }
+html:not(.sl-v5) .sl-page .sl-cs-poster .sl-card-name { font-size: clamp(46px, 15vw, 72px); font-weight: 880; line-height: 1; }
+html:not(.sl-v5) .sl-page :is(.sl-cs-classic, .sl-cs-polaroid) .sl-card-name { font-size: clamp(26px, 8vw, 34px); }
+html:not(.sl-v5) .sl-page .sl-card-intro { font-size: 17px; line-height: 1.7; letter-spacing: -0.015em; }
+html:not(.sl-v5) .sl-page .sl-cbt-tile .sl-card-acts:has(> li:only-child) { grid-template-columns: 1fr; }
+html:not(.sl-v5) .sl-page .sl-cbt-tile .sl-card-acts:has(> li:nth-child(2):last-child), html:not(.sl-v5) .sl-page .sl-cbt-tile .sl-card-acts:has(> li:nth-child(4):last-child) { grid-template-columns: 1fr 1fr; }
+html:not(.sl-v5) .sl-page .sl-cbt-tile .sl-card-acts:has(> li:only-child) a { flex-direction: row; min-height: 60px; font-size: 16px; }
+html:not(.sl-v5) .sl-page .sl-card-acts a { font-weight: 700; transition: transform .16s var(--e-out); }
+html:not(.sl-v5) .sl-page .sl-card-acts a:active { transform: scale(.97); }
+html:not(.sl-v5) .sl-page .sl-card-acts li:first-child .sl-card-ico { color: inherit !important; }
+html:not(.sl-v5) .sl-page .sl-csf-soft .sl-card-info { gap: 0; border-top: 1px solid var(--sl-ink); }
+html:not(.sl-v5) .sl-page .sl-csf-soft .sl-card-info div { padding: 16px 0; border-radius: 0; background: transparent; border-bottom: 1px solid color-mix(in srgb, var(--sl-ink) 16%, transparent); }
+html:not(.sl-v5) .sl-page .sl-cs-dark .sl-card-info div { background: transparent; }
+html:not(.sl-v5) .sl-page .sl-card-info dd { font-weight: 600; }
+html:not(.sl-v5) .sl-page .sl-cs-poster :is(.sl-cid, .sl-cprof) :is(.sl-crole, .sl-card-person, .sl-ccomp) { color: #ffffff; text-shadow: 0 0 14px rgba(0, 0, 0, .65); }
+
+/* 바닥글을 본문 폭에 맞춤 · 가운데 제목에서 어긋나던 장식선 제거 */
+html:not(.sl-v5) .sl-sitefoot .sl-foot-wrap { max-width: 1240px; padding-left: clamp(20px, 4vw, 56px); padding-right: clamp(20px, 4vw, 56px); }
+html:not(.sl-v5) .sl-page:is(.sl-skin-lawfirm, .sl-skin-hanok) .sl-h2::after { display: none; }
+/* [30-대비] 자동 검사(32종 × 첫 화면 10형식 × 375·1440)에서 4.5 아래로 나온 글자 */
+@supports (color: oklch(from red l c h)) {
+  html:not(.sl-v5) .sl-page:not(.sl-skin-night) { --e-kd: oklch(from var(--sl-key-deep) min(l, 0.42) c h); }
+  html:not(.sl-v5) .sl-page:not(.sl-skin-night, .sl-skin-garage, .sl-skin-motion, .sl-skin-bold, .sl-skin-counsel) .sl-hero-place, html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-motion, .sl-skin-bold, .sl-skin-counsel) .sl-hero:is(.sl-hero-split, .sl-hero-frame, .sl-hero-profile, .sl-hero-magazine, .sl-hero-portfolio, .sl-hero-card) .sl-hero-place { color: var(--e-kd); }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-counsel :is(.sl-hero-sign, .sl-hero-notice, .sl-hero-menu) { background: var(--e-kd); }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-bold :is(.sl-hero-sign, .sl-hero-notice, .sl-hero-menu) .sl-hero-place { color: #ffffff; }
+  html:not(.sl-v5) #hp-root .sl-page.sl-skin-bold :is(.sl-hero-sign, .sl-hero-notice, .sl-hero-menu, .sl-hero-cover) .sl-btn.is-main { color: var(--e-key-ink) !important; }
+  html:not(.sl-v5) .sl-page .sl-card:not(.sl-cs-dark, .sl-cs-photo, .sl-cs-poster, .sl-cs-glass) .sl-ccomp { color: oklch(from var(--sl-key) min(l, 0.5) c h); }
+}
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-counsel, .sl-skin-motion, .sl-skin-bold) :is(.sl-hero-board, .sl-hero-noticebox) :is(li, .sl-hm-name, .sl-hm-price, .sl-status, .sl-hero-bigstatus, .sl-hero-bigphone, .sl-hero-addr) { color: var(--sl-ink); }
+html:not(.sl-v5) .sl-page.sl-skin-night .sl-legal { color: var(--sl-ink); }
+html:not(.sl-v5) .sl-page.sl-skin-night .sl-legal .sl-table td { color: var(--sl-ink); }
+html:not(.sl-v5) .sl-page.sl-skin-night .sl-cs-polaroid :is(.sl-card-mapbtns, .sl-card-site) a { background: transparent; }
+html:not(.sl-v5) .sl-page .sl-cs-dark .sl-card-acts li:first-child a { box-shadow: none; border: 1px solid rgba(255, 255, 255, .45); }
+html:not(.sl-v5) #hp-root .sl-page.sl-skin-bold .sl-hero-noticebox { background: var(--sl-bg) !important; }
+/* bold: 흰 버튼은 대표색 바탕에서만. 흰·옅은 바탕 첫 화면은 대표색 버튼 */
+html:not(.sl-v5) #hp-root .sl-page.sl-skin-bold :is(.sl-hero-split, .sl-hero-frame, .sl-hero-profile, .sl-hero-magazine, .sl-hero-portfolio, .sl-hero-card) .sl-hero-btns :is(.sl-btn.is-main, .sl-btn:first-child) { background: var(--sl-key) !important; border-color: var(--sl-key) !important; color: var(--sl-on-key) !important; }
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-garage, .sl-skin-bold) .sl-hero-magazine .sl-btn.sl-btn-kakao:not(.is-main, :first-child) { color: var(--sl-ink); border-color: var(--sl-ink); }
+html:not(.sl-v5) .sl-page.sl-skin-night .sl-cs-polaroid .sl-card-acts li:not(:first-child) a { background: transparent; border: 1px solid var(--sl-line); }
+@supports (color: oklch(from red l c h)) { html:not(.sl-v5) #hp-root .sl-page.sl-skin-counsel :is(.sl-hero-sign, .sl-hero-notice, .sl-hero-menu) .sl-btn.is-main { color: var(--e-kd) !important; } }
+/* 어두운 스타일에 어두운 대표색을 고른 경우에도 버튼 윤곽이 보이게 */
+html:not(.sl-v5) #hp-root .sl-page:is(.sl-skin-night, .sl-skin-garage, .sl-skin-motion) :is(.sl-btn.is-main, .sl-hero-btns > .sl-btn:first-child, .sl-card-acts li:first-child a) { border: 1px solid color-mix(in srgb, var(--sl-on-key) 45%, var(--sl-key)) !important; }
