@@ -17,7 +17,7 @@ button { cursor: pointer; }
 a { color: var(--ed-key); }
 .ed-boot { display: flex; align-items: center; justify-content: center; min-height: 100vh; color: var(--ed-sub); }
 .ed-hide { display: none !important; }
-.ed-tpls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+.ed-tpls { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 28px 20px; }
 .ed-tpl-pick { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
 .ed-tpl-pick img { display: block; width: 100%; height: auto; margin-bottom: 10px; border: 1px solid var(--ed-line); border-radius: 12px; background: #fff; }
 .ed-tpl-pick b { display: block; font-size: 16px; font-weight: 600; }
@@ -30,7 +30,10 @@ a { color: var(--ed-key); }
 .ed-tplbar p { flex: 1 1 220px; margin: 0; } .ed-tplbar span { font-size: 13px; color: var(--ed-sub); }
 .ed-tplview .ed-wiz-pv { display: flex; flex-direction: column; position: static; height: calc(100vh - 64px); }
 .ed-wiz-body:has(.ed-tpls) { max-width: 1080px; }
-@media (min-width: 720px) { .ed-tpls { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px 16px; } }
+@media (min-width: 720px) { .ed-tpls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 28px; } }
+@media (max-width: 1023px) { .ed-wiz-grid.has-preview .ed-wiz-pv { height: 440px; } }
+@media (min-width: 1024px) { .ed-wiz-grid.has-preview { max-width: 1760px; grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 32px; } }
+.ed-demo-path { margin-bottom: 12px; } .ed-demo-path .ed-help { margin-bottom: 14px; }
 
  
 .ed-field { display: block; margin: 0 0 14px; }
@@ -2305,10 +2308,12 @@ a.ed-btn.is-main { color: #fff; }
   function fitPc() {
     var st = document.getElementById('ed-pv-stage'), f = document.getElementById('ed-pv-frame');
     if (!st || !f) return;
+    if (window.ResizeObserver && !st.__ro) { st.__ro = new ResizeObserver(function () { fitPc(); }); st.__ro.observe(st); }
+    if (st.clientWidth < 60) return;   // 아직 화면에 놓이기 전이면 크기가 잡힐 때 다시
      
     var box = st.parentNode; if (box) box.classList.toggle('is-pvfull', !!S.pvFull);
     var W = { m: 390, tb: 820, pc: 1280 }[S.device] || 390;
-    if (S.pvFull && S.device === 'pc') W = Math.max(1024, st.clientWidth - 32);   
+    if (S.device === 'pc') W = Math.max(S.pvFull ? 1024 : 1280, st.clientWidth - 32);   
     st.classList.toggle('is-pc', S.device !== 'm');
     st.classList.toggle('is-tb', S.device === 'tb');
     if (S.device !== 'm' || st.clientWidth - 32 < W) {
@@ -2316,7 +2321,7 @@ a.ed-btn.is-main { color: #fff; }
       f.style.width = W + 'px'; f.style.maxWidth = 'none'; f.style.transform = 'scale(' + sc + ')'; f.style.transformOrigin = 'top left';
       f.style.height = Math.round((st.clientHeight - 32) / sc) + 'px';
       if (S.device === 'm') { f.style.position = 'absolute'; f.style.left = Math.max(16, (st.clientWidth - W * sc) / 2) + 'px'; f.style.top = '16px'; }
-      else { f.style.position = ''; f.style.left = ''; f.style.top = ''; }
+      else { f.style.position = ''; f.style.left = Math.max(16, (st.clientWidth - W * sc) / 2) + 'px'; f.style.top = ''; }
     } else { f.style.transform = ''; f.style.height = ''; f.style.width = ''; f.style.maxWidth = ''; f.style.position = ''; f.style.left = ''; f.style.top = ''; }
   }
   window.addEventListener('resize', function () { fitPc(); });
@@ -2505,66 +2510,155 @@ a.ed-btn.is-main { color: #fff; }
   }
 
    
-  /* 대표 템플릿 10종: 업종 76개는 모두 이 가운데 하나로 이어집니다. s 는 미리보기용 예시 가게 (실제 업체 아님) */
+  /* 사이트루미 대표 템플릿 10종 — 체험 편집기와 제작 빌더(build_site.mjs)가 함께 쓰는 원본.
+     s=예시 가게(실제 업체 아님) · f=[제목,본문,영문]글꼴 · hs=[PC,휴대폰] 상호 크기 · h2=[PC,휴대폰] 구역 제목 크기
+     home=홈 구역 순서 · o=구역별 배치 · css 의 $P 는 사이트 페이지 선택자로 바뀜 */
   var TEMPLATES = [
-    { id: 'salon', name: '살롱', who: '미용실·네일·피부관리', skin: 'atelier', hero: 'split', ind: ['hair', 'nail', 'skin', 'lash', 'waxing', 'massage', 'barber'],
-      s: { name: '모아 헤어', area: '연수동', tagline: '손질이 쉬운 머리를 만듭니다. 한 분씩 예약으로만 봅니다.', services: [['커트', '25,000원'], ['뿌리 염색', '60,000원부터'], ['셋팅 펌', '120,000원부터']], strengths: ['1:1 맞춤', '경력', '주차 편리'] } },
-    { id: 'bistro', name: '식당', who: '식당·주점·배달·반찬', skin: 'bistro', hero: 'menu', ind: ['restaurant', 'pub', 'delivery', 'catering'],
-      s: { name: '들녘 밥상', area: '구월동', tagline: '아침마다 솥밥을 짓고 반찬은 그날 만듭니다.', services: [['솥밥 정식', '13,000원'], ['제육 솥밥', '15,000원'], ['된장찌개', '9,000원']], strengths: ['합리적 가격', '주차 편리', '친절'] } },
-    { id: 'cafe', name: '카페', who: '카페·베이커리·꽃집', skin: 'film', hero: 'frame', ind: ['cafe', 'bakery', 'florist'],
-      s: { name: '오후 로스터리', area: '용산', tagline: '매주 볶은 원두로 천천히 내립니다.', services: [['핸드드립', '6,000원'], ['라떼', '5,500원'], ['구운 디저트', '4,000원부터']], strengths: ['친절', '주차 편리', '합리적 가격'] } },
-    { id: 'campus', name: '학원', who: '학원·공부방·과외', skin: 'campus', hero: 'sign', ind: ['academy', 'study', 'english', 'music', 'art', 'taekwondo', 'coding', 'tutor'],
-      s: { name: '바른 수학', area: '청라', tagline: '한 반 여섯 명, 틀린 문제는 그날 다시 풉니다.', services: [['중등 수학', '주 3회'], ['고등 수학', '주 3회'], ['방학 특강', '별도 안내']], strengths: ['1:1 맞춤', '경력', '꼼꼼한 사후 관리'] } },
-    { id: 'clinic', name: '의원', who: '의원·치과·한의원·약국', skin: 'care', hero: 'notice', ind: ['clinic', 'dental', 'oriental', 'pharmacy', 'vet', 'physio'],
-      s: { name: '맑은 치과', area: '부평', tagline: '검사 결과를 화면으로 함께 보고 설명합니다.', services: [['정기 검진', ''], ['충치 치료', ''], ['스케일링', '']], strengths: ['경력', '전문 장비', '주차 편리'] } },
-    { id: 'build', name: '시공', who: '인테리어·도배·설비·전기', skin: 'blueprint', hero: 'sign', ind: ['interior', 'wallpaper', 'tile', 'plumbing', 'electric', 'window', 'painting', 'printshop'],
-      s: { name: '온결 인테리어', area: '남동구', tagline: '실측부터 마감까지 한 팀이 맡습니다.', services: [['아파트 전체 시공', '실측 후 견적'], ['주방·욕실', '실측 후 견적'], ['상가 시공', '실측 후 견적']], strengths: ['경력', '꼼꼼한 사후 관리', '합리적 가격'] } },
-    { id: 'service', name: '출장 서비스', who: '청소·이사·수리·자동차', skin: 'handy', hero: 'sign', ind: ['cleaning', 'moving', 'laundry', 'repair', 'locksmith', 'pest', 'aircon', 'phone', 'demolition', 'carrepair', 'carwash', 'tire', 'tint', 'cargo'],
-      s: { name: '한결 청소', area: '인천', tagline: '입주 전 청소, 약속한 시간에 도착합니다.', services: [['입주 청소', '평당 12,000원부터'], ['이사 청소', '평당 13,000원부터'], ['에어컨 청소', '80,000원부터']], strengths: ['당일 가능', '전문 장비', '합리적 가격'] } },
-    { id: 'office', name: '사무소', who: '세무·법률·보험·부동산', skin: 'lawfirm', hero: 'sign', ind: ['tax', 'law', 'labor', 'judicial', 'realestate', 'insurance', 'consulting', 'admin', 'loan'],
-      s: { name: '정담 세무회계', area: '연수구', tagline: '매달 숫자를 쉬운 말로 설명합니다.', services: [['기장 대리', '월 100,000원부터'], ['종합소득세 신고', '상담 후 안내'], ['법인 설립 상담', '상담 후 안내']], strengths: ['경력', '꼼꼼한 사후 관리', '1:1 맞춤'] } },
-    { id: 'fit', name: '운동', who: '헬스·필라테스·요가·골프', skin: 'coach', hero: 'sign', ind: ['gym', 'pilates', 'yoga', 'golf', 'swim', 'martial'],
-      s: { name: '스텝업 짐', area: '논현동', tagline: '처음 오시면 자세부터 봅니다.', services: [['1:1 PT 10회', '550,000원'], ['헬스 3개월', '180,000원'], ['그룹 수업', '월 90,000원']], strengths: ['1:1 맞춤', '전문 장비', '주차 편리'] } },
-    { id: 'stay', name: '공간·공방', who: '숙박·공방·사진·반려동물·단체', skin: 'retreat', hero: 'magazine', ind: ['pension', 'guesthouse', 'camping', 'rental', 'craft', 'photo', 'tailor', 'petgroom', 'pethotel', 'petshop', 'religion'],
-      s: { name: '숲결 스테이', area: '강화', tagline: '하루 두 팀만 받는 조용한 집입니다.', services: [['숲방 2인', '140,000원부터'], ['마당방 4인', '190,000원부터'], ['바비큐', '20,000원']], strengths: ['친절', '주차 편리', '1:1 맞춤'] } }
+    { id: 'salon', name: '살롱', who: '미용실·네일·피부관리', look: '고운바탕 명조, 반으로 나눈 첫 화면', skin: 'atelier', color: '#A8475F', hero: 'split', f: ['gowunbatang', 'pretendard', 'none'], w: [400, 400], hs: [92, 50], h2: [52, 32],
+      ind: ['hair', 'nail', 'skin', 'lash', 'waxing', 'massage', 'barber'], home: ['hero', 'services>services', 'about', 'gallery>gallery', 'process', 'faq', 'location', 'cta', 'pagelinks'],
+      o: { services: { layout: 'z' }, about: { head: 'side', bg: 'stone' }, gallery: { variant: 'mosaic', head: 'side' }, process: { variant: 'columns', head: 'center' }, faq: { head: 'side' } },
+      s: { name: '모아 헤어', area: '연수동', gu: '연수구', tagline: '손질이 쉬운 머리를 만듭니다.\n한 분씩 예약으로만 봅니다.', services: [['커트', '25,000원'], ['뿌리 염색', '60,000원부터'], ['셋팅 펌', '120,000원부터']], strengths: ['1:1 맞춤', '경력', '주차 편리'] },
+      ga: ['분홍 의자가 놓인 시술 자리', '거울 조명이 켜진 넓은 매장', '창가를 따라 놓인 의자', '둥근 거울과 진열장'],
+      alt: ['거울과 의자가 놓인 미용실', '긴 웨이브 머리 뒷모습', '빗과 드라이기 등 커트 도구', '드라이로 머리를 말리는 모습', '검은 벽의 시술 자리'],
+      css: '@media(min-width:1000px){$P .sl-ly-z .sl-menu-list{grid-template-columns:repeat(3,minmax(0,1fr))!important}}$P .sl-hero-split{min-height:min(94vh,900px)}$P .sl-hero-photo{border-radius:0 0 0 180px}$P .sl-menu-list .sl-menu-img{aspect-ratio:3/4;border-radius:999px 999px 0 0}$P .sl-menu-list>li::before{display:none!important}$P .sl-btn{border-radius:999px}@media(max-width:768px){$P .sl-hero-photo{border-radius:0 0 0 90px}}' },
+    { id: 'bistro', name: '식당', who: '식당·주점·배달·반찬', look: '굵은 본명조, 화면 가득 상차림', skin: 'hanok', color: '#A33B20', hero: 'cover', f: ['notoserif', 'pretendard', 'none'], w: [900, 700], hs: [136, 66], h2: [64, 38],
+      ind: ['restaurant', 'pub', 'delivery', 'catering'], home: ['hero', 'services>services', 'gallery>gallery', 'about', 'process', 'location', 'faq', 'cta', 'pagelinks'],
+      o: { services: { layout: 'zigzag', head: 'center' }, gallery: { variant: 'grid', head: 'top', bg: 'dark' }, about: { head: 'side' }, process: { head: 'side' }, faq: { variant: 'columns', head: 'top' }, location: { bg: 'stone' } },
+      s: { name: '들녘 밥상', area: '구월동', gu: '남동구', tagline: '아침마다 솥밥을 짓고\n반찬은 그날 만듭니다.', services: [['비빔 솥밥', '13,000원'], ['나물 비빔밥', '11,000원'], ['묵은지찜', '15,000원']], strengths: ['합리적 가격', '주차 편리', '친절'] },
+      ga: ['조명이 켜진 저녁 자리', '접시에 담은 만두', '고기와 채소 접시', '토마토 수프'],
+      alt: ['돌솥밥과 반찬이 놓인 상차림', '나무 탁자가 놓인 식당 안', '달걀과 채소를 올린 비빔 솥밥', '나물과 달걀을 올린 비빔밥', '그릇에 담은 묵은지찜'],
+      css: '$P .sl-hero-cover .sl-hero-over{background:linear-gradient(0deg,rgba(20,10,6,.88),rgba(20,10,6,.28) 62%,rgba(20,10,6,.1))!important}$P .sl-menu-list .sl-menu-img{aspect-ratio:5/4;border-radius:0}$P .sl-menu-list h3{font-size:clamp(26px,3vw,42px)!important;font-weight:900!important}$P .sl-price{font-size:clamp(20px,2vw,28px)!important;color:var(--sl-key-deep,var(--sl-key))}$P .sl-btn{border-radius:0}' },
+    { id: 'cafe', name: '카페', who: '카페·베이커리·꽃집', look: '마루부리, 액자 사진과 벽돌 배치', skin: 'film', color: '#7A5230', hero: 'frame', f: ['maruburi', 'gowundodum', 'lora'], w: [400, 400], hs: [76, 46], h2: [44, 30],
+      ind: ['cafe', 'bakery', 'florist'], home: ['hero', 'about', 'gallery>gallery', 'services>services', 'location', 'process', 'faq', 'cta', 'pagelinks'],
+      o: { services: { layout: 'bento', head: 'center' }, gallery: { variant: 'strip', head: 'center', width: 'wide' }, about: { head: 'center' }, process: { variant: 'columns', bg: 'stone', head: 'center' }, faq: { head: 'center', width: 'normal' }, location: { bg: 'none' } },
+      s: { name: '오후 로스터리', area: '용산', gu: '용산구', city: '서울특별시', tagline: '매주 볶은 원두로 천천히 내립니다.', services: [['핸드드립', '6,000원'], ['라떼', '5,500원'], ['구운 디저트', '4,000원부터']], strengths: ['친절', '주차 편리', '합리적 가격'] },
+      ga: ['화분과 의자가 놓인 매장', '원두와 라떼', '초콜릿 케이크', '화분 사이 커피 두 잔', '얼음이 든 아이스 라떼'],
+      alt: ['조명이 켜진 카페 바', '창가 탁자와 화분', '드립 커피를 내리는 모습', '라떼 잔을 모은 손', '설탕을 뿌린 크루아상'],
+      css: '$P{--sl-bg:#FBF6EE}$P .sl-hero-frame{background:#EFE4D3!important;padding-top:64px}$P .sl-hero-frame .sl-hero-photo{border:14px solid #fff;border-radius:2px;transform:rotate(-.6deg);box-shadow:0 18px 40px rgba(80,50,20,.16)}$P .sl-menu-list .sl-menu-img,$P .sl-gallery img{border-radius:18px}$P .sl-menu-list>li{background:#fff;border:0!important;border-radius:24px;padding:14px 14px 22px!important}$P .sl-head::before{display:none!important}$P .sl-btn{border-radius:14px}' },
+    { id: 'campus', name: '학원', who: '학원·공부방·과외', look: '도현체, 사진 위 색 블록', skin: 'campus', color: '#2347C5', hero: 'cover', f: ['dohyeon', 'pretendard', 'none'], w: [400, 400], hs: [118, 60], h2: [60, 36],
+      ind: ['academy', 'study', 'english', 'music', 'art', 'taekwondo', 'coding', 'tutor'], home: ['hero', 'process', 'services>services', 'about', 'faq', 'gallery>gallery', 'location', 'cta', 'pagelinks'],
+      o: { process: { variant: 'columns', head: 'top' }, services: { layout: 'grid3', head: 'top', bg: 'key' }, about: { head: 'side' }, faq: { variant: 'columns', head: 'top', bg: 'stone' }, gallery: { variant: 'grid', head: 'side' }, location: { bg: 'none' } },
+      s: { name: '바른 수학', area: '청라', gu: '서구', tagline: '한 반 여섯 명, 틀린 문제는 그날 다시 풉니다.', services: [['중등 수학', '월 280,000원'], ['고등 수학', '월 360,000원'], ['방학 특강', '10회 250,000원']], strengths: ['1:1 맞춤', '경력', '꼼꼼한 사후 관리'] },
+      ga: ['둥근 책장이 있는 자료실', '색색의 교재', '조명이 켜진 책장', '책상 위 교재와 사과'],
+      alt: ['책상이 줄지어 놓인 교실', '공식이 적힌 칠판', '공책에 풀이를 쓰는 손', '도형과 수식이 적힌 칠판', '펼쳐 놓은 교재'],
+      css: '$P .sl-hero-cover{min-height:min(88vh,820px);display:flex;align-items:flex-end}$P .sl-hero-cover .sl-hero-over{background:none!important;padding:0!important;width:100%}$P .sl-hero-cover .sl-wrap{margin:0!important;max-width:720px!important;padding:48px 56px 52px!important;background:#FFD84A;color:#111D4A}$P .sl-hero-cover .sl-wrap *{color:#111D4A!important;text-shadow:none!important}$P .sl-hero-cover .sl-btn{background:#111D4A!important;color:#fff!important;border-color:#111D4A!important}$P .sl-hero-cover .sl-btn *{color:#fff!important}$P .sl-hero-cover .sl-btn+.sl-btn{background:transparent!important;color:#111D4A!important}$P .sl-hero-cover .sl-btn+.sl-btn *{color:#111D4A!important}$P .sl-menu-list .sl-menu-img{aspect-ratio:4/3;border-radius:0}$P .sl-btn{border-radius:6px}@media(max-width:768px){$P .sl-hero-cover{min-height:660px}$P .sl-hero-cover .sl-wrap{padding:28px 20px 32px!important}}' },
+    { id: 'clinic', name: '의원', who: '의원·치과·한의원·약국', look: '수트체, 둥근 사진과 넓은 여백', skin: 'care', color: '#0E7C6B', hero: 'split', f: ['suit', 'suit', 'none'], w: [800, 700], hs: [70, 42], h2: [42, 28],
+      ind: ['dental', 'clinic', 'oriental', 'pharmacy', 'vet', 'physio'], home: ['hero', 'location', 'services>services', 'about', 'process', 'gallery>gallery', 'faq', 'cta', 'pagelinks'],
+      o: { location: { bg: 'stone' }, services: { layout: 'grid3', head: 'side' }, about: { head: 'side' }, process: { head: 'side', bg: 'stone' }, gallery: { variant: 'grid', head: 'center' }, faq: { head: 'center' } },
+      s: { name: '맑은 치과', area: '부평', gu: '부평구', tagline: '검사 결과를 화면으로 함께 보고 설명합니다.', services: [['정기 검진', '15,000원부터'], ['충치 레진', '80,000원부터'], ['스케일링', '20,000원부터']], strengths: ['경력', '전문 장비', '주차 편리'] },
+      ga: ['진료 의자와 장비', '마주 놓인 진료 의자 두 대', '주황색 진료 의자'],
+      alt: ['밝은 진료실과 진료 의자', '안내 데스크'],
+      css: '$P .sl-hero-split{background:linear-gradient(180deg,#E3F5F0,#fff)!important;padding:24px;gap:0}$P .sl-hero-photo{border-radius:36px}$P .sl-menu-list>li{border:1px solid color-mix(in srgb,var(--sl-key) 22%,transparent)!important;border-radius:24px;padding:28px 24px!important;background:#fff}$P .sl-menu-list>li::before{position:static!important;display:block;margin-bottom:28px}$P .sl-gallery img{border-radius:24px}$P .sl-head::before{display:none!important}$P .sl-btn{border-radius:12px}@media(max-width:768px){$P .sl-hero-split{padding:12px}$P .sl-hero-photo{border-radius:24px}}' },
+    { id: 'build', name: '시공', who: '인테리어·도배·설비·전기', look: 'IBM 플렉스, 작업 사진 세 장', skin: 'blueprint', color: '#C2500E', hero: 'portfolio', f: ['ibmplex', 'ibmplex', 'none'], w: [700, 700], hs: [64, 42], h2: [46, 30],
+      ind: ['interior', 'wallpaper', 'tile', 'plumbing', 'electric', 'window', 'painting', 'printshop'], home: ['hero', 'gallery>gallery', 'services>services', 'process', 'about', 'faq', 'location', 'cta', 'pagelinks'],
+      o: { gallery: { layout: 'masonry', head: 'top', width: 'wide' }, services: { layout: 'list', head: 'side', bg: 'stone' }, process: { head: 'side' }, about: { head: 'side', bg: 'dark' }, faq: { head: 'side' }, location: { bg: 'stone' } },
+      s: { name: '온결 인테리어', area: '남동구', gu: '남동구', tagline: '실측부터 마감까지 한 팀이 맡습니다.', services: [['아파트 전체 시공', '평당 1,200,000원부터'], ['주방·욕실', '4,500,000원부터'], ['상가 시공', '평당 1,500,000원부터']], strengths: ['경력', '꼼꼼한 사후 관리', '합리적 가격'] },
+      ga: ['식물이 놓인 거실', '노란 의자가 있는 방', '유리 샤워 부스 욕실', '원목 의자가 있는 주방', '흑백 타일 욕실', '소파와 조명이 놓인 방'],
+      alt: ['넓은 창이 있는 거실 시공', '도면을 그리는 손', '밝은 톤의 거실', '흰 주방 가구 시공', '회의 공간 시공'],
+      css: '$P .sl-hero-works{gap:6px!important}$P .sl-hero-works img{border-radius:0!important}$P .sl-hero-portfolio{background-color:#F4F1EC!important}$P .sl-gallery{gap:8px!important}$P .sl-gallery img,$P .sl-menu-img{border-radius:0!important}$P .sl-hero-place{font-family:monospace}$P .sl-btn{border-radius:2px}' },
+    { id: 'service', name: '출장 서비스', who: '청소·이사·수리·자동차', look: '주아체, 색으로 가득 찬 첫 화면', skin: 'handy', color: '#0B7285', hero: 'split', f: ['jua', 'pretendard', 'none'], w: [400, 400], hs: [112, 60], h2: [56, 34],
+      ind: ['cleaning', 'moving', 'laundry', 'repair', 'locksmith', 'pest', 'aircon', 'phone', 'demolition', 'carrepair', 'carwash', 'tire', 'tint', 'cargo'], home: ['hero', 'services>services', 'process', 'gallery>gallery', 'faq', 'about', 'location', 'cta', 'pagelinks'],
+      o: { services: { layout: 'grid3', head: 'center' }, process: { variant: 'columns', bg: 'dark', head: 'top' }, gallery: { variant: 'mosaic', head: 'center' }, faq: { head: 'side', bg: 'stone' }, about: { head: 'center' }, location: { bg: 'none' } },
+      s: { name: '한결 청소', area: '송도', gu: '연수구', tagline: '입주 전 청소, 약속한 시간에 도착합니다.', services: [['입주 청소', '평당 12,000원부터'], ['이사 청소', '평당 13,000원부터'], ['욕실 청소', '80,000원부터']], strengths: ['당일 가능', '전문 장비', '합리적 가격'] },
+      ga: ['정리된 주방', '분무기를 뿌리는 손', '조리대를 정리한 주방', '식물이 있는 거실'],
+      alt: ['노란 분무기를 든 분홍 장갑', '파란 장갑으로 닦는 손', '볕이 드는 빈 거실', '정리된 거실', '깨끗한 욕실'],
+      css: '$P .sl-hero-split{background:#A6EBD9!important;min-height:min(86vh,780px)}$P .sl-hero-split .sl-hero-title{color:#083D44}$P .sl-hero-split .sl-hero-lead,$P .sl-hero-split .sl-hero-facts *{color:#0B4B53!important}$P .sl-hero-split .sl-hero-text::before,$P .sl-hero-split .sl-hero-text{background:none!important}$P .sl-menu-list .sl-menu-img{aspect-ratio:1;border-radius:32px}$P .sl-menu-list>li{border:0!important}$P .sl-gallery img{border-radius:28px}$P .sl-head::before{display:none!important}$P .sl-btn{border-radius:18px}' },
+    { id: 'office', name: '사무소', who: '세무·법률·보험·부동산', look: '나눔명조와 남색, 세로 사진', skin: 'lawfirm', color: '#1E2F57', hero: 'profile', f: ['nanummyeongjo', 'notosans', 'none'], w: [700, 700], hs: [66, 42], h2: [40, 28],
+      ind: ['tax', 'law', 'labor', 'judicial', 'realestate', 'insurance', 'consulting', 'admin', 'loan'], home: ['hero', 'about', 'services>services', 'process', 'faq', 'gallery>gallery', 'location', 'cta', 'pagelinks'],
+      o: { about: { head: 'side' }, services: { layout: 'list', head: 'side', bg: 'stone' }, process: { head: 'side' }, faq: { head: 'side', bg: 'stone' }, gallery: { variant: 'strip', head: 'top' } },
+      s: { name: '정담 세무회계', area: '연수구', gu: '연수구', tagline: '매달 숫자를 쉬운 말로 설명합니다.', services: [['기장 대리', '월 100,000원부터'], ['종합소득세 신고', '150,000원부터'], ['법인 설립 상담', '첫 상담 30분 무료']], strengths: ['경력', '꼼꼼한 사후 관리', '1:1 맞춤'] },
+      ga: ['상담 자리와 조명', '회의 탁자', '복도와 책상'],
+      alt: ['창가 책상과 화분', '전망이 보이는 회의실', '계산기와 서류', '서류를 작성하는 손', '도심 업무용 건물'],
+      css: '$P .sl-hero-profile{background:var(--sl-key)!important;color:#fff}$P .sl-hero-profile :is(.sl-hero-title,.sl-hero-lead,.sl-hero-place,.sl-hero-facts,.sl-hero-facts *){color:#fff!important}$P .sl-hero-profile .sl-hero-photo,$P .sl-hero-profile .sl-hero-photo img{border-radius:0!important}$P .sl-hero-profile .sl-btn{background:#fff!important;color:var(--sl-key)!important;border-color:#fff!important}$P .sl-hero-profile .sl-btn+.sl-btn{background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.5)!important}$P .sl-menu-img{border-radius:0!important;filter:saturate(.7)}$P .sl-btn{border-radius:0}' },
+    { id: 'fit', name: '운동', who: '헬스·필라테스·요가·골프', look: '검은고딕, 어두운 화면과 초대형 글자', skin: 'coach', color: '#E8470A', hero: 'cover', f: ['blackhansans', 'pretendard', 'montserrat'], w: [400, 400], hs: [210, 84], h2: [84, 46],
+      ind: ['gym', 'pilates', 'yoga', 'golf', 'swim', 'martial'], home: ['hero', 'about', 'services>services', 'gallery>gallery', 'process', 'faq', 'location', 'cta', 'pagelinks'],
+      o: { about: { head: 'side', bg: 'dark' }, services: { layout: 'grid3', head: 'top', bg: 'dark', width: 'wide' }, gallery: { variant: 'strip', head: 'top', bg: 'dark', width: 'wide' }, process: { head: 'side' }, faq: { variant: 'columns', head: 'top' } },
+      s: { name: '스텝업 짐', area: '논현동', gu: '남동구', tagline: '처음 오시면 자세부터 봅니다.', services: [['1:1 PT 10회', '550,000원'], ['헬스 3개월', '180,000원'], ['그룹 수업', '월 90,000원']], strengths: ['1:1 맞춤', '전문 장비', '주차 편리'] },
+      ga: ['바벨을 드는 하체 자세', '유산소 기구 자리', '육각 덤벨', '덤벨 진열대', '넓은 운동 공간'],
+      alt: ['바벨을 든 뒷모습', '운동 기구가 놓인 짐', '덤벨을 쥔 손', '줄지어 놓인 덤벨', '해 질 녘 요가 동작'],
+      css: '$P .sl-hero-cover .sl-hero-over{background:linear-gradient(0deg,#0B0B0C 4%,rgba(11,11,12,.35) 60%,rgba(11,11,12,.15))!important}$P .sl-hero-cover .sl-wrap{max-width:none!important}$P .sl-hero-title{line-height:.95!important;white-space:nowrap}$P .sl-menu-list .sl-menu-img{aspect-ratio:3/4;border-radius:0;filter:contrast(1.08)}$P .sl-menu-list h3{font-size:clamp(28px,3vw,44px)!important;font-weight:400!important}$P .sl-gallery img{border-radius:0}$P .sl-btn{border-radius:0}' },
+    { id: 'stay', name: '공간·공방', who: '숙박·공방·사진·반려동물·단체', look: '손글씨 제목, 잡지처럼 넓은 풍경', skin: 'retreat', color: '#4B6B45', hero: 'magazine', f: ['nanumpen', 'gowunbatang', 'none'], w: [400, 400], hs: [190, 92], h2: [78, 46],
+      ind: ['pension', 'guesthouse', 'camping', 'rental', 'craft', 'photo', 'tailor', 'petgroom', 'pethotel', 'petshop', 'religion'], home: ['hero', 'about', 'services>services', 'gallery>gallery', 'location', 'process', 'faq', 'cta', 'pagelinks'],
+      o: { about: { head: 'center' }, services: { layout: 'zigzag', head: 'side' }, gallery: { variant: 'mosaic', head: 'center', width: 'wide', bg: 'stone' }, location: { bg: 'none' }, process: { variant: 'columns', head: 'center' }, faq: { head: 'center', bg: 'stone' } },
+      s: { name: '숲결 스테이', area: '강화', gu: '강화군', tagline: '하루 두 팀만 받는 조용한 집입니다.', services: [['숲방 2인', '140,000원부터'], ['마당방 4인', '190,000원부터'], ['텐트 자리', '60,000원']], strengths: ['친절', '주차 편리', '1:1 맞춤'] },
+      ga: ['호숫가 산장', '눈 내린 숲속 산장', '들꽃과 빨간 지붕 집', '해 뜨는 언덕의 집'],
+      alt: ['안개 낀 숲속 통나무집', '숲길 끝의 오두막', '조명이 켜진 침실', '볕이 드는 넓은 침실', '텐트 안에서 본 숲'],
+      css: '$P{--sl-bg:#F6F4EC}$P .sl-hero-magazine .sl-hero-photo img{aspect-ratio:21/9;object-fit:cover}$P .sl-hero-magazine .sl-mag-grid{display:block!important}$P .sl-hero-magazine .sl-mag-side{display:grid;grid-template-columns:1fr 1fr;gap:8px 40px;padding-top:28px}$P .sl-mag-bar{display:none}$P .sl-hero-title,$P .sl-h2{letter-spacing:0!important}$P .sl-menu-list h3,$P .sl-steps h3,$P .sl-points strong,$P .sl-faq h3,$P .sl-pagelinks strong{font-family:"Gowun Batang",serif!important}$P .sl-menu-img{border-radius:4px!important}$P .sl-head::before{display:none!important}$P .sl-btn{border-radius:999px}@media(max-width:768px){$P .sl-hero-magazine .sl-hero-photo img{aspect-ratio:4/5}$P .sl-hero-magazine .sl-mag-side{display:block}}' }
   ];
-  var TPL_IMG = 'https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@539c79c57ee01b147cb3b0ca639cab2d7e54da65/site/decisionlab-home/sitelumi-demo/tpl/';
+  var TPL_IMG = 'https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@9cab41e89c0c3eb83ac5155c685b3077b2e1d205/site/tpl/';
   function tplOf(ind) { return TEMPLATES.filter(function (t) { return t.ind.indexOf(ind) >= 0; })[0]; }
   function tplById(id) { return TEMPLATES.filter(function (t) { return t.id === id; })[0]; }
-  function tplPick(ind) { var t = tplOf(ind), a = S.wiz.a; a.industry = ind; a.skin = t ? t.skin : ''; a.hero = t ? t.hero : ''; S.wiz.site = null; }
-  /* sv 4의 배수 = 왼쪽 정렬 배치. bigtype(푸터 큰 상호)는 긴 상호가 잘리고 상호가 두 번 나와 뺍니다 */
-  function tplFx(site) { var F = site.fx = site.fx || {}; F.sv = 4; F.footer = (F.footer || []).filter(function (k) { return k !== 'bigtype'; }); }
+  /* 템플릿의 글꼴 굵기·크기 CSS (공용 디자인이 글꼴을 하나로 덮으므로 여기서 다시 정함) */
+  function tplCss(t, FONTS) {
+    var P = 'html:not(.sl-v5) body .sl-page.sl-page', F = 'html:not(.sl-v5) body .sl-sitefoot.sl-sitefoot', fam = function (k) { return FONTS[k].family + (FONTS[k].group === '명조' ? ",'Noto Serif KR',serif" : ",'Pretendard Variable',Pretendard,sans-serif"); };
+    var fl = function (b, a) { return 'clamp(' + a + 'px,' + (b / 14.4).toFixed(2) + 'vw,' + b + 'px)'; }, big = t.f[0] === 'nanumpen' || t.f[0] === 'blackhansans' ? '0' : '-.035em';
+    return P + ',' + F + '{--e-font:' + fam(t.f[0]) + ';--e-dw:' + t.w[0] + ';--e-hw:' + t.w[1] + ';--e-dt:' + big + ';--sl-body-font:' + fam(t.f[1]) + '}' +
+      P + ',' + F + '{font-family:' + fam(t.f[1]) + '!important}' +
+      P + ' .sl-hero-title{font-size:' + fl(t.hs[0], t.hs[1]) + '!important;font-weight:' + t.w[0] + '!important}' +
+      P + ' .sl-sec:not(.sl-sec-hero) .sl-h2{font-size:' + fl(t.h2[0], t.h2[1]) + '!important;font-weight:' + t.w[1] + '!important;line-height:1.18!important}' +
+      P + ' .sl-text p:first-child{font-weight:500!important}' + P + ' .sl-faq summary h3{display:inline;margin:0;font:inherit!important;letter-spacing:inherit}' + F + ' .sl-foot-name{font-size:clamp(34px,6vw,84px)!important;font-weight:' + t.w[0] + '!important;letter-spacing:0!important}' +
+      '@media(min-width:720px){' + P + ' .sl-sec-gallery.sl-v-grid .sl-gallery:has(>:nth-child(4):last-child){grid-template-columns:repeat(' + (t.o.gallery.head === 'side' ? 2 : 4) + ',minmax(0,1fr))!important}' +
+      P + ' .sl-sec-gallery:not(.sl-v-grid):not(.sl-v-strip):not([class*="sl-ly-"]) .sl-gallery>:nth-child(4):last-child{grid-column:1/-1;aspect-ratio:3/1}' + P + ' .sl-sec-gallery:not(.sl-v-grid):not(.sl-v-strip):not([class*="sl-ly-"]) .sl-gallery>:nth-child(4):last-child img{height:100%;object-fit:cover;aspect-ratio:auto}}' +
+      P + ' .sl-loc>p:not(.sl-loc-btns){padding:18px 0!important;border:0;border-top:1px solid color-mix(in srgb,var(--sl-ink) 14%,transparent)!important}' + P + ' .sl-hours :is(caption,th,td){padding-left:0!important}' +
+      '@media(max-width:768px){' + P + ' .sl-menu-row{flex-wrap:wrap;gap:2px 12px}' + P + ' .sl-menu-row .sl-leader{display:none}}' +
+      (FONTS[t.f[0]].headOnly ? P + ' :is(.sl-steps h3,.sl-steps strong,.sl-points strong,.sl-pagelinks strong){font-family:' + fam(t.f[1]) + '!important;font-weight:700!important}' + P + ' :is(h1,h2,h3,.sl-card-name),' + F + ' .sl-foot-name{font-synthesis:none}' : '') +
+      t.css.replace(/\$P/g, P);
+  }
+  /* 템플릿 적용: 색·글꼴·구역 순서·배치·샘플 사진. 이미 넣은 사진과 색은 그대로 둠 */
+  function tplApply(site, t, img, FONTS) {
+    var S = site.sections, st = site.style, p = function (k) { return img + t.id + '-' + k + '.webp'; }, put = function (o, k, v) { if (o && !o[k]) o[k] = v; };
+    st.skin = t.skin; st.hero = t.hero; st.color = st.color || t.color; st.fontHead = t.f[0]; st.fontBody = t.f[1]; st.fontEn = t.f[2];
+    site.fx = site.fx || {}; site.fx.sv = 4; site.fx.hero = ''; site.fx.scene = 'off'; site.fx.footer = (site.fx.footer || []).filter(function (k) { return k !== 'bigtype'; });
+    Object.keys(t.o).forEach(function (k) { if (S[k]) S[k].opt = Object.assign({}, S[k].opt, t.o[k]); });
+    var home = site.pages.filter(function (x) { return x.id === 'home'; })[0], has = function (id) { return site.pages.some(function (x) { return x.id === id; }); };
+    home.sections = t.home.map(function (k) { var r = k.split('>'); return r[1] && !has(r[0]) ? r[1] : k; }).filter(function (k) { return S[k.split('>').pop()]; });
+    if (S.trust && (S.trust.data.items || []).length) home.sections.splice(1, 0, 'trust');
+    put(S.hero.data, 'image', p('hero')); put(S.about.data, 'image', p('about')); S.about.data.imageAlt = S.about.data.imageAlt || t.alt[1];
+    var noSvc = t.id === 'clinic'; (S.services.data.items || []).slice(0, 3).forEach(function (x, i) { if (!noSvc) put(x, 'image', p('s' + (i + 1))); });
+    var N = { cafe: 5, build: 6, clinic: 3, office: 3, fit: 5 }[t.id] || 4;
+    if (!(S.gallery.data.items || []).length) { S.gallery.data.items = []; for (var i = 1; i <= N; i++) S.gallery.data.items.push({ src: p('g' + i), alt: t.ga[i - 1] }); }
+    if (!S.gallery.data.title) S.gallery.data.title = '사진으로 보기';
+    site.custom = Object.assign({}, site.custom, { css: tplCss(t, FONTS) + ((site.custom || {}).userCss || '') });
+    return site;
+  }
+  /* 예시 가게로 채운 답 (체험·미리보기용) */
+  function tplAnswers(t, base) {
+    var s = t.s, a = Object.assign({}, base);
+    a.industry = t.ind[0]; a.skin = t.skin; a.hero = t.hero; a.name = s.name; a.area = s.area; a.phone = '032-000-0000'; a.tagline = s.tagline; a.strengths = s.strengths.slice();
+    a.address = (s.city || '인천광역시') + ' ' + s.gu + ' 예시로 12'; a.parking = '건물 뒤편 3대, 1시간 무료';
+    a.services = s.services.map(function (x) { return { name: x[0], price: x[1] }; });
+    return a;
+  }
+  /* ── 체험 편집기 화면: 템플릿 고르기 · 전체 화면 미리보기 ── */
+  function pcWidth() { return window.innerWidth >= 1024 ? 'pc' : 'm'; }   // 큰 화면이면 처음부터 PC 화면으로
+  function tplPick(ind) { var t = tplOf(ind), a = S.wiz.a; a.industry = ind; a.skin = t ? t.skin : ''; a.hero = t ? t.hero : ''; S.wiz.site = null; S.device = pcWidth(); }
+  function tplFx(site) { var t = tplOf(site.industry); if (t) tplApply(site, t, TPL_IMG, R.FONTS); }
   function tplGrid() {
     var cur = tplOf(S.wiz.a.industry);
     return '<div class="ed-tpls">' + TEMPLATES.map(function (t) {
       return '<div class="ed-tpl' + (cur === t ? ' is-on' : '') + '"><button type="button" class="ed-tpl-pick" data-act="wtpl" data-v="' + t.id + '" aria-pressed="' + (cur === t) + '">' +
-        '<img src="' + TPL_IMG + t.id + '.webp" alt="' + esc(t.name) + ' 템플릿 첫 화면" width="390" height="488" loading="lazy">' +
-        '<b>' + esc(t.name) + '</b><small>' + esc(t.who) + '</small></button>' +
+        '<img src="' + TPL_IMG + 'thumb-' + t.id + '.webp" alt="' + esc(t.name) + ' 템플릿의 PC와 휴대폰 첫 화면" width="800" height="560" loading="lazy">' +
+        '<b>' + esc(t.name) + '</b><small>' + esc(t.who) + '</small><small>' + esc(t.look) + '</small></button>' +
         '<button type="button" class="ed-link" data-act="wtplview" data-v="' + t.id + '">전체 화면 미리보기</button></div>';
     }).join('') + '</div>';
   }
   /* 예시 가게로 완성된 화면을 바로 보여 줍니다 (저장되지 않음) */
   function tplView(id) {
     var t = tplById(id); if (!t) { S.view = 'wizard'; draw(); return; }
-    var a = newWizard().a, s = t.s; S.wiz.tpl = id;
-    a.industry = t.ind[0]; a.skin = t.skin; a.hero = t.hero; a.name = s.name; a.area = s.area; a.phone = '032-000-0000'; a.tagline = s.tagline; a.strengths = s.strengths.slice();
-    a.services = s.services.map(function (x) { return { name: x[0], price: x[1] }; });
-    var keep = S.wiz.a; S.wiz.a = a; busy('템플릿을 그리는 중…');
+    var keep = S.wiz.a; S.wiz.tpl = id; S.wiz.a = tplAnswers(t, newWizard().a); busy('템플릿을 그리는 중…');
     api({ a: 'demoDraft', answers: wizAnswers() }).then(function (r) {
       busy(''); S.wiz.a = keep;
       if (!r.ok) { S.err = r.error; S.view = 'wizard'; draw(); return; }
-      S.wiz.site = r.site; tplFx(r.site); r.site.style.skin = t.skin; r.site.style.hero = t.hero;
-      if (r.site.sections.hero) r.site.sections.hero.data.image = NEEDS_PHOTO[t.hero] ? TPL_IMG + 'photo-' + t.id + '.webp' : '';
-      S.view = 'tplView'; S.device = window.innerWidth < 700 ? 'm' : 'pc'; window.scrollTo(0, 0); draw();
+      S.wiz.site = r.site; tplFx(r.site);
+      S.view = 'tplView'; S.device = pcWidth(); window.scrollTo(0, 0); draw();
     });
   }
   function viewTpl() {
     var t = tplById(S.wiz.tpl), i = TEMPLATES.indexOf(t), nx = TEMPLATES[(i + 1) % TEMPLATES.length];
-    return '<div class="ed-wiz ed-tplview"><div class="ed-tplbar"><button class="ed-btn is-small" data-act="tplback">템플릿 목록</button><p><b>' + esc(t.name) + '</b> <span>' + esc(t.who) + ' · 예시 가게로 채운 화면입니다</span></p>' +
+    return '<div class="ed-wiz ed-tplview"><div class="ed-tplbar"><button class="ed-btn is-small" data-act="tplback">템플릿 목록</button><p><b>' + esc(t.name) + '</b> <span>' + esc(t.who) + ' · 예시 가게와 샘플 사진으로 채운 화면입니다</span></p>' +
       '<button class="ed-btn is-small" data-act="wtplview" data-v="' + nx.id + '">다음: ' + esc(nx.name) + '</button><button class="ed-btn is-main is-small" data-act="tpluse" data-v="' + t.id + '">이 템플릿으로 시작</button></div>' +
       '<div class="ed-wiz-pv">' + previewHtml(false) + '</div></div>';
   }
-
   var WSTEPS = ['industry', 'name', 'contact', 'hours', 'services', 'strengths', 'contacts', 'owner', 'skin', 'card', 'done'];
   function newWizard() {
     return { step: 0, site: null, fam: '', q: '', a: {
@@ -2662,11 +2756,14 @@ a.ed-btn.is-main { color: #fff; }
     return '<div class="ed-wiz ed-demo-done"><div class="ed-wiz-top"><p class="ed-wiz-meta"><span>내 사이트 만들어 보기 · 완성</span><span><button class="ed-link" data-act="demoback">← 고치기</button></span></p></div>' +
       '<div class="ed-wiz-grid has-preview"><div class="ed-wiz-body">' +
       '<h1 class="ed-h2">' + esc(a.name || '내 가게') + ' 사이트가 완성됐어요</h1>' +
-      '<p class="ed-sub">오른쪽(휴대폰은 위쪽)에서 휴대폰·태블릿·PC 화면을 바꿔 보세요. 실제 사이트도 이 모습 그대로 나옵니다.</p>' +
-      '<div class="ed-card ed-demo-path"><h3 class="ed-h3" style="margin-top:0">① 무료로 직접 설치 <small style="font-weight:500;color:#667085">· 0원</small></h3>' +
-      '<p class="ed-help">구글 블로그 만들기부터 사이트 공개까지 화면 안내를 따라 하면 30분쯤 걸려요. 지금 만든 내용은 설치 마지막 단계에서 그대로 불러옵니다.</p>' +
-      '<a class="ed-btn is-main is-block" href="' + esc(install) + '" target="_blank" rel="noopener" style="min-height:52px">무료로 설치 시작하기</a></div>' +
-      (intake ? '<div class="ed-card ed-demo-path"><h3 class="ed-h3" style="margin-top:0">② 설치·공개를 맡기기 <small style="font-weight:500;color:#667085">· 99,000원부터</small></h3>' +
+      '<p class="ed-sub">' + (pcWidth() === 'pc' ? '오른쪽' : '위쪽') + ' 미리보기에서 모바일·태블릿·PC 화면을 바꿔 보세요. 사진은 샘플이며 제작할 때 가게 사진으로 바꿉니다.</p>' +
+      '<div class="ed-card ed-demo-path"><h3 class="ed-h3" style="margin-top:0">이 템플릿 그대로 제작 맡기기</h3>' +
+      '<p class="ed-help">의뢰서를 보내면 지금 보는 템플릿에 가게 정보와 사진, 검색·AI 인용 구조를 채워 만듭니다. 기획서와 시안은 디씨젼랩 글로 확인하고 고칠 곳을 알려 주시면 됩니다.</p>' +
+      '<a class="ed-btn is-main is-block" href="https://www.decisionlabx.com/p/brief.html?from=sitelumi-demo&tpl=' + ((tplOf(a.industry) || {}).id || '') + '&ind=' + esc(a.industry) + '" target="_blank" rel="noopener" style="min-height:52px">제작 의뢰서 쓰기</a></div>' +
+      '<div class="ed-card ed-demo-path"><h3 class="ed-h3" style="margin-top:0">무료로 직접 설치 <small style="font-weight:500;color:#667085">· 0원</small></h3>' +
+      '<p class="ed-help">구글 블로그 만들기부터 사이트 공개까지 화면 안내를 따라 하면 30분쯤 걸려요. 지금 넣은 가게 정보는 설치 마지막 단계에서 불러옵니다. 샘플 사진과 템플릿 전용 글꼴·배치는 직접 설치에 들어가지 않고, 업종 기본 디자인으로 시작합니다.</p>' +
+      '<a class="ed-btn is-block" href="' + esc(install) + '" target="_blank" rel="noopener" style="min-height:52px">무료로 설치 시작하기</a></div>' +
+      (intake ? '<div class="ed-card ed-demo-path"><h3 class="ed-h3" style="margin-top:0">설치만 맡기기 <small style="font-weight:500;color:#667085">· 99,000원부터</small></h3>' +
         '<p class="ed-help">블로그 개설·사이트 설치·도메인 연결·검색 등록·검색 최적화까지 대신 해 드려요. 지금 만든 내용이 신청서에 미리 채워집니다.</p>' +
         '<a class="ed-btn is-block" href="' + esc(intake) + '" target="_blank" rel="noopener" style="min-height:52px">세팅 대행 신청하기</a></div>' : '') +
       '<p style="margin:14px 0 0"><a class="ed-link" href="' + esc(price) + '" target="_blank" rel="noopener">상품·가격 자세히 보기 ↗</a></p>' +
@@ -3651,7 +3748,7 @@ a.ed-btn.is-main { color: #fff; }
           busy('사이트를 그리는 중…');
           api({ a: 'demoDraft', answers: wizAnswers() }).then(function (r) {
             busy(''); if (!r.ok) { S.err = r.error; draw(); return; }
-            w.site = r.site; wizSiteSync(); S.view = 'demoDone'; S.device = 'm'; window.scrollTo(0, 0); draw();
+            w.site = r.site; wizSiteSync(); S.view = 'demoDone'; S.device = pcWidth(); window.scrollTo(0, 0); draw();
           });
           return;
         }

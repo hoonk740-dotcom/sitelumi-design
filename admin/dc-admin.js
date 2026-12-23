@@ -251,6 +251,31 @@
   }
 
   /* ───── 글 보기 ───── */
+  /* 접수 글에서 「[제작 의뢰서]」 본문만 꺼내 클로드용 마크다운으로 (연락받을 분 이름·휴대폰·이메일은 본문 밖에 있어 빠짐) */
+  function briefMd(post) {
+    var box = post.querySelector('.post-body'); if (!box || box.textContent.indexOf('[제작 의뢰서]') < 0) return '';
+    var d = box.cloneNode(true);
+    d.querySelectorAll('script,style').forEach(function (x) { x.parentNode.removeChild(x); });
+    d.querySelectorAll('br').forEach(function (x) { x.parentNode.replaceChild(document.createTextNode('\n'), x); });
+    d.querySelectorAll('p,div,li,tr,h1,h2,h3,pre').forEach(function (x) { x.appendChild(document.createTextNode('\n')); });
+    var t = d.textContent.replace(/\u00a0/g, ' ').replace(/\r/g, ''), a = t.indexOf('[제작 의뢰서]'), z = t.indexOf('→ decisionlab-web-skills', a);
+    t = t.slice(a, z < 0 ? t.length : z);
+    if (t.indexOf('\n- ') < 0) t = t.replace(/\s(## )/g, '\n\n$1').replace(/\s(- [가-힣A-Z][^:\n]{0,24}: )/g, '\n$1');   // 줄바꿈이 사라진 글이면 다시 나눔
+    t = t.split('\n').map(function (l) {
+      l = l.replace(/\s+$/, '');
+      return /매장 대표번호/.test(l) ? l : l.replace(/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/g, '(연락처 숨김)').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(이메일 숨김)');
+    }).filter(function (l, i, L) { return l || L[i - 1]; }).join('\n').trim();
+    var none = (t.match(/^- [^:\n]+: \(미입력\)$/gm) || []).map(function (l) { return l.slice(2).replace(': (미입력)', ''); });
+    var no = (post.textContent.match(/[A-Z]{2}\d{6}-\d{6}-\d{3}/) || [''])[0];
+    return ['decisionlab-web-skills 스킬의 1일 제작 순서(references/one-day-flow.md)로 아래 의뢰서를 처음부터 끝까지 진행해 줘.', '',
+      '# ' + t, '', '## 작업 지시',
+      '- 접수번호: ' + (no || '접수 글 참고'),
+      '- 비어 있는 칸: ' + (none.length ? none.join(', ') + ' (공개 정보로 먼저 찾고, 못 찾은 것만 한 번에 묻기)' : '없음'),
+      '- 제작 도구: scripts/build_site.mjs (의뢰서를 00-intake.md 로 저장하고 실행)',
+      '- 발행 순서: 조사(RS), 기획(PL), 시안(DS), 광고제작보고서(RP)를 디씨젼랩(decisionlabx.com)에 올리고 의뢰인 확인을 받기',
+      '- 통과 기준: 디씨젼랩 진단에서 모든 영역 100점, 모바일 첫 화면 2.5초 이하, 샘플 사진 0장, 업종 기본 문구는 의뢰인 확인 뒤 사용',
+      '- 지어내지 않기: 의뢰서와 조사에서 확인한 가격·수치·자격만 쓰기'].join('\n');
+  }
   function viewPost(id) {
     mainBox.innerHTML = '<div class="ad-empty">접수 글을 불러오는 중…</div>';
     api({ a: 'get', id: id }).then(function (r) {
@@ -260,6 +285,7 @@
         '<div class="ad-actions" id="ad-actions"><b>상태</b>' + ['새 접수', '진행 중', '보류', '완료'].map(function (t) { return '<button class="ad-btn" data-to="' + t + '" type="button">' + t + '</button>'; }).join('') +
         '<button class="ad-btn ad-hidden" id="ad-confirm" type="button">입금 확인 · 상품 적용</button><button class="ad-btn ad-hidden" id="ad-csend" type="button">초안으로 보내기</button><button class="ad-btn ad-hidden" id="ad-cpub" type="button">바로 공개</button>' +
         '<span style="flex:1"></span><button class="ad-btn ad-hidden" id="ad-brief" style="background:#6366f1;color:#fff;border-color:#6366f1" type="button">Claude 작업 지시서 복사</button><button class="ad-btn ad-hidden" id="ad-copy" type="button">편집기용 데이터 복사</button>' +
+        '<button class="ad-btn ad-hidden" id="ad-md" style="background:#0d7a5f;color:#fff;border-color:#0d7a5f" type="button">클로드용 의뢰서 복사</button>' +
         '<a class="ad-btn" href="https://www.blogger.com/blog/post/edit/' + escH(r.blogId) + '/' + escH(x.id) + '" rel="noopener" target="_blank">원본 글 편집</a><span class="ad-msg" id="ad-msg" role="status"></span></div>' +
         '<div class="post-body">' + (x.content || '') + '</div><div class="ad-labels">' + (x.labels || []).map(function (l) { return '<a href="#dcadmin/t/' + encodeURIComponent(l) + '">' + escH(l) + '</a>'; }).join('') + '</div></article>' +
         '<div class="ad-nav"><a href="#dcadmin">← 전체 접수</a></div>';
@@ -300,6 +326,15 @@
           var txt; try { txt = decodeURIComponent(escape(atob(t.slice(a + 7, z).split(':').slice(2).join(':')))); } catch (e) { msg.textContent = '지시서를 읽지 못했습니다.'; return; }
           var ok = function () { msg.textContent = '복사했어요. Claude 새 대화에 붙여 넣으세요 (웹 검색 켜기 · 자료 사진은 함께 올려 주세요).'; };
           if (navigator.clipboard) navigator.clipboard.writeText(txt).then(ok, function () { prompt('복사해 주세요', txt); }); else prompt('복사해 주세요', txt);
+        });
+      }
+      /* 제작 의뢰서(/p/brief.html): 클로드에 붙여 넣을 마크다운 · 연락처는 넣지 않음 */
+      var md = briefMd(post), mbtn = document.getElementById('ad-md');
+      if (md && mbtn) {
+        mbtn.classList.remove('ad-hidden');
+        mbtn.addEventListener('click', function () {
+          var ok = function () { msg.textContent = '복사했어요. 클로드 새 대화에 그대로 붙여 넣으세요. 가게 사진이 있으면 함께 올려 주세요.'; };
+          if (navigator.clipboard) navigator.clipboard.writeText(md).then(ok, function () { prompt('복사해 주세요', md); }); else prompt('복사해 주세요', md);
         });
       }
       /* 주문 글: 상태 버튼 대신 「입금 확인 · 상품 적용」 (판매자 서명 등급 증명 발급 → 구매자 사이트에 바로 적용) */
