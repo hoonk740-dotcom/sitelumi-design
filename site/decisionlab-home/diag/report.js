@@ -17,7 +17,7 @@
   var ST = { pass: '통과', warn: '보완', fail: '미흡', na: '측정 전' };
   var IMP = { 3: '높음', 2: '보통', 1: '낮음' }, EFF = { 1: '낮음 · 1일 안', 2: '보통 · 1~2주', 3: '높음 · 구조 변경' };
   var reduce = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var R = null, SP = null, cwvMode = 'crux';
+  var R = null, SP = null, cwvMode = 'self';
 
   function el(tag, cls, txt, attrs) {
     var e = D.createElement(tag);
@@ -36,24 +36,9 @@
 
   /* ---------- 속도 영역: 서버 결과를 항목으로 바꿔 점수에 넣는다 ---------- */
   function perfItems() {
-    var its = [];
-    var mk = function (id, name, st, now, expect, fix, imp, eff) { its.push({ area: 'performance', id: id, name: name, st: st, now: now, expect: expect, fix: fix, imp: imp, eff: eff, code: '' }); };
-    if (!SP || !SP.ok) {
-      var why = SP && SP.nokey ? '속도 측정 키 설정 전' : SP ? '측정하지 못함' : '측정 중';
-      mk('crux', '실사용자 체감 속도 (CrUX)', 'na', why, 'LCP 2.5초 · INP 200ms · CLS 0.1 이하', '', 3, 2);
-      mk('lab', '모바일 성능 점수 (실험실)', 'na', why, '90점 이상', '', 2, 2);
-      return its;
-    }
-    var c = SP.crux, L = SP.lab;
-    if (c && (c.lcp || c.inp || c.cls)) {
-      var cats = [c.lcp, c.inp, c.cls].filter(Boolean).map(function (m) { return m.cat; });
-      var st = cats.indexOf('SLOW') >= 0 ? 'fail' : cats.every(function (x) { return x === 'FAST'; }) ? 'pass' : 'warn';
-      mk('crux', '실사용자 체감 속도 (CrUX' + (c.scope === 'origin' ? ', 사이트 전체' : '') + ')', st,
-        'LCP ' + (c.lcp ? c.lcp.v.toFixed(1) + '초' : '-') + ' · INP ' + (c.inp ? Math.round(c.inp.v) + 'ms' : '-') + ' · CLS ' + (c.cls ? c.cls.v.toFixed(2) : '-'),
-        'LCP 2.5초 · INP 200ms · CLS 0.1 이하 (구글 기준)', '최근 28일 실제 크롬 방문자 기준입니다. 첫 화면 큰 사진을 줄이고 미리 불러오면 LCP가 가장 크게 좋아집니다.', 3, 2);
-    } else mk('crux', '실사용자 체감 속도 (CrUX)', 'na', '방문자 수가 적어 구글 실측 자료 없음', 'LCP 2.5초 · INP 200ms · CLS 0.1 이하', '실험실 측정값으로 대신 판단합니다.', 3, 2);
-    mk('lab', '모바일 성능 점수 (실험실)', L.perf >= 90 ? 'pass' : L.perf >= 50 ? 'warn' : 'fail', L.perf + '점 · LCP ' + L.lcp.toFixed(1) + '초 · FCP ' + L.fcp.toFixed(1) + '초 · TBT ' + Math.round(L.tbt) + 'ms', '90점 이상 · LCP 2.5초 이하', (SP.opps || []).length ? '가장 큰 절감: ' + SP.opps.map(function (o) { return o.t + '(' + (o.ms / 1000).toFixed(1) + '초)'; }).slice(0, 3).join(', ') : '', 2, 2);
-    return its;
+    if (SP && SP.ok && SP.items) return SP.items;
+    var why = SP ? '측정하지 못함 (사이트가 응답하지 않음)' : '측정 중';
+    return [{ area: 'performance', id: 'lcp', name: '모바일 첫 큰 화면 표시 (예상 LCP)', st: 'na', now: why, expect: '2.5초 이하', fix: '', imp: 3, eff: 2, code: '' }];
   }
   function merged() {
     var items = R.items.filter(function (i) { return i.area !== 'performance'; }).concat(perfItems());
@@ -109,8 +94,8 @@
     var cnt = el('ul', 'dgx-cnt');
     [['p', '통과', M.counts.pass], ['w', '보완 필요', M.counts.warn], ['f', '즉시 조치', M.counts.fail]].forEach(function (c) { var li = el('li', c[0]); add(li, el('b', null, c[2] + '건'), D.createTextNode(c[1])); cnt.appendChild(li); });
     var bd = el('div', 'dgx-badges');
-    var b1 = el('span', 'dgx-badge ok'); add(b1, el('i'), D.createTextNode('HTML·robots·사이트맵 실시간 분석'));
-    var sOk = SP && SP.ok, b2 = el('span', 'dgx-badge ' + (sOk ? 'ok' : 'wa')); add(b2, el('i'), D.createTextNode(sOk ? (SP.crux ? '구글 실사용자 속도(CrUX) 반영' : '구글 실험실 속도 반영') : '속도 미반영 · 점수에서 제외'));
+    var b1 = el('span', 'dgx-badge ok'); add(b1, el('i'), D.createTextNode('디씨젼랩 자체 규칙 엔진 · 외부 AI 미사용'));
+    var sOk = SP && SP.ok, b2 = el('span', 'dgx-badge ' + (sOk ? 'ok' : 'wa')); add(b2, el('i'), D.createTextNode(sOk ? '모바일 속도 자체 측정 반영' + (SP.crux ? ' · 구글 실사용자 값 포함' : '') : '속도 측정 실패 · 점수에서 제외'));
     add(bd, b1, b2);
     add(right, sum, cnt, bd);
     add(hero, g, right);
@@ -202,7 +187,7 @@
     });
     var cta = el('div', 'dgx-cta dgx-noprint');
     add(cta, el('a', 'dgx-btn', '이대로 고치는 기획 받기 (설문)', { href: '/p/survey.html?from=diag&url=' + encodeURIComponent(R.url) }), el('a', 'dgx-btn is-line', 'AI 추천 최적화 홈페이지 상담', { href: '/#contact' }));
-    add(p6, road, cta, el('p', 'dgx-note', '이 결과지는 페이지 원본 HTML, robots.txt, llms.txt, sitemap.xml, DNS 기록, Google PageSpeed를 규칙으로 점검한 결과입니다. 백링크 수와 검색어 순위처럼 유료 자료가 필요한 항목, 실제 AI 답변 노출 여부는 포함하지 않습니다. 같은 주소의 결과는 6시간 동안 같게 보이며, 입력한 주소는 저장하지 않습니다. · 디씨젼랩 decisionlabx.com'));
+    add(p6, road, cta, el('p', 'dgx-note', '이 결과지는 페이지 원본 HTML, robots.txt, llms.txt, sitemap.xml, DNS 기록, 페이지 리소스를 외부 AI나 유료 도구 없이 디씨젼랩 자체 규칙으로 점검한 결과입니다. 백링크 수와 검색어 순위처럼 유료 자료가 필요한 항목, 실제 AI 답변 노출 여부는 포함하지 않습니다. 같은 주소의 결과는 6시간 동안 같게 보이며, 입력한 주소는 저장하지 않습니다. · 디씨젼랩 decisionlabx.com'));
     rep.appendChild(p6);
     rep.hidden = false;
   }
@@ -241,25 +226,31 @@
 
   function cwvBlock() {
     var box = el('div');
-    if (!SP) { box.appendChild(el('div', 'dgx-empty', '구글 PageSpeed로 측정하는 중입니다. 20~40초 걸립니다.')); return box; }
-    if (!SP.ok) { box.appendChild(el('div', 'dgx-empty', SP.nokey ? '속도 측정은 준비 중입니다. 나머지 항목만으로 점수를 계산했습니다.' : '지금은 구글 속도 측정이 응답하지 않았습니다(사용량 한도 등). 나머지 항목만으로 점수를 계산했습니다.')); return box; }
-    var hasC = SP.crux && (SP.crux.lcp || SP.crux.inp || SP.crux.cls);
-    if (!hasC) cwvMode = 'lab';
-    var tabs = el('div', 'dgx-tabs dgx-noprint', null, { role: 'tablist' });
-    [['crux', '실사용자 (CrUX)'], ['lab', '실험실 (Lab)']].forEach(function (t) {
-      var b = el('button', null, t[1], { type: 'button', role: 'tab', 'aria-selected': String(cwvMode === t[0]) });
-      if (t[0] === 'crux' && !hasC) b.disabled = true;
-      b.addEventListener('click', function () { cwvMode = t[0]; var nb = cwvBlock(); box.replaceWith(nb); });
-      tabs.appendChild(b);
-    });
-    box.appendChild(tabs);
-    var rows = el('div', 'dgx-cwv'), C = SP.crux || {}, L = SP.lab;
-    var lab = cwvMode === 'lab';
-    var defs = [
-      ['LCP', '첫 큰 화면 표시', lab ? L.lcp : C.lcp && C.lcp.v, 2.5, 4, 6, function (v) { return v.toFixed(1) + '초'; }],
-      lab ? ['TBT', '멈춤 시간 (실험실)', L.tbt, 200, 600, 1000, function (v) { return Math.round(v) + 'ms'; }] : ['INP', '눌렀을 때 반응', C.inp && C.inp.v, 200, 500, 800, function (v) { return Math.round(v) + 'ms'; }],
-      ['CLS', '화면 밀림', lab ? L.cls : C.cls && C.cls.v, .1, .25, .4, function (v) { return v.toFixed(2); }]
+    if (!SP) { box.appendChild(el('div', 'dgx-empty', '모바일 속도를 재는 중입니다. 10~30초 걸립니다.')); return box; }
+    if (!SP.ok || !SP.self) { box.appendChild(el('div', 'dgx-empty', '사이트가 속도 측정 요청에 응답하지 않아 속도는 점수에서 뺐습니다.')); return box; }
+    var S = SP.self, C = SP.crux, hasC = C && (C.lcp || C.inp || C.cls);
+    if (!hasC) cwvMode = 'self';
+    if (hasC) {
+      var tabs = el('div', 'dgx-tabs dgx-noprint', null, { role: 'tablist' });
+      [['self', '디씨젼랩 자체 측정'], ['crux', '구글 실사용자 (CrUX)']].forEach(function (tb) {
+        var b = el('button', null, tb[1], { type: 'button', role: 'tab', 'aria-selected': String(cwvMode === tb[0]) });
+        b.addEventListener('click', function () { cwvMode = tb[0]; box.replaceWith(cwvBlock()); });
+        tabs.appendChild(b);
+      });
+      box.appendChild(tabs);
+    }
+    var crux = cwvMode === 'crux', sec = function (v) { return v.toFixed(1) + '초'; };
+    var defs = crux ? [
+      ['LCP', '첫 큰 화면 표시', C.lcp && C.lcp.v, 2.5, 4, 6, sec],
+      ['INP', '눌렀을 때 반응', C.inp && C.inp.v, 200, 500, 800, function (v) { return Math.round(v) + 'ms'; }],
+      ['CLS', '화면 밀림', C.cls && C.cls.v, .1, .25, .4, function (v) { return v.toFixed(2); }]
+    ] : [
+      ['LCP', '첫 큰 화면 표시 (예상)', S.lcp, 2.5, 4, 8, sec],
+      ['FCP', '첫 글자 표시 (예상)', S.fcp, 1.8, 3, 6, sec],
+      ['서버', '서버 응답', S.server, .8, 1.8, 3, function (v) { return v.toFixed(2) + '초'; }],
+      ['무게', '첫 화면에서 받는 양', S.totalKB / 1024, 1.6, 3, 6, function (v) { return v.toFixed(1) + 'MB'; }]
     ];
+    var rows = el('div', 'dgx-cwv');
     defs.forEach(function (d) {
       var row = el('div', 'row'), nm = el('div', 'nm'); add(nm, el('b', null, d[0]), el('small', null, d[1]));
       var sc = el('div', 'scale', null, { 'aria-hidden': 'true' });
@@ -274,14 +265,15 @@
       add(row, nm, sc, vv); rows.appendChild(row);
     });
     box.appendChild(rows);
-    box.appendChild(el('p', 'dgx-hint', lab ? '실험실 값은 구글 서버가 느린 모바일 환경을 흉내 내 한 번 잰 값입니다. 성능 점수 ' + L.perf + '점.' : '최근 28일 동안 실제 크롬 방문자가 겪은 값(75번째 백분위)입니다' + (C.scope === 'origin' ? ' · 이 페이지 자료가 부족해 사이트 전체 값을 보여 줍니다.' : '.')));
-    if ((SP.opps || []).length) {
-      var t = el('table'), tb = el('tbody'), th = el('thead'), tr = el('tr');
-      add(tr, el('th', null, '느린 원인 (구글 제안)', { scope: 'col' }), el('th', null, '예상 절감', { scope: 'col' }));
-      th.appendChild(tr); t.appendChild(th);
-      SP.opps.forEach(function (o) { var r2 = el('tr'); add(r2, el('td', null, o.t), el('td', null, (o.ms / 1000).toFixed(1) + '초')); tb.appendChild(r2); });
-      t.appendChild(tb);
-      var wrap = el('div', 'dgx-tablewrap', null, { style: 'margin-top:14px' }); wrap.appendChild(t); box.appendChild(wrap);
+    box.appendChild(el('p', 'dgx-hint', crux ? '최근 28일 동안 실제 크롬 방문자가 겪은 값(75번째 백분위)입니다' + (C.scope === 'origin' ? ' · 사이트 전체 값입니다.' : '.')
+      : '외부 도구 없이 디씨젼랩 서버가 페이지와 리소스 ' + S.count + '개를 직접 받아 잰 값으로, 느린 4G 휴대폰(1.6Mbps)에서 걸릴 시간을 계산했습니다. 실제 기기·통신 상태에 따라 달라집니다.' + (S.lazyKB ? ' 스크롤하면 불러오는 이미지 ' + (S.lazyKB / 1024).toFixed(1) + 'MB는 첫 화면 무게에서 뺐습니다.' : '')));
+    if (!crux && (S.heavy || []).length) {
+      var tbl = el('table'), tb = el('tbody'), th = el('thead'), tr = el('tr'), KIND = { img: '이미지', lazy: '이미지(나중)', js: '스크립트', css: 'CSS' };
+      add(tr, el('th', null, '가장 무거운 파일', { scope: 'col' }), el('th', null, '종류', { scope: 'col' }), el('th', null, '크기', { scope: 'col' }));
+      th.appendChild(tr); tbl.appendChild(th);
+      S.heavy.forEach(function (h) { var r2 = el('tr'); add(r2, el('td', null, h.u.replace(/^https?:\/\//, '').slice(0, 70) + (h.u.length > 78 ? '\u2026' : '')), el('td', null, KIND[h.kind] || h.kind), el('td', null, h.kb >= 1024 ? (h.kb / 1024).toFixed(1) + 'MB' : h.kb + 'KB', { style: 'white-space:nowrap' })); tb.appendChild(r2); });
+      tbl.appendChild(tb);
+      var wrap = el('div', 'dgx-tablewrap', null, { style: 'margin-top:14px' }); wrap.appendChild(tbl); box.appendChild(wrap);
     }
     return box;
   }
@@ -341,7 +333,7 @@
 
   function start(url) {
     if (!GAS) { msg.textContent = '진단 서버를 준비 중입니다.'; return; }
-    btn.disabled = true; msg.textContent = ''; rep.hidden = true; R = null; SP = null; cwvMode = 'crux';
+    btn.disabled = true; msg.textContent = ''; rep.hidden = true; R = null; SP = null; cwvMode = 'self';
     progress(true);
     try { history.replaceState(null, '', PAGE + '?url=' + encodeURIComponent(url)); } catch (e) {}
     fetch(GAS + '?a=speed&url=' + encodeURIComponent(url)).then(function (r) { return r.json(); }).catch(function () { return { ok: false }; }).then(function (j) { SP = j; if (R) render(); });

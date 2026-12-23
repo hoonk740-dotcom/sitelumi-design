@@ -19,3 +19,18 @@ for (const u of sites) {
   res.items.filter(i => i.st === 'fail' || i.st === 'warn').forEach(i => console.log('   ', i.st, '[' + i.area + ']', i.name, '|', String(i.now).slice(0, 90)));
 }
 console.log('ok');
+// 자체 속도 측정 (노드에서 리소스를 직접 받아 같은 계산)
+{
+  const { measure_, perfItems_ } = createRequire(import.meta.url)('./code.cjs');
+  for (const u of sites) {
+    const t0 = Date.now(), r = await fetch(u), html = await r.text(), ms = Date.now() - t0;
+    const get = async urls => Promise.all(urls.map(async x => { try { const q = await fetch(x); const b = await q.arrayBuffer(); return { code: q.status, bytes: +q.headers.get('content-length') || b.byteLength, enc: q.headers.get('content-encoding') || '', cache: q.headers.get('cache-control') || '' }; } catch { return { code: 0 }; } }));
+    let urls = []; measure_(html, u, ms, html.length, 'gzip', a => { urls = a; return []; });
+    const got = await get(urls);
+    const s = measure_(html, u, ms, Buffer.byteLength(html), r.headers.get('content-encoding') || 'gzip', () => got);
+    assert.ok(s.lcp >= s.fcp && s.totalKB > 0);
+    console.log('\nspeed', u, JSON.stringify({ lcp: s.lcp, fcp: s.fcp, server: s.server, totalKB: s.totalKB, imgKB: s.imgKB, blocking: s.blocking, count: s.count, heroKB: s.heroKB }));
+    perfItems_(s, null).forEach(i => console.log('   ', i.st, i.name, '|', i.now));
+  }
+  console.log('speed ok');
+}

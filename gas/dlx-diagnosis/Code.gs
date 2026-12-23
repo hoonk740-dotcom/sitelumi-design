@@ -1,7 +1,7 @@
 /* =================================================
    디씨젼랩 AI 추천 진단 서버 v2 (Google Apps Script 웹앱)
    GET ?url=…            → 10개 영역 규칙 진단 JSON (6시간 캐시, 주소 저장 안 함)
-   GET ?a=speed&url=…     → Google PageSpeed(모바일) 실사용자(CrUX)·실험실 값 (키: 스크립트 속성 PSI_KEY)
+   GET ?a=speed&url=…     → 자체 모바일 속도 측정 (외부 API 없음 · PSI_KEY 있으면 구글 실사용자 값 추가)
    배포: 배포 → 배포 관리 → 수정 → 새 버전 (주소 그대로)
 ================================================= */
 
@@ -11,7 +11,7 @@ var AREAS = [['technical', '색인·기술', 16], ['onpage', '온페이지 SEO',
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.ping) return out_({ ok: true, ping: 2 });
+  if (p.ping) return out_({ ok: true, ping: 3 });
   var url = normUrl_(p.url || '');
   if (p.a === 'speed') return out_(speed_(url));
   if (!url) return out_({ ok: false, msg: '주소를 http:// 또는 https:// 로 시작하게 적어 주세요.' });
@@ -315,25 +315,93 @@ function faqLd_(qs, body, plain) {
   return '<script type="application/ld+json">\n' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: ents }, null, 2) + '\n</script>';
 }
 
-/* ===== 속도: Google PageSpeed (모바일). 키는 스크립트 속성 PSI_KEY ===== */
+/* ===== 속도: 자체 측정 (외부 API·AI 없음). 페이지와 리소스를 직접 받아 무게·압축·차단 리소스를 재고,
+   느린 4G 휴대폰(1.6Mbps·왕복 150ms, 구글 Lighthouse 모바일 기준)에서의 표시 시간을 계산한다.
+   스크립트 속성 PSI_KEY가 있으면 구글 실사용자 값(CrUX)을 덧붙인다 (선택) ===== */
 function speed_(url) {
   if (!url) return { ok: false, msg: 'bad url' };
-  var key = PropertiesService.getScriptProperties().getProperty('PSI_KEY');
-  if (!key) return { ok: false, nokey: 1 };
-  var cache = CacheService.getScriptCache(), ck = 's2:' + md5_(url), hit = cache.get(ck);
+  var cache = CacheService.getScriptCache(), ck = 's3:' + md5_(url), hit = cache.get(ck);
   if (hit) return JSON.parse(hit);
-  var r = UrlFetchApp.fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?category=performance&strategy=mobile&url=' + encodeURIComponent(url) + '&key=' + encodeURIComponent(key), { muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) return { ok: false, code: r.getResponseCode() };
-  var j = JSON.parse(r.getContentText()), lh = j.lighthouseResult, a = lh.audits;
-  var le = (j.loadingExperience && j.loadingExperience.metrics) ? j.loadingExperience : j.originLoadingExperience;
-  var cm = le && le.metrics, pick = function (k, div) { var m = cm && cm[k]; return m ? { v: m.percentile / (div || 1), cat: m.category } : null; };
-  var crux = cm ? { scope: le === j.loadingExperience ? 'page' : 'origin', lcp: pick('LARGEST_CONTENTFUL_PAINT_MS', 1000), inp: pick('INTERACTION_TO_NEXT_PAINT'), cls: pick('CUMULATIVE_LAYOUT_SHIFT_SCORE', 100) } : null;
-  var num = function (k) { return a[k] ? a[k].numericValue : null; };
-  var opps = Object.keys(a).map(function (k) { var x = a[k], ms = (x.details && x.details.overallSavingsMs) || (x.metricSavings && x.metricSavings.LCP) || 0; return { t: x.title, ms: Math.round(ms) }; })
-    .filter(function (o) { return o.ms >= 100; }).sort(function (p, q) { return q.ms - p.ms; }).slice(0, 5);
-  var res = { ok: true, crux: crux, lab: { perf: Math.round(lh.categories.performance.score * 100), fcp: num('first-contentful-paint') / 1000, lcp: num('largest-contentful-paint') / 1000, tbt: num('total-blocking-time'), si: num('speed-index') / 1000, cls: num('cumulative-layout-shift') }, opps: opps };
+  var t0 = Date.now(), page = UrlFetchApp.fetch(url, req_(url)), ms = Date.now() - t0;
+  if (page.getResponseCode() >= 400) return { ok: false, code: page.getResponseCode() };
+  var html = page.getContentText(), base = url;
+  var self = measure_(html, base, ms, size_(page), hdr_(page, 'content-encoding'), fetchRes_);
+  var res = { ok: true, self: self, items: perfItems_(self, null) };
+  var key = PropertiesService.getScriptProperties().getProperty('PSI_KEY');
+  if (key) { try { var psi = psi_(url, key); if (psi) { res.crux = psi.crux; res.lab = psi.lab; res.items = perfItems_(self, psi); } } catch (e) {} }
   cache.put(ck, JSON.stringify(res), 21600);
   return res;
 }
+function size_(r) { var n = +hdr_(r, 'content-length'); return n > 0 ? n : r.getBlob().getBytes().length; }
+function fetchRes_(urls) {
+  if (!urls.length) return [];
+  return UrlFetchApp.fetchAll(urls.map(function (u) { return { url: u, muteHttpExceptions: true, headers: { 'User-Agent': UA } }; })).map(function (r, i) {
+    return { u: urls[i], code: r.getResponseCode(), bytes: size_(r), enc: hdr_(r, 'content-encoding'), cache: hdr_(r, 'cache-control'), type: hdr_(r, 'content-type') };
+  });
+}
 
-if (typeof module !== 'undefined') module.exports = { analyze: analyze, botBlocked_: botBlocked_, normUrl_: normUrl_, links_: links_, total_: total_ };
+// 순수 함수 (노드 검사용): get(urls) → [{u,code,bytes,enc,cache,type}]
+function measure_(html, base, ms, htmlBytes, htmlEnc, get) {
+  var abs = function (h) { h = String(h || '').replace(/&amp;/g, '&').trim(); if (!h || /^data:/i.test(h)) return ''; if (/^\/\//.test(h)) h = 'https:' + h; if (!/^https?:/i.test(h)) h = resolve_(base, h); return /^https?:\/\//i.test(h) ? h : ''; };
+  var at = function (tag, k) { return (tag.match(new RegExp('\\s' + k + '=["\']([^"\']+)', 'i')) || [])[1] || ''; };
+  var head = (html.match(/<head[\s\S]*?<\/head>/i) || [''])[0], body = html.slice(head.length);
+  var block = [], js = [], img = [], seen = {};
+  var push = function (arr, u, kind) { if (u && !seen[u]) { seen[u] = 1; arr.push({ u: u, kind: kind }); } };
+  (head.match(/<link[^>]+>/gi) || []).forEach(function (t) { if (/rel=["']?stylesheet/i.test(t) && !/media=["']?print/i.test(t)) push(block, abs(at(t, 'href')), 'css'); });
+  (html.match(/<script[^>]+src=[^>]*>/gi) || []).forEach(function (t) {
+    var sync = !/\s(async|defer)\b|type=["']module/i.test(t);
+    push(sync && head.indexOf(t) >= 0 ? block : js, abs(at(t, 'src')), 'js');
+  });
+  (body.match(/<img\b[^>]*>/gi) || []).forEach(function (t) { push(img, abs(at(t, 'src') || at(t, 'data-src')), /loading=["']?lazy|data-src=/i.test(t) ? 'lazy' : 'img'); });
+  var list = block.concat(js.slice(0, 12), img.slice(0, 24));
+  var got = get(list.map(function (x) { return x.u; }));
+  var res = list.map(function (x, i) { var g = got[i] || {}; return { u: x.u, kind: x.kind, ok: g.code < 400, bytes: g.code < 400 ? g.bytes || 0 : 0, enc: g.enc || '', cache: g.cache || '' }; });
+  var sum = function (k) { return res.filter(function (r) { return !k || r.kind === k; }).reduce(function (s, r) { return s + r.bytes; }, 0); };
+  var blockBytes = res.filter(function (r, i) { return i < block.length; }).reduce(function (s, r) { return s + r.bytes; }, 0);
+  var imgs = res.filter(function (r) { return r.kind === 'img'; }), big = res.filter(function (r) { return /img|lazy/.test(r.kind) && r.bytes > 307200; }), hero = imgs.slice(0, 3).reduce(function (m, r) { return r.bytes > m ? r.bytes : m; }, 0);
+  var BW = 204800, RTT = 0.15, server = ms / 1000; // 1.6Mbps = 초당 약 200KB
+  var start = RTT * 3 + server;                     // DNS·연결·보안 연결 + 서버 응답
+  var fcp = start + RTT + (htmlBytes + blockBytes) / BW + (block.length ? RTT : 0);
+  var lcp = fcp + hero / BW;
+  var total = htmlBytes + sum() - sum('lazy');
+  var text = res.filter(function (r) { return !/img|lazy/.test(r.kind) && r.ok && r.bytes > 1500 && !/gzip|br|deflate|zstd/i.test(r.enc); });
+  var noCache = res.filter(function (r) { return r.ok && !/max-age=([1-9]\d{3,})|immutable/i.test(r.cache); }).length;
+  var r2 = function (n) { return Math.round(n * 100) / 100; };
+  return {
+    server: r2(server), fcp: r2(fcp), lcp: r2(lcp), load: r2(start + total / BW),
+    htmlKB: Math.round(htmlBytes / 1024), totalKB: Math.round(total / 1024), imgKB: Math.round(sum('img') / 1024), lazyKB: Math.round(sum('lazy') / 1024), big: big.length, jsKB: Math.round(sum('js') / 1024), cssKB: Math.round(sum('css') / 1024),
+    count: res.length + 1, sampled: list.length < block.length + js.length + img.length, blocking: block.length, heroKB: Math.round(hero / 1024),
+    htmlGzip: /gzip|br|deflate|zstd/i.test(htmlEnc || ''), noGzip: text.map(function (r) { return r.u; }).slice(0, 5), noCache: noCache,
+    heavy: res.slice().sort(function (a, b) { return b.bytes - a.bytes; }).slice(0, 5).map(function (r) { return { u: r.u, kb: Math.round(r.bytes / 1024), kind: r.kind }; })
+  };
+}
+
+function perfItems_(s, psi) {
+  var it = [], add = function (id, name, st, now, expect, fix, imp, eff) { it.push({ area: 'performance', id: id, name: name, st: st, now: now, expect: expect, fix: fix, imp: imp, eff: eff, code: '' }); };
+  var lv = function (v, g, m) { return v <= g ? 'pass' : v <= m ? 'warn' : 'fail'; };
+  add('lcp', '모바일 첫 큰 화면 표시 (예상 LCP)', lv(s.lcp, 2.5, 4), s.lcp.toFixed(1) + '초 · 첫 큰 이미지 ' + s.heroKB + 'KB', '2.5초 이하 (느린 4G 기준)', '첫 화면 큰 사진을 WebP로 줄이고(200KB 이하) 미리 불러오면 가장 크게 빨라집니다.', 3, 2);
+  add('fcp', '모바일 첫 글자 표시 (예상 FCP)', lv(s.fcp, 1.8, 3), s.fcp.toFixed(1) + '초', '1.8초 이하', '첫 화면 전에 받아야 하는 CSS·스크립트를 줄이세요.', 2, 2);
+  add('ttfb', '서버 응답 시간', lv(s.server, 0.8, 1.8), s.server.toFixed(2) + '초', '0.8초 이하', '서버나 호스팅이 느리면 캐시·CDN을 쓰세요.', 2, 3);
+  add('weight', '페이지 무게', lv(s.totalKB, 1600, 3000), (s.totalKB / 1024).toFixed(2) + 'MB · 첫 화면 이미지 ' + s.imgKB + 'KB · 스크립트 ' + s.jsKB + 'KB · 요청 ' + s.count + '개' + (s.sampled ? '+' : ''), '첫 화면 1.6MB 이하', '첫 화면에서 받는 양입니다. 스크롤하면 불러오는 이미지 ' + (s.lazyKB / 1024).toFixed(1) + 'MB는 따로 셉니다.', 2, 1);
+  add('bigimg', '무거운 이미지 (300KB 넘음)', s.big ? (s.big > 3 ? 'fail' : 'warn') : 'pass', s.big + '개 · 가장 큰 파일 ' + s.heavy.slice(0, 3).map(function (h) { return h.kb + 'KB'; }).join(', '), '0개 (사진은 WebP 200KB 이하)', '사진을 가로 1600px 이하 WebP로 줄이면 데이터가 크게 줄어듭니다. 블로그스팟은 주소의 s16000을 s1600으로 바꾸면 됩니다.', 2, 1);
+  add('block', '렌더링 차단 리소스', lv(s.blocking, 2, 5), s.blocking + '개 (head 안 CSS·동기 스크립트)', '2개 이하', '스크립트에 defer를 붙이고, 꼭 필요한 CSS만 먼저 읽게 하세요.', 2, 2);
+  add('gzip', '텍스트 압축', s.htmlGzip && !s.noGzip.length ? 'pass' : 'warn', (s.htmlGzip ? 'HTML 압축됨' : 'HTML 압축 안 됨') + (s.noGzip.length ? ' · 압축 안 된 파일 ' + s.noGzip.length + '개' : ''), 'gzip 또는 br', '서버에서 gzip/brotli 압축을 켜세요.', 1, 1);
+  add('cache', '브라우저 캐시', s.noCache <= 3 ? 'pass' : 'warn', '캐시 기간이 짧은 파일 ' + s.noCache + '개', '정적 파일 캐시 1일 이상', '이미지·CSS·JS에 긴 캐시 기간(Cache-Control max-age)을 주세요.', 1, 2);
+  if (psi && psi.crux) {
+    var c = psi.crux, cats = [c.lcp, c.inp, c.cls].filter(Boolean).map(function (m) { return m.cat; });
+    add('crux', '실사용자 체감 속도 (구글 CrUX)', cats.indexOf('SLOW') >= 0 ? 'fail' : cats.every(function (x) { return x === 'FAST'; }) ? 'pass' : 'warn', 'LCP ' + (c.lcp ? c.lcp.v.toFixed(1) + '초' : '-') + ' · INP ' + (c.inp ? Math.round(c.inp.v) + 'ms' : '-') + ' · CLS ' + (c.cls ? c.cls.v.toFixed(2) : '-'), 'LCP 2.5초 · INP 200ms · CLS 0.1 이하', '최근 28일 실제 크롬 방문자 기준입니다.', 3, 2);
+  }
+  return it;
+}
+
+function psi_(url, key) {
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?category=performance&strategy=mobile&url=' + encodeURIComponent(url) + '&key=' + encodeURIComponent(key), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return null;
+  var j = JSON.parse(r.getContentText()), lh = j.lighthouseResult, a = lh.audits;
+  var le = (j.loadingExperience && j.loadingExperience.metrics) ? j.loadingExperience : j.originLoadingExperience, cm = le && le.metrics;
+  var pick = function (k, div) { var m = cm && cm[k]; return m ? { v: m.percentile / (div || 1), cat: m.category } : null; };
+  return { crux: cm ? { scope: le === j.loadingExperience ? 'page' : 'origin', lcp: pick('LARGEST_CONTENTFUL_PAINT_MS', 1000), inp: pick('INTERACTION_TO_NEXT_PAINT'), cls: pick('CUMULATIVE_LAYOUT_SHIFT_SCORE', 100) } : null,
+    lab: { perf: Math.round(lh.categories.performance.score * 100), lcp: a['largest-contentful-paint'].numericValue / 1000 } };
+}
+
+if (typeof module !== 'undefined') module.exports = { measure_: measure_, perfItems_: perfItems_, analyze: analyze, botBlocked_: botBlocked_, normUrl_: normUrl_, links_: links_, total_: total_ };
