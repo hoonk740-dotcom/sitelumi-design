@@ -161,6 +161,49 @@
 @media (max-width:560px){.dgx-top5 th:nth-child(5),.dgx-top5 td:nth-child(5){display:none}.dgx-cwv .row{grid-template-columns:1fr 70px}.dgx-cwv .scale{grid-column:1 / -1;order:3}.dgx-area summary{grid-template-columns:1fr 44px}.dgx-area summary .dgx-track{display:none}.dgx-it{grid-template-columns:1fr}.dgx-cnt b{font-size:1.4em}}
 @media (prefers-reduced-motion:reduce){.dgx *{transition:none!important;animation:none!important}}
 
+/* 핵심어 표 */
+.dgx td.y{color:var(--ok);font-weight:700}
+.dgx td.n{color:var(--no);font-weight:700}
+
+/* AI 검색 노출 진단 (/p/ai-visibility.html, diag/ai.js) */
+.aiv-form{display:grid;grid-template-columns:2fr 1.2fr 1fr auto;gap:10px;margin:0 0 6px}
+.aiv-form input{min-width:0}
+.aiv-form .dgx-btn{white-space:nowrap}
+.aiv-more{margin:4px 0 10px;font-size:.9em}
+.aiv-more textarea{width:100%;min-height:96px;margin-top:8px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:16px}
+.aiv-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 10px}
+.aiv-head h2{margin:0}
+.aiv-head small{display:block;color:var(--mute);font-family:ui-monospace,Consolas,monospace;font-size:.8em}
+.aiv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.aiv-chips span{padding:5px 10px;border:1px solid var(--line);border-radius:999px;font-size:.82em;font-weight:700;background:#fff}
+.aiv-chips .bad{border-color:var(--nob);background:var(--nob);color:var(--no)}
+.aiv-chips .good{border-color:var(--okb);background:var(--okb);color:var(--ok)}
+.aiv-loss{font-size:1.18em;font-weight:800;line-height:1.5;margin:0 0 16px;text-wrap:balance}
+.aiv-loss em{font-style:normal;color:var(--no)}
+.aiv-loss em.ok{color:var(--ok)}
+.aiv-big{display:flex;align-items:baseline;gap:6px}
+.aiv-big b{font-size:3.2em;line-height:1;font-weight:900;letter-spacing:-.02em}
+.aiv-bars{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.aiv-bars li{display:grid;grid-template-columns:minmax(0,9em) 1fr 3.2em;align-items:center;gap:10px;font-size:.9em}
+.aiv-bars li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aiv-bars li i{display:block;height:10px;border-radius:6px;background:var(--soft);overflow:hidden}
+.aiv-bars li i::before{content:"";display:block;height:100%;width:var(--w,0%);background:var(--sub);border-radius:6px}
+.aiv-bars li.us i::before{background:var(--k)}
+.aiv-bars li b{text-align:right}
+.aiv-q td{min-width:150px}
+.aiv-q td:first-child{min-width:180px;font-weight:700}
+.aiv-q ol{margin:6px 0 0;padding-left:1.3em;font-size:.86em;color:var(--sub)}
+.aiv-q ol li.us{color:var(--k);font-weight:800}
+.aiv-mark{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:.8em;font-weight:800}
+.aiv-mark.y{background:var(--okb);color:var(--ok)}
+.aiv-mark.n{background:var(--nob);color:var(--no)}
+.aiv-mark.e{background:var(--soft);color:var(--mute)}
+.aiv-quote{margin:0;padding:14px 18px;border-left:4px solid var(--line);background:var(--soft);border-radius:0 12px 12px 0;white-space:pre-wrap;font-size:.92em}
+.aiv-quote mark{background:#fff1b8;color:inherit;padding:0 2px;border-radius:3px}
+.aiv-wait{padding:22px;border:1.5px dashed var(--line);border-radius:18px;background:var(--soft)}
+.aiv-wait ol{margin:.6em 0 0;padding-left:1.4em}
+@media (max-width:760px){.aiv-form{grid-template-columns:1fr}}
+
 /* 상담용 A4 출력 */
 @media print{
   @page{size:A4;margin:14mm}

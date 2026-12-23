@@ -51,3 +51,22 @@ console.log('ok');
   assert.equal(analyze(h, { url: 'https://a.com/' }).items.find((i) => i.id === 'lb').st, 'pass');
   console.log('lb ok');
 }
+
+// 핵심어 일관성 + AI 노출 진단 (네트워크 없이 파싱·채점만)
+{
+  const R = createRequire(import.meta.url)('./code.cjs');
+  const k = R.keywords_('홈페이지 제작 홈페이지를 만듭니다 홈페이지 제작 비용 제작 상담 AI AI AI', '홈페이지 제작 | 디씨젼랩', '', '');
+  assert.equal(k[0].w, '홈페이지'); assert.ok(k[0].title && k.find(x => x.w === 'ai'));
+  assert.equal(R.aiQuestions_('치과', '인천', []).length, 5);
+  assert.deepEqual(R.aiQuestions_('치과', '', ['내 질문 하나']), ['내 질문 하나']);
+  const txt = '추천 업체입니다.\n\n1. **아임웹** - 쉬움\n   - 장점: 템플릿\n2. **디씨젼랩**: AI 추천\n### 3. 카페24 (cafe24)\n- 가격: 무료';
+  assert.deepEqual(R.aiNames_(txt), ['아임웹', '디씨젼랩', '카페24']);
+  const oa = R.aiParseJson_('chatgpt', { output: [{ type: 'message', content: [{ type: 'output_text', text: txt, annotations: [{ type: 'url_citation', url: 'https://www.imweb.me/x' }] }] }] });
+  const ge = R.aiParseJson_('gemini', { candidates: [{ content: { parts: [{ text: '1. **Wix**\n2. **아임웹**' }] }, groundingMetadata: { groundingChunks: [{ web: { title: 'kmong.com', uri: 'https://vertexaisearch/x' } }] } }] });
+  assert.deepEqual(oa.cites, ['imweb.me']); assert.deepEqual(ge.cites, ['kmong.com']);
+  const eng = [{ id: 'chatgpt', name: 'ChatGPT' }, { id: 'gemini', name: 'Gemini' }];
+  const s = R.aiScore_([{ ...oa, engine: 'chatgpt', qi: 0 }, { ...ge, engine: 'gemini', qi: 0 }, { err: 'x', engine: 'gemini', qi: 1 }], ['디씨젼랩'], 'decisionlabx.com', ['q1', 'q2'], eng);
+  assert.equal(s.answered, 2); assert.equal(s.rows[0].cells[0].rank, 2); assert.equal(s.rows[0].cells[1].hit, false);
+  assert.equal(s.score, 43); assert.equal(s.competitors[0].name, '아임웹'); assert.equal(s.rows[1].cells[0].err, 'x');
+  console.log('ai ok', s.score, s.grade);
+}

@@ -19,6 +19,7 @@ function doGet(e) {
   if (p.ping) return out_({ ok: true, ping: 3 });
   var url = normUrl_(p.url || '');
   if (p.a === 'speed') return out_(speed_(url, p.fresh));
+  if (p.a === 'ai') { try { return out_(aiCheck_(url, p)); } catch (err) { return out_({ ok: false, msg: 'AI 노출 진단 중 오류: ' + String(err.message || err).slice(0, 120) }); } }
   if (!url) return out_({ ok: false, msg: '주소를 http:// 또는 https:// 로 시작하게 적어 주세요.' });
   var cache = CacheService.getScriptCache(), key = 'a2:' + md5_(url), hit = cache.get(key);
   if (hit && !p.fresh) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
@@ -193,6 +194,9 @@ function analyze(html, env) {
   add('onpage', 'heads', '제목 단계 순서', !heads.length ? false : skips || firstNotH1 ? W : true, heads.length ? (firstNotH1 ? '첫 제목이 h' + heads[0].l + ' · ' : '') + skips + '곳 건너뜀 · h2 ' + heads.filter(function (h) { return h.l === 2; }).length + ' / h3 ' + heads.filter(function (h) { return h.l === 3; }).length : '제목 태그 없음', 'h1 → h2 → h3 차례', '논리적인 제목 순서는 검색엔진과 AI가 내용을 나눠 읽는 기준이 됩니다.', 1, 2);
   add('onpage', 'alt', '이미지 대체 글(alt)', !imgs.length || !noAlt.length ? true : noAlt.length / imgs.length > .3 ? false : W, imgs.length + '개 중 ' + noAlt.length + '개 없음', '누락 0개', '사진마다 무엇이 보이는지 alt에 짧게 적으세요.', 1, 1, noAlt.slice(0, 5).map(function (t) { return '<img src="' + src(t) + '" alt="(무엇이 보이는지)" />'; }).join('\n'));
   add('onpage', 'text', '본문 글 양', text.length >= 500 ? true : text.length >= 200 ? W : false, text.length.toLocaleString() + '자', '500자 이상', '사진만 있는 페이지는 검색과 AI가 읽을 내용이 없습니다. 설명 글을 HTML로 쓰세요.', 2, 2);
+  var kws = keywords_(text, title, desc[0] || '', heads.map(function (h) { return h.t; }).join(' '));
+  var kwHit = kws.slice(0, 3).filter(function (k) { return k.title || k.desc; }).length;
+  add('onpage', 'kw', '핵심어 일관성 (본문·제목·설명)', !kws.length ? NA : kwHit >= 2 ? true : kwHit ? W : false, kws.length ? kws.slice(0, 5).map(function (k) { return k.w + ' ' + k.n + '회'; }).join(', ') + ' · 상위 3개 중 제목·설명에 ' + kwHit + '개' : '본문이 짧아 판단 못 함', '본문 상위 핵심어 3개 중 2개 이상이 제목·설명에', '본문에 가장 많이 나오는 말(업종·지역·대표 서비스)을 제목과 검색 설명에도 넣으세요. 셋이 서로 다른 말을 하면 검색엔진이 페이지 주제를 헷갈립니다.', 2, 1);
   add('onpage', 'analytics', '방문 분석 도구', ga || nlog ? true : W, [ga ? 'GA4/구글 태그' : '', nlog ? '네이버 애널리틱스' : ''].filter(String).join(' · ') || '찾지 못함', 'GA4 또는 네이버 애널리틱스 1개 이상', '유입과 전환을 재야 개선 효과를 확인할 수 있습니다.', 1, 1);
 
   // ④ 네이버·국내
@@ -265,13 +269,27 @@ function analyze(html, env) {
   var tot = total_(areas);
   var cnt = { pass: 0, warn: 0, fail: 0 };
   items.forEach(function (i) { if (i.area !== 'ref' && cnt[i.st] !== undefined) cnt[i.st]++; });
-  return { ok: true, v: 2, url: env.url, at: new Date().toISOString(), title: title, siteName: siteName, desc: desc[0] || '', score: tot, grade: grade_(tot), areas: areas, items: items, bots: bots, counts: cnt };
+  return { ok: true, v: 2, url: env.url, at: new Date().toISOString(), title: title, siteName: siteName, desc: desc[0] || '', score: tot, grade: grade_(tot), areas: areas, items: items, bots: bots, keywords: kws, counts: cnt };
 }
 
 function total_(areas) {
   var w = 0, s = 0;
   areas.forEach(function (a) { if (a.score !== null) { w += a.w; s += a.score * a.w; } });
   return w ? Math.round(s / w) : 0;
+}
+// 본문에서 자주 나오는 말 (조사 떼고 3회 이상) → 제목·설명·소제목에 있는지
+var KW_STOP = /^(그리고|하지만|또는|있습니다|합니다|입니다|있는|없는|하는|위한|대한|통해|에서|으로|까지|부터|모든|이런|그런|우리|저희|여기|바로|가장|함께|지금|자세히|보기|문의|this|that|with|from|your|the|and|for)$/i;
+function keywords_(text, title, desc, heads) {
+  var cnt = {}, low = function (x) { return String(x).toLowerCase(); };
+  (String(text).replace(/&[a-z]+;/gi, ' ').match(/[가-힣A-Za-z0-9]{2,}/g) || []).forEach(function (w) {
+    w = w.replace(/(으로|에서|에게|까지|부터|입니다|합니다|하는|이며|이고|을|를|이|가|은|는|의|에|도|로|와|과)$/, '');
+    var ko = /[가-힣]/.test(w);
+    if (w.length < 2 || /^\d+$/.test(w) || KW_STOP.test(w) || (!ko && w.length < 3 && !/^[A-Z]{2}$/.test(w))) return;
+    w = ko ? w : w.toLowerCase(); cnt[w] = (cnt[w] || 0) + 1;
+  });
+  return Object.keys(cnt).filter(function (w) { return cnt[w] >= 3; }).sort(function (a, b) { return cnt[b] - cnt[a]; }).slice(0, 8).map(function (w) {
+    return { w: w, n: cnt[w], title: low(title).indexOf(w) >= 0, desc: low(desc).indexOf(w) >= 0, head: low(heads).indexOf(w) >= 0 };
+  });
 }
 function grade_(s) { return s >= 95 ? 'A+' : s >= 88 ? 'A' : s >= 80 ? 'B+' : s >= 72 ? 'B' : s >= 64 ? 'C+' : s >= 55 ? 'C' : s >= 45 ? 'D' : 'F'; }
 
@@ -428,4 +446,110 @@ function psi_(url, key) {
     lab: { perf: Math.round(lh.categories.performance.score * 100), lcp: a['largest-contentful-paint'].numericValue / 1000 } };
 }
 
-if (typeof module !== 'undefined') module.exports = { measure_: measure_, perfItems_: perfItems_, analyze: analyze, botBlocked_: botBlocked_, normUrl_: normUrl_, links_: links_, total_: total_ };
+// ── AI 검색 노출 진단 (?a=ai&url=&kind=업종&area=지역&name=업체명&q=질문줄바꿈) ──
+// 실제 AI 엔진에 고객이 할 법한 질문을 묻고, 답에 이 업체가 나오는지 · 대신 누가 나오는지 · 어느 사이트가 인용되는지 센다.
+// 엔진 키는 Apps Script [프로젝트 설정 → 스크립트 속성]에 넣는다: OPENAI_API_KEY, GEMINI_API_KEY
+// (모델을 바꿀 때 OPENAI_MODEL, GEMINI_MODEL). 키가 하나도 없으면 질문만 만들어 ready:false 로 돌려준다.
+// 비용 보호: 하루 실행 수 AI_DAILY_LIMIT(기본 20), 같은 입력은 6시간 캐시. 키 값은 응답에 절대 넣지 않는다.
+var AI_ENGINES = [
+  { id: 'chatgpt', name: 'ChatGPT', key: 'OPENAI_API_KEY', model: 'OPENAI_MODEL', def: 'gpt-5-mini' },
+  { id: 'gemini', name: 'Gemini', key: 'GEMINI_API_KEY', model: 'GEMINI_MODEL', def: 'gemini-2.5-flash' }
+];
+function aiCheck_(url, p) {
+  var cut = function (s, n) { return String(s || '').replace(/[<>\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); };
+  var kind = cut(p.kind, 30), area = cut(p.area, 20), name = cut(p.name, 30);
+  if (!url) return { ok: false, msg: '홈페이지 주소를 적어 주세요.' };
+  if (!kind) return { ok: false, msg: '업종(예: 홈페이지 제작, 치과)을 적어 주세요.' };
+  var qs = aiQuestions_(kind, area, String(p.q || '').split('\n').map(function (x) { return cut(x, 80); }));
+  var props = PropertiesService.getScriptProperties();
+  var engines = AI_ENGINES.filter(function (e) { return props.getProperty(e.key); });
+  var base = { ok: true, v: 1, url: url, kind: kind, area: area, questions: qs, engines: AI_ENGINES.map(function (e) { return { id: e.id, name: e.name, on: !!props.getProperty(e.key) }; }) };
+  if (!engines.length) { base.ready = false; base.brand = name; return base; }
+  var cache = CacheService.getScriptCache(), ck = 'ai1:' + md5_([url, kind, area, name, qs.join('|')].join('#')), hit = cache.get(ck);
+  if (hit && !p.fresh) return JSON.parse(hit);
+  var today = Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd'), lim = +props.getProperty('AI_DAILY_LIMIT') || 20;
+  var lock = LockService.getScriptLock(); lock.waitLock(10000);
+  try {
+    var day = (props.getProperty('AI_DAY') || '').split('|'), used = day[0] === today ? +day[1] || 0 : 0;
+    if (used >= lim) return { ok: false, msg: '오늘 AI 노출 진단 한도(' + lim + '회)가 찼어요. 내일 다시 해 주세요.' };
+    props.setProperty('AI_DAY', today + '|' + (used + 1));
+  } finally { lock.releaseLock(); }
+  // 업체 이름 후보: 입력한 이름 · og:site_name · 제목 앞부분 · 도메인
+  var page = UrlFetchApp.fetch(url, req_(url)), html = page.getResponseCode() < 400 ? page.getContentText() : '';
+  var host = url.replace(/^https?:\/\//, '').split('/')[0].replace(/^www\./, '');
+  var og = (html.match(/<meta[^>]+property=["']og:site_name["'][^>]*content=["']([^"']+)/i) || [])[1] || '';
+  var tt = ((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').split(/\s[|\-–·:]\s/)[0];
+  var brands = [name, og, tt, host.split('.')[0]].map(function (x) { return cut(x, 30); }).filter(function (x, i, a) { return x.length >= 2 && a.indexOf(x) === i; });
+  var reqs = [], at = [];
+  engines.forEach(function (e) { qs.forEach(function (q, qi) { reqs.push(aiReq_(e, q, props)); at.push({ e: e.id, qi: qi }); }); });
+  var answers = UrlFetchApp.fetchAll(reqs).map(function (r, i) {
+    var code = r.getResponseCode(), j; try { j = JSON.parse(r.getContentText()); } catch (e) { j = {}; }
+    var a = code >= 400 ? { err: String((j.error && j.error.message) || ('HTTP ' + code)).slice(0, 120) } : aiParseJson_(at[i].e, j);
+    a.engine = at[i].e; a.qi = at[i].qi; return a;
+  });
+  var res = aiScore_(answers, brands, host, qs, engines);
+  for (var k in base) if (!(k in res)) res[k] = base[k];
+  res.ready = true; res.brand = brands[0] || host; res.at = new Date().toISOString();
+  var s = JSON.stringify(res); if (s.length < 95000) cache.put(ck, s, 21600);
+  return res;
+}
+function aiQuestions_(kind, area, custom) {
+  var own = (custom || []).filter(function (q) { return q && q.length >= 4; }).slice(0, 5);
+  if (own.length) return own;
+  var a = area ? area + ' ' : '';
+  return [a + kind + ' 추천해줘', a + kind + ' 업체 비교해줘', kind + ' 잘하는 곳 어디야?', '믿을 만한 ' + a + kind + ' 업체 알려줘', a + kind + ' 후기 좋은 곳 추천'];
+}
+function aiReq_(e, q, props) {
+  var key = props.getProperty(e.key), model = props.getProperty(e.model) || e.def;
+  if (e.id === 'chatgpt') return { url: 'https://api.openai.com/v1/responses', method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + key },
+    payload: JSON.stringify({ model: model, tools: [{ type: 'web_search', user_location: { type: 'approximate', country: 'KR' } }], input: q }) };
+  return { url: 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key },
+    payload: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: q }] }], tools: [{ google_search: {} }] }) };
+}
+function aiDomain_(u) { var m = String(u || '').toLowerCase().match(/^(?:https?:\/\/)?([^\/?#\s]+\.[a-z]{2,})/); return m ? m[1].replace(/^www\./, '') : ''; }
+// OpenAI Responses: output[].content[].output_text + url_citation / Gemini: candidates[0] parts + groundingChunks[].web.title(도메인)
+function aiParseJson_(id, j) {
+  var text = '', cites = [];
+  if (id === 'chatgpt') (j.output || []).forEach(function (o) { (o.content || []).forEach(function (c) { if (c.type === 'output_text') { text += c.text || ''; (c.annotations || []).forEach(function (a) { if (a.url) cites.push(a.url); }); } }); });
+  else { var c = (j.candidates || [])[0] || {}; ((c.content || {}).parts || []).forEach(function (p) { text += p.text || ''; }); ((c.groundingMetadata || {}).groundingChunks || []).forEach(function (g) { if (g.web) cites.push(g.web.title || g.web.uri); }); }
+  return { text: text, cites: cites.map(aiDomain_).filter(String) };
+}
+// 답변 목록에서 업체 이름 뽑기: 들여쓰지 않은 번호·글머리 항목과 소제목, 굵은 글씨 우선
+var AI_GENERIC = /^(장점|단점|특징|가격|비용|요금|추천 ?이유|요약|참고|팁|주의|결론|정리|선택 ?기준|고려|체크|기타|위치|연락처|후기|평점|서비스)/;
+function aiNames_(text) {
+  var out = [];
+  String(text).split('\n').forEach(function (l) {
+    var m = l.match(/^(?:#{1,4}\s*)?(?:\d{1,2}[.)]|[-*•])\s+(.+)$/) || l.match(/^#{2,4}\s+(.+)$/); if (!m) return;
+    var t = m[1], b = t.match(/\*\*([^*]{2,40})\*\*/); t = b ? b[1] : t.split(/\s[-–:]\s|[:：]|\s\(/)[0];
+    t = t.replace(/[*#`[\]]/g, '').replace(/^\d{1,2}[.)]\s*/, '').replace(/[:：]$/, '').trim();
+    if (t.length >= 2 && t.length <= 30 && !AI_GENERIC.test(t) && out.indexOf(t) < 0) out.push(t);
+  });
+  return out.slice(0, 10);
+}
+function aiScore_(answers, brands, host, qs, engines) {
+  var norm = function (s) { return String(s).toLowerCase().replace(/\s+/g, ''); };
+  var bn = brands.map(norm).concat([norm(host)]).filter(String), isUs = function (x) { x = norm(x); return bn.some(function (b) { return x.indexOf(b) >= 0; }); };
+  var comp = {}, cite = {}, sum = 0, n = 0, sample = null, eng = {};
+  var rows = qs.map(function (q) { return { q: q, cells: [] }; });
+  engines.forEach(function (e) { eng[e.id] = { id: e.id, name: e.name, hit: 0, total: 0, top: {} }; });
+  answers.forEach(function (a) {
+    var cell = { engine: a.engine };
+    rows[a.qi].cells.push(cell);
+    if (a.err) { cell.err = a.err; return; }
+    var names = aiNames_(a.text), cites = a.cites.filter(function (d, i, arr) { return arr.indexOf(d) === i; });
+    var hit = isUs(a.text) || cites.some(function (d) { return d.indexOf(host) >= 0; }), rank = 0;
+    names.forEach(function (x, i) { if (!rank && isUs(x)) rank = i + 1; });
+    names.filter(function (x) { return !isUs(x); }).forEach(function (x) { comp[x] = (comp[x] || 0) + 1; eng[a.engine].top[x] = (eng[a.engine].top[x] || 0) + 1; });
+    cites.forEach(function (d) { cite[d] = (cite[d] || 0) + 1; });
+    n++; eng[a.engine].total++; if (hit) eng[a.engine].hit++;
+    sum += hit ? (rank ? Math.max(.4, 1 - (rank - 1) * .15) : .6) : 0; // 목록 1위 100점, 아래로 15점씩, 이름만 나오면 60점
+    cell.hit = hit; cell.rank = rank; cell.names = names.slice(0, 8); cell.cites = cites.slice(0, 5);
+    if (!sample) sample = { engine: a.engine, q: qs[a.qi], text: a.text.slice(0, 700), hit: hit };
+  });
+  var top = function (o, k) { return Object.keys(o).sort(function (x, y) { return o[y] - o[x]; }).slice(0, k).map(function (x) { return { name: x, n: o[x] }; }); };
+  var score = n ? Math.round(sum / n * 100) : 0;
+  return { score: score, grade: grade_(score), answered: n, rows: rows, competitors: top(comp, 10), cites: top(cite, 10), sample: sample,
+    perEngine: Object.keys(eng).map(function (k) { var e = eng[k]; return { id: e.id, name: e.name, hit: e.hit, total: e.total, leader: top(e.top, 1)[0] || null }; }) };
+}
+
+if (typeof module !== 'undefined') module.exports = { measure_: measure_, perfItems_: perfItems_, analyze: analyze, botBlocked_: botBlocked_, normUrl_: normUrl_, links_: links_, total_: total_, keywords_: keywords_, aiQuestions_: aiQuestions_, aiNames_: aiNames_, aiParseJson_: aiParseJson_, aiScore_: aiScore_ };

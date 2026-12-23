@@ -159,6 +159,17 @@
     var nb = el('div', 'box'); add(nb, el('div', 'who', 'NAVER'), el('div', 't nv', R.title || '(제목 없음)'), el('div', 'u', host), el('div', 'd', R.desc || '(검색 설명 없음)'));
     add(serp, gb, nb);
     add(p3, serpH, serp, el('p', 'dgx-hint', '실제 화면은 검색어와 기기에 따라 검색엔진이 다르게 만듭니다. 참고용 미리보기입니다.'));
+    if (R.keywords && R.keywords.length) {
+      var kt = el('table'), kh = el('tr'), kb = el('tbody'), kw = el('div', 'dgx-tablewrap');
+      ['본문 핵심어', '본문 횟수', '제목', '검색 설명', '소제목'].forEach(function (t) { kh.appendChild(el('th', null, t, { scope: 'col' })); });
+      add(kt, add(el('thead'), kh), kb);
+      R.keywords.slice(0, 6).forEach(function (k) {
+        var tr = el('tr'); add(tr, el('td', null, k.w), el('td', null, k.n + '회'));
+        [k.title, k.desc, k.head].forEach(function (v) { tr.appendChild(el('td', v ? 'y' : 'n', v ? '있음' : '없음')); });
+        kb.appendChild(tr);
+      });
+      add(p3, el('h3', null, '본문 핵심어가 제목·설명에도 있나요?', { style: 'margin-top:22px' }), add(kw, kt), el('p', 'dgx-hint', '본문에 많이 나오는 말이 제목·검색 설명에 없으면 검색엔진이 페이지 주제를 다르게 읽습니다. 업종·지역·대표 서비스 낱말은 세 곳에 함께 두세요.'));
+    }
     rep.appendChild(p3);
 
     // 4. 속도
@@ -188,7 +199,7 @@
       add(sec, h3, u); road.appendChild(sec);
     });
     var cta = el('div', 'dgx-cta dgx-noprint');
-    add(cta, el('a', 'dgx-btn', '이대로 고치는 기획 받기 (의뢰서)', { href: '/p/brief.html?from=diag&url=' + encodeURIComponent(R.url) }), el('a', 'dgx-btn is-line', 'AI 추천 최적화 홈페이지 상담', { href: '/#contact' }));
+    add(cta, el('a', 'dgx-btn', '이대로 고치는 기획 받기 (의뢰서)', { href: '/p/brief.html?from=diag&url=' + encodeURIComponent(R.url) }), el('a', 'dgx-btn is-line', '실제 AI 답변에 나오는지 보기', { href: '/p/ai-visibility.html?url=' + encodeURIComponent(R.url) }), el('a', 'dgx-btn is-line', 'AI 추천 최적화 홈페이지 상담', { href: '/#contact' }));
     add(p6, road, cta, el('p', 'dgx-note', '이 결과지는 페이지 원본 HTML, robots.txt, llms.txt, sitemap.xml, DNS 기록, 페이지 리소스를 외부 AI나 유료 도구 없이 디씨젼랩 자체 규칙으로 점검한 결과입니다. 백링크 수와 검색어 순위처럼 유료 자료가 필요한 항목, 실제 AI 답변 노출 여부는 포함하지 않습니다. 같은 주소의 결과는 6시간 동안 같게 보이며, 입력한 주소는 저장하지 않습니다. · 디씨젼랩 decisionlabx.com'));
     rep.appendChild(p6);
     rep.hidden = false;
