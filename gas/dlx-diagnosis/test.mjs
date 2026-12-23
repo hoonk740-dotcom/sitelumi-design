@@ -44,3 +44,10 @@ console.log('ok');
   assert.equal(analyze(base, { url: 'https://a.com/', robots: '' }).items.find((i) => i.id === 'llms').area, 'ref');
   console.log('bots ok');
 }
+
+// ProfessionalService는 LocalBusiness 하위 유형 → 로컬 스키마 통과
+{
+  const h = '<html lang="ko"><head><title>t</title><script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"a"}</script></head><body><h1>x</h1></body></html>';
+  assert.equal(analyze(h, { url: 'https://a.com/' }).items.find((i) => i.id === 'lb').st, 'pass');
+  console.log('lb ok');
+}

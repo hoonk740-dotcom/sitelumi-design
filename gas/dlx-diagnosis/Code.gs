@@ -9,6 +9,8 @@ var UA = 'Mozilla/5.0 (compatible; DecisionLabAudit/2.0; +https://www.decisionla
 // 검색·답변에 쓰이는 로봇만 점수에 넣는다(SEARCH). 학습 전용(GPTBot·ClaudeBot·Google-Extended)은 표에만 보인다:
 // OpenAI 공식 - ChatGPT 검색 노출은 OAI-SearchBot이 정함 / 구글 공식 - Google-Extended 차단은 AI 개요 노출과 무관
 var BOTS = [['Googlebot', '구글 검색'], ['Yeti', '네이버 검색'], ['Bingbot', '빙·Copilot 검색'], ['OAI-SearchBot', 'ChatGPT 검색'], ['ChatGPT-User', 'ChatGPT 열람'], ['Claude-SearchBot', 'Claude 검색'], ['PerplexityBot', 'Perplexity 검색'], ['GPTBot', 'ChatGPT 학습'], ['ClaudeBot', 'Claude 학습'], ['Google-Extended', 'Gemini 학습']];
+// schema.org LocalBusiness와 그 하위 유형(ProfessionalService·DaySpa·Dentist 등)
+var LB_RE = /LocalBusiness|ProfessionalService|Store|Restaurant|FoodEstablishment|Cafe|Bakery|Clinic|MedicalBusiness|Dentist|Physician|Spa|DaySpa|HealthAndBeauty|BeautySalon|HairSalon|LodgingBusiness|Hotel|AutoRepair|AutomotiveBusiness|LegalService|Attorney|AccountingService|FinancialService|RealEstateAgent|EducationalOrganization|School|SportsActivityLocation|ExerciseGym|HomeAndConstructionBusiness|Electrician|Plumber|EntertainmentBusiness|TravelAgency|ChildCare|AnimalShelter|EmploymentAgency/;
 var SEARCH_AI = /^(Bingbot|OAI-SearchBot|ChatGPT-User|Claude-SearchBot|PerplexityBot)$/;
 var AREAS = [['technical', '색인·기술', 16], ['onpage', '온페이지 SEO', 16], ['performance', '속도·성능', 14], ['naver', '네이버·국내', 11], ['aeo', 'AEO 답변', 10], ['geo', 'GEO AI 인용', 9], ['usability', '사용성·모바일', 8], ['links', '링크', 6], ['social', '소셜', 5], ['local', '로컬', 5]];
 
@@ -244,7 +246,7 @@ function analyze(html, env) {
   add('social', 'sns', '공식 SNS 연결', snsList.length >= 2 ? true : snsList.length ? W : false, snsList.length ? Object.keys(sns).join(', ') : '없음', '2곳 이상', '인스타그램·블로그·유튜브 등 공식 채널을 연결하고 sameAs에도 적으세요.', 1, 1);
 
   // ⑩ 로컬
-  add('local', 'lb', '지역 업체(LocalBusiness) 스키마', has(/LocalBusiness|Store|Restaurant|Clinic|Spa|Dentist|Physician|HealthAndBeauty|LodgingBusiness|AutoRepair/) ? true : W, has(/LocalBusiness|Store|Restaurant|Clinic|Spa/) ? '있음' : '없음', 'LocalBusiness(업종 유형)', '매장이 있다면 LocalBusiness로 주소·전화·영업시간을 알려 주세요.', 2, 1, orgLd_(siteName, origin, phone, addr, meta('og:image')[0] || '', snsList, true));
+  add('local', 'lb', '지역 업체(LocalBusiness) 스키마', has(LB_RE) ? true : W, has(LB_RE) ? '있음' : '없음', 'LocalBusiness(업종 유형)', '매장이 있다면 LocalBusiness로 주소·전화·영업시간을 알려 주세요.', 2, 1, orgLd_(siteName, origin, phone, addr, meta('og:image')[0] || '', snsList, true));
   add('local', 'nap', '주소·전화번호 표기', phone && addr ? true : phone || addr ? W : false, (phone ? '전화 ' + phone : '전화 없음') + ' · ' + (addr ? '주소 ' + addr : '주소 없음'), '전화·주소 모두 글로', '주소와 전화번호를 이미지가 아닌 글로 쓰세요.', 2, 1);
   add('local', 'map', '지도 연결', mapLink ? true : W, mapLink ? '있음' : '없음', '네이버·카카오·구글 지도 링크', '찾아오는 길에 지도 링크를 연결하세요.', 1, 1);
 
