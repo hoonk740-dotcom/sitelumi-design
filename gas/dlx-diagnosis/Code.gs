@@ -13,7 +13,7 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.ping) return out_({ ok: true, ping: 3 });
   var url = normUrl_(p.url || '');
-  if (p.a === 'speed') return out_(speed_(url));
+  if (p.a === 'speed') return out_(speed_(url, p.fresh));
   if (!url) return out_({ ok: false, msg: '주소를 http:// 또는 https:// 로 시작하게 적어 주세요.' });
   var cache = CacheService.getScriptCache(), key = 'a2:' + md5_(url), hit = cache.get(key);
   if (hit && !p.fresh) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
@@ -318,10 +318,10 @@ function faqLd_(qs, body, plain) {
 /* ===== 속도: 자체 측정 (외부 API·AI 없음). 페이지와 리소스를 직접 받아 무게·압축·차단 리소스를 재고,
    느린 4G 휴대폰(1.6Mbps·왕복 150ms, 구글 Lighthouse 모바일 기준)에서의 표시 시간을 계산한다.
    스크립트 속성 PSI_KEY가 있으면 구글 실사용자 값(CrUX)을 덧붙인다 (선택) ===== */
-function speed_(url) {
+function speed_(url, fresh) {
   if (!url) return { ok: false, msg: 'bad url' };
-  var cache = CacheService.getScriptCache(), ck = 's3:' + md5_(url), hit = cache.get(ck);
-  if (hit) return JSON.parse(hit);
+  var cache = CacheService.getScriptCache(), ck = 's4:' + md5_(url), hit = cache.get(ck);
+  if (hit && !fresh) return JSON.parse(hit);
   var t0 = Date.now(), page = UrlFetchApp.fetch(url, req_(url)), ms = Date.now() - t0;
   if (page.getResponseCode() >= 400) return { ok: false, code: page.getResponseCode() };
   var html = page.getContentText(), base = url;
@@ -332,7 +332,11 @@ function speed_(url) {
   cache.put(ck, JSON.stringify(res), 21600);
   return res;
 }
-function size_(r) { var n = +hdr_(r, 'content-length'); return n > 0 ? n : r.getBlob().getBytes().length; }
+// 전송 크기: content-length가 없으면(압축+chunked) 받은 본문을 다시 gzip해서 실제 전송량에 맞춘다 (UrlFetchApp은 압축을 풀어 준다)
+function size_(r) {
+  var n = +hdr_(r, 'content-length'); if (n > 0) return n;
+  var blob = r.getBlob(); return /gzip|br|deflate|zstd/i.test(hdr_(r, 'content-encoding')) ? Utilities.gzip(blob).getBytes().length : blob.getBytes().length;
+}
 function fetchRes_(urls) {
   if (!urls.length) return [];
   return UrlFetchApp.fetchAll(urls.map(function (u) { return { url: u, muteHttpExceptions: true, headers: { 'User-Agent': UA } }; })).map(function (r, i) {
@@ -352,6 +356,10 @@ function measure_(html, base, ms, htmlBytes, htmlEnc, get) {
     var sync = !/\s(async|defer)\b|type=["']module/i.test(t);
     push(sync && head.indexOf(t) >= 0 ? block : js, abs(at(t, 'src')), 'js');
   });
+  // 첫 화면 큰 그림 후보: preload 이미지, fetchpriority=high, 첫 부분의 인라인 배경 이미지
+  (head.match(/<link[^>]+>/gi) || []).forEach(function (t) { if (/rel=["']?preload/i.test(t) && /as=["']?image/i.test(t)) push(img, abs(at(t, 'href')), 'img'); });
+  (body.match(/<img\b[^>]*fetchpriority=["']?high[^>]*>/gi) || []).forEach(function (t) { push(img, abs(at(t, 'src')), 'img'); });
+  (body.slice(0, 30000).match(/background(?:-image)?\s*:[^;"']*url\(\s*['"]?([^'")]+)/gi) || []).slice(0, 2).forEach(function (m) { push(img, abs(m.replace(/^[\s\S]*url\(\s*['"]?/i, '')), 'img'); });
   (body.match(/<img\b[^>]*>/gi) || []).forEach(function (t) { push(img, abs(at(t, 'src') || at(t, 'data-src')), /loading=["']?lazy|data-src=/i.test(t) ? 'lazy' : 'img'); });
   var list = block.concat(js.slice(0, 12), img.slice(0, 24));
   var got = get(list.map(function (x) { return x.u; }));
@@ -362,7 +370,17 @@ function measure_(html, base, ms, htmlBytes, htmlEnc, get) {
   var BW = 204800, RTT = 0.15, server = ms / 1000; // 1.6Mbps = 초당 약 200KB
   var start = RTT * 3 + server;                     // DNS·연결·보안 연결 + 서버 응답
   var fcp = start + RTT + (htmlBytes + blockBytes) / BW + (block.length ? RTT : 0);
-  var lcp = fcp + hero / BW;
+  // JS로 화면을 그리는 사이트: 스크립트를 다 받고 실행해야 큰 화면이 뜬다 (CPU 4배 감속에서 압축 1KB당 약 3ms)
+  var textLen = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/gi, ' ').replace(/\s+/g, ' ').length;
+  var jsRender = textLen < 600 || sum('js') > 614400 || (sum('js') > 409600 && textLen < 2500);
+  var lcp = jsRender ? fcp + sum('js') / BW + sum('js') / 1024 * 0.003 + hero / BW : fcp + hero / BW;
+  var lazyBig = res.filter(function (r) { return r.kind === 'lazy' && r.bytes > 1048576; }).length;
+  var why = [];
+  if (jsRender) why.push('화면을 스크립트로 그리는 사이트라 실제 표시가 더 늦을 수 있음');
+  if (/data-aos=|data-sal=|class=["'][^"']*\b(wow|reveal|fade-?in|animate__)\b/i.test(html)) why.push('글·사진을 스크롤 애니메이션으로 숨겼다가 보여 주는 사이트라 실제 표시가 늦을 수 있음');
+  if (lazyBig) why.push('나중에 불러오는 1MB 넘는 이미지 ' + lazyBig + '개가 첫 화면에 들어오면 실제로 훨씬 느려짐');
+  if (list.length < block.length + js.length + img.length) why.push('파일이 많아 일부만 표본으로 잼');
+  if (server > 1.5) why.push('서버 응답이 측정 시점에 느렸음 (다시 재면 달라질 수 있음)');
   var total = htmlBytes + sum() - sum('lazy');
   var text = res.filter(function (r) { return !/img|lazy/.test(r.kind) && r.ok && r.bytes > 1500 && !/gzip|br|deflate|zstd/i.test(r.enc); });
   var noCache = res.filter(function (r) { return r.ok && !/max-age=([1-9]\d{3,})|immutable/i.test(r.cache); }).length;
@@ -371,6 +389,7 @@ function measure_(html, base, ms, htmlBytes, htmlEnc, get) {
     server: r2(server), fcp: r2(fcp), lcp: r2(lcp), load: r2(start + total / BW),
     htmlKB: Math.round(htmlBytes / 1024), totalKB: Math.round(total / 1024), imgKB: Math.round(sum('img') / 1024), lazyKB: Math.round(sum('lazy') / 1024), big: big.length, jsKB: Math.round(sum('js') / 1024), cssKB: Math.round(sum('css') / 1024),
     count: res.length + 1, sampled: list.length < block.length + js.length + img.length, blocking: block.length, heroKB: Math.round(hero / 1024),
+    jsRender: jsRender, conf: jsRender || why.length >= 2 ? 'low' : why.length ? 'mid' : 'high', why: why,
     htmlGzip: /gzip|br|deflate|zstd/i.test(htmlEnc || ''), noGzip: text.map(function (r) { return r.u; }).slice(0, 5), noCache: noCache,
     heavy: res.slice().sort(function (a, b) { return b.bytes - a.bytes; }).slice(0, 5).map(function (r) { return { u: r.u, kb: Math.round(r.bytes / 1024), kind: r.kind }; })
   };
@@ -379,7 +398,7 @@ function measure_(html, base, ms, htmlBytes, htmlEnc, get) {
 function perfItems_(s, psi) {
   var it = [], add = function (id, name, st, now, expect, fix, imp, eff) { it.push({ area: 'performance', id: id, name: name, st: st, now: now, expect: expect, fix: fix, imp: imp, eff: eff, code: '' }); };
   var lv = function (v, g, m) { return v <= g ? 'pass' : v <= m ? 'warn' : 'fail'; };
-  add('lcp', '모바일 첫 큰 화면 표시 (예상 LCP)', lv(s.lcp, 2.5, 4), s.lcp.toFixed(1) + '초 · 첫 큰 이미지 ' + s.heroKB + 'KB', '2.5초 이하 (느린 4G 기준)', '첫 화면 큰 사진을 WebP로 줄이고(200KB 이하) 미리 불러오면 가장 크게 빨라집니다.', 3, 2);
+  add('lcp', '모바일 첫 큰 화면 표시 (예상 LCP)', lv(s.lcp, 2.5, 4), s.lcp.toFixed(1) + '초 · 첫 큰 이미지 ' + s.heroKB + 'KB · 신뢰도 ' + ({ high: '높음', mid: '보통', low: '낮음' })[s.conf] + (s.why.length ? ' (' + s.why[0] + ')' : ''), '2.5초 이하 (느린 4G 기준)', '첫 화면 큰 사진을 WebP로 줄이고(200KB 이하) 미리 불러오면 가장 크게 빨라집니다.', 3, 2);
   add('fcp', '모바일 첫 글자 표시 (예상 FCP)', lv(s.fcp, 1.8, 3), s.fcp.toFixed(1) + '초', '1.8초 이하', '첫 화면 전에 받아야 하는 CSS·스크립트를 줄이세요.', 2, 2);
   add('ttfb', '서버 응답 시간', lv(s.server, 0.8, 1.8), s.server.toFixed(2) + '초', '0.8초 이하', '서버나 호스팅이 느리면 캐시·CDN을 쓰세요.', 2, 3);
   add('weight', '페이지 무게', lv(s.totalKB, 1600, 3000), (s.totalKB / 1024).toFixed(2) + 'MB · 첫 화면 이미지 ' + s.imgKB + 'KB · 스크립트 ' + s.jsKB + 'KB · 요청 ' + s.count + '개' + (s.sampled ? '+' : ''), '첫 화면 1.6MB 이하', '첫 화면에서 받는 양입니다. 스크롤하면 불러오는 이미지 ' + (s.lazyKB / 1024).toFixed(1) + 'MB는 따로 셉니다.', 2, 1);

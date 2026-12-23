@@ -72,7 +72,9 @@
     pr.addEventListener('click', printReport);
     var sh = el('button', 'dgx-btn is-line is-sm', '결과 주소 복사', { type: 'button' });
     sh.addEventListener('click', function () { copy(location.href, sh, '결과 주소 복사'); });
-    add(acts, sh, pr);
+    var rf = el('button', 'dgx-btn is-line is-sm', '새로 측정', { type: 'button' });
+    rf.addEventListener('click', function () { start(R.url, true); });
+    add(acts, rf, sh, pr);
     add(top, meta, acts);
     var kick = el('span', 'dgx-kick', '01 · 한눈에 보기');
     var h = el('h2', null, '진단 결과 요약', { id: 'dgxH1' });
@@ -186,7 +188,7 @@
       add(sec, h3, u); road.appendChild(sec);
     });
     var cta = el('div', 'dgx-cta dgx-noprint');
-    add(cta, el('a', 'dgx-btn', '이대로 고치는 기획 받기 (설문)', { href: '/p/survey.html?from=diag&url=' + encodeURIComponent(R.url) }), el('a', 'dgx-btn is-line', 'AI 추천 최적화 홈페이지 상담', { href: '/#contact' }));
+    add(cta, el('a', 'dgx-btn', '이대로 고치는 기획 받기', { href: '/p/order.html?from=diag&url=' + encodeURIComponent(R.url) }), el('a', 'dgx-btn is-line', 'AI 추천 최적화 홈페이지 상담', { href: '/#contact' }));
     add(p6, road, cta, el('p', 'dgx-note', '이 결과지는 페이지 원본 HTML, robots.txt, llms.txt, sitemap.xml, DNS 기록, 페이지 리소스를 외부 AI나 유료 도구 없이 디씨젼랩 자체 규칙으로 점검한 결과입니다. 백링크 수와 검색어 순위처럼 유료 자료가 필요한 항목, 실제 AI 답변 노출 여부는 포함하지 않습니다. 같은 주소의 결과는 6시간 동안 같게 보이며, 입력한 주소는 저장하지 않습니다. · 디씨젼랩 decisionlabx.com'));
     rep.appendChild(p6);
     rep.hidden = false;
@@ -245,11 +247,16 @@
       ['INP', '눌렀을 때 반응', C.inp && C.inp.v, 200, 500, 800, function (v) { return Math.round(v) + 'ms'; }],
       ['CLS', '화면 밀림', C.cls && C.cls.v, .1, .25, .4, function (v) { return v.toFixed(2); }]
     ] : [
-      ['LCP', '첫 큰 화면 표시 (예상)', S.lcp, 2.5, 4, 8, sec],
+      ['LCP', '첫 큰 화면 표시 (예상)', S.lcp, 2.5, 4, 8, function (v) { return v.toFixed(1) + '초' + (S.conf === 'low' ? '+' : ''); }],
       ['FCP', '첫 글자 표시 (예상)', S.fcp, 1.8, 3, 6, sec],
       ['서버', '서버 응답', S.server, .8, 1.8, 3, function (v) { return v.toFixed(2) + '초'; }],
       ['무게', '첫 화면에서 받는 양', S.totalKB / 1024, 1.6, 3, 6, function (v) { return v.toFixed(1) + 'MB'; }]
     ];
+    if (!crux && S.conf) {
+      var cf = el('div', 'dgx-conf ' + S.conf), CL = { high: '높음', mid: '보통', low: '낮음' };
+      add(cf, el('b', null, '측정 신뢰도 ' + CL[S.conf]), el('span', null, S.why && S.why.length ? ' \u00b7 ' + S.why.join(' \u00b7 ') : ' \u00b7 정적 HTML 사이트라 실제 크롬 측정과 차이가 작습니다 (\u00b10.5초 안팎)'));
+      box.appendChild(cf);
+    }
     var rows = el('div', 'dgx-cwv');
     defs.forEach(function (d) {
       var row = el('div', 'row'), nm = el('div', 'nm'); add(nm, el('b', null, d[0]), el('small', null, d[1]));
@@ -266,7 +273,7 @@
     });
     box.appendChild(rows);
     box.appendChild(el('p', 'dgx-hint', crux ? '최근 28일 동안 실제 크롬 방문자가 겪은 값(75번째 백분위)입니다' + (C.scope === 'origin' ? ' · 사이트 전체 값입니다.' : '.')
-      : '외부 도구 없이 디씨젼랩 서버가 페이지와 리소스 ' + S.count + '개를 직접 받아 잰 값으로, 느린 4G 휴대폰(1.6Mbps)에서 걸릴 시간을 계산했습니다. 실제 기기·통신 상태에 따라 달라집니다.' + (S.lazyKB ? ' 스크롤하면 불러오는 이미지 ' + (S.lazyKB / 1024).toFixed(1) + 'MB는 첫 화면 무게에서 뺐습니다.' : '')));
+      : '외부 도구 없이 디씨젼랩 서버가 페이지와 리소스 ' + S.count + '개를 직접 받아 잰 값으로, 느린 4G 휴대폰(1.6Mbps)에서 걸릴 시간을 계산했습니다. 서버는 화면을 직접 그리지 않으므로 스크립트·애니메이션이 많은 사이트는 실제가 더 느립니다(LCP 값 뒤 + 표시).' + (S.lazyKB ? ' 스크롤하면 불러오는 이미지 ' + (S.lazyKB / 1024).toFixed(1) + 'MB는 첫 화면 무게에서 뺐습니다.' : '')));
     if (!crux && (S.heavy || []).length) {
       var tbl = el('table'), tb = el('tbody'), th = el('thead'), tr = el('tr'), KIND = { img: '이미지', lazy: '이미지(나중)', js: '스크립트', css: 'CSS' };
       add(tr, el('th', null, '가장 무거운 파일', { scope: 'col' }), el('th', null, '종류', { scope: 'col' }), el('th', null, '크기', { scope: 'col' }));
@@ -331,13 +338,13 @@
     timer = setInterval(function () { if (i < steps.length - 1) { steps[i].className = 'done'; i++; steps[i].className = 'on'; } }, 1800);
   }
 
-  function start(url) {
+  function start(url, fresh) {
     if (!GAS) { msg.textContent = '진단 서버를 준비 중입니다.'; return; }
     btn.disabled = true; msg.textContent = ''; rep.hidden = true; R = null; SP = null; cwvMode = 'self';
     progress(true);
     try { history.replaceState(null, '', PAGE + '?url=' + encodeURIComponent(url)); } catch (e) {}
-    fetch(GAS + '?a=speed&url=' + encodeURIComponent(url)).then(function (r) { return r.json(); }).catch(function () { return { ok: false }; }).then(function (j) { SP = j; if (R) render(); });
-    fetch(GAS + '?url=' + encodeURIComponent(url)).then(function (r) { return r.json(); }).then(function (r) {
+    fetch(GAS + '?a=speed&url=' + encodeURIComponent(url) + (fresh ? '&fresh=1' : '')).then(function (r) { return r.json(); }).catch(function () { return { ok: false }; }).then(function (j) { SP = j; if (R) render(); });
+    fetch(GAS + '?url=' + encodeURIComponent(url) + (fresh ? '&fresh=1' : '')).then(function (r) { return r.json(); }).then(function (r) {
       btn.disabled = false; progress(false);
       if (!r || !r.ok) { msg.textContent = (r && r.msg) || '진단하지 못했어요. 주소를 확인해 주세요.'; return; }
       if (r.v !== 2) { msg.textContent = '진단 서버를 새 버전으로 바꾸는 중입니다. 잠시 뒤 다시 시도해 주세요.'; return; }
