@@ -1,0 +1,161 @@
+<!-- title: AI 추천 진단 - 내 홈페이지가 ChatGPT·Claude·Gemini에 읽히는지 무료 점검 -->
+<!-- description: 주소만 넣으면 SEO·AEO·GEO·기술 25개 항목과 모바일 속도를 점검해 등급과 고칠 순서를 알려 드립니다. 무료, 가입 없이. -->
+<!-- 진단 서버 주소는 아래 data-gas 한 곳만 바꾸면 됩니다 (비밀 값 아님) -->
+<style>
+.dlp{--k:var(--dl-point,#0d7a5f);--ink:var(--dl-ink,#111816);--sub:var(--dl-sub,#5b6662);--line:var(--dl-line,#e2e8e5);--soft:var(--dl-bg,#f5f7f6);line-height:1.75;color:var(--ink);word-break:keep-all;overflow-wrap:anywhere}
+.dlp h2{font-size:1.45em;margin:2.2em 0 .6em;line-height:1.35;text-wrap:balance}
+.dlp h3{font-size:1.08em;margin:1.4em 0 .3em}
+.dlp p{text-wrap:pretty}
+.dg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.dg-form{display:flex;gap:10px;flex-wrap:wrap;margin:1.4em 0 .4em}
+.dg-form input{flex:1 1 260px;min-height:54px;padding:0 16px;border:1.5px solid var(--line);border-radius:14px;font:inherit;font-size:16px}
+.dg-form input:focus-visible{outline:3px solid rgba(13,122,95,.35);border-color:var(--k)}
+.dg-form button{min-height:54px;padding:0 26px;border:0;border-radius:14px;background:var(--k);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.dg-form button:disabled{opacity:.55;cursor:wait}
+.dg-msg{min-height:1.6em;color:var(--sub);font-size:.95em}
+.dg-out{margin-top:1.6em}
+.dg-out[hidden]{display:none}
+.dg-top{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--soft)}
+.dg-grade{width:112px;height:112px;border-radius:50%;display:grid;place-content:center;text-align:center;background:#fff;border:6px solid var(--k);font-variant-numeric:tabular-nums}
+.dg-grade b{display:block;font-size:2.2em;line-height:1}
+.dg-grade small{color:var(--sub)}
+.dg-cats{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.dg-cats li{display:grid;grid-template-columns:52px 1fr 42px;gap:10px;align-items:center;font-size:.95em}
+.dg-bar{height:10px;border-radius:5px;background:#dde5e1;overflow:hidden}
+.dg-bar i{display:block;height:100%;background:var(--k);transform-origin:left;transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.dg-speed{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:1.2em 0 0;padding:0;list-style:none;border-top:2px solid var(--ink)}
+.dg-speed li{padding:12px 4px;border-bottom:1px solid var(--line);color:var(--sub);font-size:.92em}
+.dg-speed b{display:block;font-size:1.4em;color:var(--ink);font-variant-numeric:tabular-nums}
+.dg-tips{counter-reset:t;margin:0;padding:0;list-style:none}
+.dg-tips li{counter-increment:t;position:relative;padding:14px 0 14px 44px;border-bottom:1px solid var(--line)}
+.dg-tips li::before{content:counter(t);position:absolute;left:0;top:14px;width:30px;height:30px;border-radius:50%;display:grid;place-content:center;background:var(--ink);color:#fff;font-size:.85em;font-weight:800}
+.dg-tips small{display:block;color:var(--sub)}
+.dg-st{display:inline-block;min-width:42px;padding:1px 8px;border-radius:999px;font-size:.8em;font-weight:800;text-align:center}
+.dg-st.fail{background:#fde8e6;color:#b42318}.dg-st.warn{background:#fff4dc;color:#8a5a00}.dg-st.pass{background:#e3f4ec;color:#08664c}
+.dlp table{border-collapse:collapse;width:100%;font-size:.93em}
+.dlp th,.dlp td{border-bottom:1px solid var(--line);padding:10px 6px;text-align:left;vertical-align:top}
+.dlp th{border-bottom:2px solid var(--ink)}
+.dg-cta{display:flex;flex-wrap:wrap;gap:10px;margin:1.4em 0}
+.dg-cta a{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border-radius:14px;border:1.5px solid var(--ink);color:var(--ink);font-weight:800;text-decoration:none}
+.dg-cta a.is-main{background:var(--k);border-color:var(--k);color:#fff}
+.dlp details{border-bottom:1px solid var(--line);padding:12px 0}
+.dlp summary{font-weight:700;cursor:pointer}
+@media (max-width:560px){.dg-top{grid-template-columns:1fr;justify-items:center}.dg-cats{width:100%}}
+@media (prefers-reduced-motion:reduce){.dg-bar i{transition:none}}
+</style>
+
+<div class="dlp" id="dgApp" data-gas="https://script.google.com/macros/s/AKfycbzEiAb8a-k5cXXuBZH-yVZGeCNmLMbpUaqAnpi88PZf5CR3fqZxiv9WSemf7016vWFSQA/exec">
+<p>홈페이지 주소를 넣으면 검색엔진과 AI 답변 엔진(ChatGPT·Claude·Gemini·Perplexity)이 이 사이트를 읽고 인용하기 좋은 상태인지 25개 항목으로 점검합니다. 모바일 속도는 Google PageSpeed로 함께 잽니다. 무료이고 가입이 필요 없습니다.</p>
+
+<form class="dg-form" id="dgForm" novalidate>
+  <label for="dgUrl" class="dg-sr">진단할 홈페이지 주소</label>
+  <input id="dgUrl" name="url" type="text" inputmode="url" autocomplete="url" required placeholder="예) www.내가게.com" />
+  <button type="submit" id="dgBtn">무료 진단하기</button>
+</form>
+<p class="dg-msg" id="dgMsg" role="status" aria-live="polite"></p>
+
+<section class="dg-out" id="dgOut" hidden aria-labelledby="dgOutH">
+  <h2 id="dgOutH">진단 결과</h2>
+  <div class="dg-top">
+    <div class="dg-grade"><b id="dgGrade">-</b><small id="dgScore"></small></div>
+    <ul class="dg-cats" id="dgCats"></ul>
+  </div>
+  <ul class="dg-speed" id="dgSpeed">
+    <li>모바일 속도 점수<b data-k="perf">측정 중…</b></li>
+    <li>첫 큰 화면 표시(LCP)<b data-k="lcp">-</b></li>
+    <li>화면 밀림(CLS)<b data-k="cls">-</b></li>
+  </ul>
+  <h3>먼저 고칠 것</h3>
+  <ol class="dg-tips" id="dgTips"></ol>
+  <div class="dg-cta">
+    <a class="is-main" href="/p/survey.html">고치는 기획을 받아 보기 (설문)</a>
+    <a href="/#contact">상담 남기기</a>
+  </div>
+  <details><summary>전체 항목 보기</summary>
+    <table><thead><tr><th>구분</th><th>항목</th><th>결과</th><th>현재</th></tr></thead><tbody id="dgAll"></tbody></table>
+  </details>
+  <p style="color:var(--sub);font-size:.9em">이 진단은 페이지 HTML과 robots.txt·llms.txt·sitemap.xml을 규칙으로 점검한 결과입니다. 실제 AI 답변에 노출된다는 보장은 아니며, 결과는 6시간 동안 같은 값으로 보입니다. 입력한 주소는 저장하지 않습니다.</p>
+</section>
+
+<h2>무엇을 점검하나요?</h2>
+<table>
+  <thead><tr><th>구분</th><th>보는 것</th></tr></thead>
+  <tbody>
+    <tr><td>SEO</td><td>제목·검색 설명 길이와 중복, 대표 제목(h1) 개수, 제목 단계, 대표 주소, 검색 허용, 사이트맵, 사진 설명, 공유 미리보기</td></tr>
+    <tr><td>AEO</td><td>질문형 제목과 FAQ, FAQ 구조화 데이터, HTML로 읽을 수 있는 본문 양, 언어 표시</td></tr>
+    <tr><td>GEO</td><td>업체 정보 구조화 데이터, 연락처·주소, 인용할 수 있는 숫자 사실, 날짜, AI 검색 로봇 허용, llms.txt</td></tr>
+    <tr><td>기술</td><td>HTTPS, 모바일 화면 설정, 서버 응답, 글 비율, 그리고 모바일 속도(LCP·CLS)</td></tr>
+  </tbody>
+</table>
+
+<h2>자주 묻는 질문</h2>
+<details><summary>SEO, AEO, GEO는 무엇이 다른가요?</summary><p>SEO는 네이버·구글 검색 결과에 잘 나오게 하는 일입니다. AEO는 검색엔진이 질문에 바로 답할 때 내 글이 답으로 쓰이게 하는 일이고, GEO는 ChatGPT·Claude·Gemini 같은 생성형 AI가 답을 만들 때 내 사이트를 출처로 인용하게 하는 일입니다.</p></details>
+<details><summary>등급이 낮으면 홈페이지를 새로 만들어야 하나요?</summary><p>꼭 그렇지는 않습니다. 「먼저 고칠 것」 순서대로 제목·설명·구조화 데이터부터 고치면 대부분 등급이 오릅니다. 구조를 바꾸기 어려운 사이트라면 AI 추천 최적화 홈페이지로 옮기는 방법을 상담해 드립니다.</p></details>
+<details><summary>속도 점수가 「측정 실패」로 나와요.</summary><p>Google PageSpeed 무료 측정은 사용량이 많으면 잠시 막힐 수 있습니다. 몇 분 뒤 다시 진단하면 대부분 측정됩니다. 다른 항목 결과에는 영향이 없습니다.</p></details>
+</div>
+
+<script>
+(function () {
+  var app = document.getElementById('dgApp'); if (!app) return;
+  var GAS = app.getAttribute('data-gas'), $ = function (id) { return document.getElementById(id); };
+  var form = $('dgForm'), btn = $('dgBtn'), msg = $('dgMsg'), out = $('dgOut');
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function norm(u) { u = (u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { return new URL(u).href; } catch (e) { return ''; } }
+  var ST = { pass: '통과', warn: '보완', fail: '미흡' };
+
+  function render(r) {
+    $('dgGrade').textContent = r.grade; $('dgScore').textContent = r.score + '점';
+    var cats = $('dgCats'); cats.textContent = '';
+    r.cats.forEach(function (c) {
+      var li = el('li'), bar = el('span', 'dg-bar'), i = el('i');
+      i.style.transform = 'scaleX(0)'; bar.appendChild(i);
+      li.append(el('span', '', c.cat), bar, el('b', '', c.score));
+      cats.appendChild(li);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { i.style.transform = 'scaleX(' + c.score / 100 + ')'; }); });
+    });
+    var byId = {}; r.items.forEach(function (it) { byId[it.id] = it; });
+    var tips = $('dgTips'); tips.textContent = '';
+    r.tips.slice(0, 6).forEach(function (id) {
+      var it = byId[id], li = el('li');
+      li.append(el('span', 'dg-st ' + it.st, ST[it.st]), document.createTextNode(' ' + it.name + ' · ' + it.now), el('small', '', it.fix));
+      tips.appendChild(li);
+    });
+    if (!r.tips.length) tips.appendChild(el('li', '', '규칙 점검 항목은 모두 통과했습니다.'));
+    var all = $('dgAll'); all.textContent = '';
+    r.items.forEach(function (it) {
+      var tr = el('tr'), td = el('td'); td.appendChild(el('span', 'dg-st ' + it.st, ST[it.st]));
+      tr.append(el('td', '', it.cat), el('td', '', it.name), td, el('td', '', it.now)); all.appendChild(tr);
+    });
+  }
+
+  function speed(url) {
+    var box = $('dgSpeed'), set = function (k, v) { box.querySelector('[data-k="' + k + '"]').textContent = v; };
+    set('perf', '측정 중…'); set('lcp', '-'); set('cls', '-');
+    var api = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed?category=performance&strategy=mobile&url=' + encodeURIComponent(url);
+    fetch(api).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+      var lh = j.lighthouseResult, a = lh.audits;
+      set('perf', Math.round(lh.categories.performance.score * 100) + '점');
+      set('lcp', a['largest-contentful-paint'].displayValue);
+      set('cls', a['cumulative-layout-shift'].displayValue);
+    }).catch(function () { set('perf', '측정 실패'); });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var url = norm($('dgUrl').value);
+    if (!url) { msg.textContent = '홈페이지 주소를 확인해 주세요.'; $('dgUrl').focus(); return; }
+    if (!GAS || GAS.indexOf('__') === 0) { msg.textContent = '진단 서버를 준비 중입니다. 잠시 뒤 다시 시도해 주세요.'; return; }
+    btn.disabled = true; msg.textContent = '사이트를 읽는 중이에요… (10~20초)';
+    speed(url);
+    fetch(GAS + '?url=' + encodeURIComponent(url)).then(function (r) { return r.json(); }).then(function (r) {
+      btn.disabled = false;
+      if (!r || !r.ok) { msg.textContent = (r && r.msg) || '진단하지 못했어요. 주소를 확인해 주세요.'; return; }
+      msg.textContent = r.url + ' 진단을 마쳤어요.'; render(r); out.hidden = false;
+      $('dgOutH').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      if (window.gtag) gtag('event', 'diagnosis_done', { grade: r.grade });
+    }).catch(function () { btn.disabled = false; msg.textContent = '진단 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
+  });
+  var q = new URLSearchParams(location.search).get('url');
+  if (q) { $('dgUrl').value = q; form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event('submit')); }
+})();
+</script>
