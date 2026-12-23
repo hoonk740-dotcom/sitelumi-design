@@ -1,0 +1,343 @@
+{
+ "profile": {
+  "photo": {
+   "id": "i1_profile",
+   "ratio": "1:1",
+   "alt": "미픽 로고"
+  },
+  "name": "미픽",
+  "vname": "최 훈구",
+  "title": "",
+  "org": "디씨젼랩 최훈구",
+  "slogan": "모바일 명함 미니홈피",
+  "showSlogan": true,
+  "intro": "연락처 저장, 가게 소개, 가격표를 링크 하나로 보냅니다. 종이 명함에는 QR로 넣습니다.",
+  "cover": {
+   "id": "n1_cover",
+   "alt": "종이 명함의 QR과 휴대폰에 열린 미픽 명함",
+   "ratio": "16:9"
+  }
+ },
+ "style": {
+  "layout": "cover",
+  "color": "#ff5330",
+  "surface": "fill",
+  "bg": "white",
+  "mode": "light",
+  "buttons": "grid",
+  "photoShape": "rounded",
+  "buttonShape": "rounded"
+ },
+ "actions": [
+  {
+   "type": "tel",
+   "label": "전화",
+   "value": "01023903811"
+  },
+  {
+   "type": "sms",
+   "label": "문자",
+   "value": "01023903811"
+  },
+  {
+   "type": "kakao",
+   "label": "카톡 상담",
+   "value": "https://open.kakao.com/o/shIzTubi"
+  },
+  {
+   "type": "save",
+   "label": "연락처 저장"
+  }
+ ],
+ "contact": [
+  {
+   "key": "mobile",
+   "value": "010-2390-3811"
+  },
+  {
+   "key": "email",
+   "value": "hoonk9@naver.com"
+  },
+  {
+   "key": "addr",
+   "value": "인천광역시 남동구 논고개로403 4층"
+  },
+  {
+   "key": "fax",
+   "value": "0505-686-3000"
+  },
+  {
+   "key": "web",
+   "value": "https://www.decisionlabx.com"
+  }
+ ],
+ "share": {
+  "appName": "미픽 모바일 명함",
+  "appShort": "미픽"
+ },
+ "blocks": [
+  {
+   "id": "b2",
+   "type": "about",
+   "title": "미픽 소개",
+   "items": [
+    {
+     "text": "받는 사람은 앱을 깔지 않습니다. 링크나 QR을 열면 명함이 바로 보이고, 버튼 하나로 연락처가 주소록에 저장됩니다.\n\n주소나 가격이 바뀌면 휴대폰에서 고치세요. 이미 나눠 준 종이 명함의 QR에도 바뀐 내용이 그대로 나옵니다."
+    }
+   ]
+  },
+  {
+   "id": "b4",
+   "type": "gallery",
+   "title": "업종별 견본",
+   "ratio": "1:1",
+   "items": [
+    {
+     "img": {
+      "id": "n_interior",
+      "alt": "인테리어 견본 명함",
+      "ratio": "1:1"
+     },
+     "title": "인테리어",
+     "text": "시공 단가를 명함에서 바로 보여 줍니다.\n상호와 연락처는 견본입니다."
+    },
+    {
+     "img": {
+      "id": "n_cafe",
+      "alt": "카페 견본 명함",
+      "ratio": "1:1"
+     },
+     "title": "카페",
+     "text": "메뉴와 가격, 길찾기를 앞에 둡니다.\n상호와 연락처는 견본입니다."
+    },
+    {
+     "img": {
+      "id": "n_realtor",
+      "alt": "공인중개사 견본 명함",
+      "ratio": "1:1"
+     },
+     "title": "공인중개사",
+     "text": "추천 매물을 명함에 함께 올립니다.\n상호와 연락처는 견본입니다."
+    },
+    {
+     "img": {
+      "id": "n_hair",
+      "alt": "미용실 견본 명함",
+      "ratio": "1:1"
+     },
+     "title": "미용실",
+     "text": "예약 전화와 시술 가격을 먼저 보여 줍니다.\n상호와 연락처는 견본입니다."
+    },
+    {
+     "img": {
+      "id": "n_insure",
+      "alt": "보험설계사 견본 명함",
+      "ratio": "1:1"
+     },
+     "title": "보험설계사",
+     "text": "자주 받는 질문의 답을 미리 적어 둡니다.\n상호와 연락처는 견본입니다."
+    },
+    {
+     "img": {
+      "id": "n_academy",
+      "alt": "학원 견본 명함",
+      "ratio": "1:1"
+     },
+     "title": "학원",
+     "text": "수업 시간과 상담 전화를 한 화면에 둡니다.\n상호와 연락처는 견본입니다."
+    }
+   ]
+  },
+  {
+   "id": "b3",
+   "type": "menu",
+   "title": "상품과 가격",
+   "ratio": "1:1",
+   "items": [
+    {
+     "name": "미픽 셀프 스타터",
+     "price": "100,000원",
+     "text": "내용과 사진을 넣은 설치 파일과 설명서를 받아 내 구글 계정에 직접 설치합니다.",
+     "img": {
+      "id": "n3_self",
+      "alt": "휴대폰에 열린 카페 견본 명함",
+      "ratio": "1:1"
+     }
+    },
+    {
+     "name": "미픽 풀케어 대행",
+     "price": "150,000원",
+     "text": "구글 로그인만 해 주시면 끝까지 세팅합니다. 쓰시던 미픽 명함 이전도 포함합니다.",
+     "img": {
+      "id": "n4_full",
+      "alt": "휴대폰 명함과 종이 명함",
+      "ratio": "1:1"
+     }
+    }
+   ]
+  },
+  {
+   "id": "b9",
+   "type": "faq",
+   "title": "자주 묻는 질문",
+   "items": [
+    {
+     "q": "매달 내는 비용이 있나요?",
+     "a": "없습니다. 셀프 스타터와 풀케어 대행 모두 제작비를 한 번만 냅니다."
+    },
+    {
+     "q": "무엇을 준비하면 되나요?",
+     "a": "구글 계정 하나와 상호, 연락처, 주소, 소개, 가격표, 사진을 준비해 주세요. 비밀번호는 저희에게 알려 주지 않고 직접 입력하시면 됩니다."
+    },
+    {
+     "q": "내용은 어떻게 고치나요?",
+     "a": "명함 맨 아래 [내 명함 고치기]를 누르고 휴대폰 번호와 비밀번호로 로그인합니다. 글과 사진을 바꿔 저장하면 같은 주소에 반영됩니다."
+    },
+    {
+     "q": "종이 명함에는 어떻게 넣나요?",
+     "a": "명함의 공유 버튼에서 QR을 열어 종이 명함 시안에 넣으면 됩니다. 나중에 내용을 고쳐도 QR은 다시 만들지 않습니다."
+    },
+    {
+     "q": "명함과 사진은 누구 것인가요?",
+     "a": "모두 고객님 구글 계정에 저장되고 고객님이 소유합니다."
+    }
+   ]
+  },
+  {
+   "id": "ba",
+   "type": "menu",
+   "title": "디씨젼랩 상품",
+   "items": [
+    {
+     "name": "사이트루미 홈페이지",
+     "price": "0원부터",
+     "text": "직접 설치 0원, 기본 99,000원, 표준 199,000원, 프리미엄 299,000원, 맞춤형 549,000원. 월 이용료는 없습니다.",
+     "url": "https://www.decisionlabx.com/p/sitelumi.html"
+    },
+    {
+     "name": "관리형 홈페이지",
+     "price": "월 500,000원",
+     "text": "홈페이지 무료 제작, 콘텐츠 월 10건 작성과 발행, 유지보수와 디자인 수정까지 맡깁니다.\n기본 계약 6개월, 부가세 별도",
+     "url": "https://www.decisionlabx.com/"
+    },
+    {
+     "name": "바로 견적 맞춤형",
+     "price": "199,000원",
+     "text": "우리 회사 단가표와 서식, 도장을 넣은 견적·발주 서류 사이트입니다.",
+     "url": "https://www.decisionlabx.com/p/barogyeonjeok.html"
+    }
+   ]
+  },
+  {
+   "id": "b6",
+   "type": "custom",
+   "title": "제휴 문의",
+   "ratio": "4:3",
+   "items": [
+    {
+     "img": {
+      "id": "n6_partner",
+      "alt": "QR을 넣은 종이 명함 묶음",
+      "ratio": "4:3"
+     },
+     "title": "종이 명함에 미픽 QR을 함께 넣어 보세요",
+     "text": "제작하시는 명함 시안에 맞춰 모바일 명함을 만들고 인쇄용 QR을 드립니다. 파트너 수수료는 상담할 때 안내해 드립니다.",
+     "url": "https://open.kakao.com/o/shIzTubi"
+    }
+   ]
+  },
+  {
+   "id": "b5",
+   "type": "links",
+   "title": "운영 사이트",
+   "show": true,
+   "items": [
+    {
+     "kind": "web",
+     "title": "송해온 해수온천",
+     "url": "https://www.songhaeon.co.kr/",
+     "img": {
+      "id": "ie_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    },
+    {
+     "kind": "web",
+     "title": "건강팩트체크",
+     "url": "https://health.lifebridge.info/",
+     "img": {
+      "id": "if_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    },
+    {
+     "kind": "web",
+     "title": "복지정책 쉽게정리",
+     "url": "https://www.lifebridge.info/",
+     "img": {
+      "id": "ig_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    },
+    {
+     "kind": "web",
+     "title": "지입앤잡 카고다",
+     "url": "https://cargoda.m-bia.com/",
+     "img": {
+      "id": "ih_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    },
+    {
+     "kind": "web",
+     "title": "모든종합할부",
+     "url": "https://loan.m-bia.com/",
+     "img": {
+      "id": "ii_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    },
+    {
+     "kind": "web",
+     "title": "모두의 환불",
+     "url": "https://refund.lifebridge.info/",
+     "img": {
+      "id": "ij_link",
+      "ratio": "1:1",
+      "alt": ""
+     },
+     "show": true
+    }
+   ]
+  },
+  {
+   "old": "video"
+  },
+  {
+   "old": "event"
+  }
+ ],
+ "img": [
+  "n1_cover",
+  "n_interior",
+  "n_cafe",
+  "n_realtor",
+  "n_hair",
+  "n_insure",
+  "n_academy",
+  "n3_self",
+  "n4_full",
+  "n6_partner"
+ ],
+ "rev": 6
+}

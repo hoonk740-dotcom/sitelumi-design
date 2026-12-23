@@ -1,0 +1,56 @@
+<!-- title: AI 추천 진단 - 내 홈페이지가 ChatGPT·Claude·Gemini에 읽히는지 무료 점검 -->
+<!-- description: 주소만 넣으면 색인·온페이지·네이버·AEO·GEO·속도 등 10개 영역 50여 항목을 점검해 등급, 고칠 순서, 바로 붙여 넣는 수정 코드까지 알려 드립니다. 무료, 가입 없이. -->
+<!-- 결과지 화면·동작은 diag/report.css · diag/report.js (jsDelivr). 진단 서버 주소는 data-gas 한 곳 (비밀 값 아님) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@f706cee/site/decisionlab-home/diag/report.css" />
+
+<div class="dgx" id="dgxApp" data-gas="https://script.google.com/macros/s/AKfycbzEiAb8a-k5cXXuBZH-yVZGeCNmLMbpUaqAnpi88PZf5CR3fqZxiv9WSemf7016vWFSQA/exec">
+<p>홈페이지 주소를 넣으면 네이버·구글 검색과 AI 답변 엔진(ChatGPT·Claude·Gemini·Perplexity)이 이 사이트를 찾고, 읽고, 인용하기 좋은 상태인지 10개 영역으로 점검합니다. AI 도구나 외부 측정 서비스를 쓰지 않고 디씨젼랩 자체 규칙 엔진이 직접 읽고, 모바일 속도도 직접 잽니다. 결과지에는 항목마다 지금 상태와 기준, 바로 붙여 넣을 수 있는 수정 코드가 들어 있고, 상담용 A4 리포트로 저장할 수 있습니다. 무료이고 가입이 필요 없습니다.</p>
+
+<form class="dgx-form dgx-noprint" id="dgxForm" novalidate>
+  <label for="dgxUrl" class="sr">진단할 홈페이지 주소</label>
+  <input id="dgxUrl" name="url" type="text" inputmode="url" autocomplete="url" spellcheck="false" required placeholder="예) www.내가게.com" />
+  <button type="submit" class="dgx-btn" id="dgxBtn">무료 진단하기</button>
+</form>
+<p class="dgx-hint dgx-noprint">결과 예시가 궁금하면 <button type="button" data-dgx-sample="https://www.decisionlabx.com/">디씨젼랩 홈 진단해 보기</button></p>
+<p class="dgx-msg" id="dgxMsg" role="status" aria-live="polite"></p>
+
+<div class="dgx-run dgx-noprint" id="dgxRun" hidden>
+  <ol>
+    <li>페이지 원본 HTML 읽기</li>
+    <li>robots.txt · sitemap.xml · llms.txt 확인</li>
+    <li>HTTPS · www · 리디렉션 · 메일 DNS 확인</li>
+    <li>제목 · 구조화 데이터 · 질문형 답변 분석</li>
+    <li>검색·AI 로봇 출입 허용 확인</li>
+    <li>결과지 만드는 중</li>
+  </ol>
+</div>
+
+<div class="dgx-rep" id="dgxRep" hidden aria-live="polite"></div>
+
+<section class="dgx-pg dgx-noprint" aria-labelledby="dgxWhat">
+<h2 id="dgxWhat">무엇을 점검하나요?</h2>
+<div class="dgx-tablewrap">
+<table>
+  <thead><tr><th scope="col">영역 (가중치)</th><th scope="col">보는 것</th></tr></thead>
+  <tbody>
+    <tr><td>색인·기술 16%</td><td>HTTPS와 http→https 이동, 대표 주소(canonical) 중복, robots.txt, 사이트맵, noindex·nosnippet, 리디렉션 단계, www 통일</td></tr>
+    <tr><td>온페이지 SEO 16%</td><td>한글 폭 기준 제목·설명 길이, h1 개수, 제목 단계 순서, 사진 대체 글, 본문 양, 핵심어 일관성, 방문 분석 도구</td></tr>
+    <tr><td>속도·성능 14%</td><td>디씨젼랩 서버가 직접 잰 느린 4G 휴대폰 기준 예상 LCP·FCP, 서버 응답, 첫 화면 무게, 무거운 이미지, 렌더링 차단 리소스, 압축·캐시</td></tr>
+    <tr><td>네이버·국내 11%</td><td>서치어드바이저·서치콘솔 소유확인, 네이버 로봇 Yeti 허용, 한국어·UTF-8, RSS</td></tr>
+    <tr><td>AEO 답변 10%</td><td>질문형 제목, 질문 바로 아래 두괄식 답, 목록·표, 화면과 일치하는 FAQ 구조화 데이터, 숫자·근거 문장, 요약 블록</td></tr>
+    <tr><td>GEO AI 인용 9%</td><td>AI 검색 로봇 허용, 스크립트 없이 읽히는 본문, 업체 구조화 데이터와 문법 오류, 운영 주체 공개</td></tr>
+    <tr><td>사용성 8% · 링크 6%</td><td>모바일 화면 설정, 파비콘, 이미지 크기 지정, iframe, 내부 링크, 깨진 링크, 링크 글자, 주소 형태</td></tr>
+    <tr><td>소셜 5% · 로컬 5%</td><td>공유 미리보기(OG) 4종, X 카드, 공식 SNS, LocalBusiness, 주소·전화, 지도 링크</td></tr>
+    <tr><td>참고 (점수 제외)</td><td>llms.txt(구글 검색은 사용하지 않음), DMARC·SPF 메일 레코드, 평문 이메일, 메타 픽셀</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>자주 묻는 질문</h2>
+<details class="dgx-area"><summary>SEO, AEO, GEO는 무엇이 다른가요?</summary><p style="padding:0 18px 14px">SEO는 네이버·구글 검색 결과에 잘 나오게 하는 일입니다. AEO는 검색엔진이 질문에 바로 답할 때 내 글이 그 답으로 쓰이게 하는 일이고, GEO는 ChatGPT·Claude·Gemini 같은 생성형 AI가 답을 만들 때 내 사이트를 출처로 인용하게 하는 일입니다.</p></details>
+<details class="dgx-area"><summary>점수는 어떻게 계산하나요?</summary><p style="padding:0 18px 14px">항목마다 통과는 만점, 보완은 절반, 미흡은 0점을 주고 항목 중요도로 가중해 영역 점수를 냅니다. 종합 점수는 영역 점수를 위 표의 가중치로 평균한 값입니다. 측정하지 못한 항목과 영역은 점수에서 빼고 계산합니다.</p></details>
+<details class="dgx-area"><summary>등급이 낮으면 홈페이지를 새로 만들어야 하나요?</summary><p style="padding:0 18px 14px">꼭 그렇지는 않습니다. 「핵심 개선 과제 TOP 5」와 수정 코드부터 적용하면 대부분 점수가 오릅니다. 구조를 바꾸기 어려운 사이트라면 AI 추천 최적화 홈페이지로 옮기는 방법을 상담해 드립니다.</p></details>
+<details class="dgx-area"><summary>백링크 수나 검색 순위, 실제 AI 답변 노출도 알 수 있나요?</summary><p style="padding:0 18px 14px">실제 AI 답변에 내 업체가 나오는지는 <a href="/p/ai-visibility.html">AI 검색 노출 진단</a>에서 따로 봅니다. 백링크 수와 검색 순위는 유료 데이터가 필요해 상담 때 별도 리포트로 안내해 드립니다.</p></details>
+</section>
+</div>
+<script src="https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@6e5aeed/site/decisionlab-home/diag/report.js" defer></script>
