@@ -53,10 +53,12 @@ function hdr_(r, k) { var h = r.getAllHeaders ? r.getAllHeaders() : r.getHeaders
 function audit_(url) {
   var m = url.match(/^(https?):\/\/([^\/]+)/), origin = m[0], host = m[2];
   var alt = /^www\./.test(host) ? host.slice(4) : 'www.' + host, root = host.replace(/^www\./, '');
+  // blogspot.com 같은 하위 주소는 www 주소가 없어 요청하면 SSL 오류로 진단 전체가 멈춘다
+  var hasAlt = /^www\./.test(host) || host.split('.').length === (/\.(co|or|go|re|pe|ne|ac)\.kr$/.test(host) ? 3 : 2);
   var dns = 'https://dns.google/resolve?type=TXT&name=';
   var rs = UrlFetchApp.fetchAll([
     req_(url), req_(origin + '/robots.txt'), req_(origin + '/llms.txt'), req_(origin + '/llms-full.txt'), req_(origin + '/sitemap.xml'),
-    req_('http://' + host + '/', false), req_('https://' + alt + '/', false), req_(url, false),
+    req_('http://' + host + '/', false), req_(hasAlt ? 'https://' + alt + '/' : url, false), req_(url, false),
     { url: dns + '_dmarc.' + root, muteHttpExceptions: true }, { url: dns + root, muteHttpExceptions: true }
   ]);
   var page = rs[0];
@@ -79,7 +81,7 @@ function audit_(url) {
     url: url, ms: 0, bytes: page.getBlob().getBytes().length, xrobots: hdr_(page, 'x-robots-tag'),
     robots: txt_(rs[1]), llms: txt_(rs[2]), llmsFull: txt_(rs[3]), sitemap: txt_(rs[4]),
     httpRedirect: { code: rs[5].getResponseCode(), loc: hdr_(rs[5], 'location') },
-    altHost: { host: alt, code: rs[6].getResponseCode(), loc: hdr_(rs[6], 'location') },
+    altHost: hasAlt ? { host: alt, code: rs[6].getResponseCode(), loc: hdr_(rs[6], 'location') } : null,
     chain: chain, dmarc: dnsTxt(rs[8]), spf: dnsTxt(rs[9]), sample: sample
   });
 }
