@@ -34,3 +34,13 @@ console.log('ok');
   }
   console.log('speed ok');
 }
+
+// 학습 로봇만 막으면 AI 검색 로봇 허용은 통과, 검색 로봇을 막으면 감점
+{
+  const base = '<html lang="ko"><head><title>t</title></head><body><h1>x</h1></body></html>';
+  const st = (robots) => analyze(base, { url: 'https://a.com/', robots }).items.find((i) => i.id === 'aibots').st;
+  assert.equal(st('User-agent: GPTBot\nDisallow: /\n\nUser-agent: Google-Extended\nDisallow: /\n\nUser-agent: ClaudeBot\nDisallow: /'), 'pass');
+  assert.notEqual(st('User-agent: OAI-SearchBot\nDisallow: /'), 'pass');
+  assert.equal(analyze(base, { url: 'https://a.com/', robots: '' }).items.find((i) => i.id === 'llms').area, 'ref');
+  console.log('bots ok');
+}

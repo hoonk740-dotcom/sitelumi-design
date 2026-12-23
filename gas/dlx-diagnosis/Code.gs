@@ -6,7 +6,10 @@
 ================================================= */
 
 var UA = 'Mozilla/5.0 (compatible; DecisionLabAudit/2.0; +https://www.decisionlabx.com/p/diagnosis.html)';
-var BOTS = [['Googlebot', '구글 검색'], ['Yeti', '네이버 검색'], ['GPTBot', 'ChatGPT 학습'], ['OAI-SearchBot', 'ChatGPT 검색'], ['ChatGPT-User', 'ChatGPT 열람'], ['ClaudeBot', 'Claude'], ['PerplexityBot', 'Perplexity'], ['Google-Extended', 'Gemini']];
+// 검색·답변에 쓰이는 로봇만 점수에 넣는다(SEARCH). 학습 전용(GPTBot·ClaudeBot·Google-Extended)은 표에만 보인다:
+// OpenAI 공식 - ChatGPT 검색 노출은 OAI-SearchBot이 정함 / 구글 공식 - Google-Extended 차단은 AI 개요 노출과 무관
+var BOTS = [['Googlebot', '구글 검색'], ['Yeti', '네이버 검색'], ['Bingbot', '빙·Copilot 검색'], ['OAI-SearchBot', 'ChatGPT 검색'], ['ChatGPT-User', 'ChatGPT 열람'], ['Claude-SearchBot', 'Claude 검색'], ['PerplexityBot', 'Perplexity 검색'], ['GPTBot', 'ChatGPT 학습'], ['ClaudeBot', 'Claude 학습'], ['Google-Extended', 'Gemini 학습']];
+var SEARCH_AI = /^(Bingbot|OAI-SearchBot|ChatGPT-User|Claude-SearchBot|PerplexityBot)$/;
 var AREAS = [['technical', '색인·기술', 16], ['onpage', '온페이지 SEO', 16], ['performance', '속도·성능', 14], ['naver', '네이버·국내', 11], ['aeo', 'AEO 답변', 10], ['geo', 'GEO AI 인용', 9], ['usability', '사용성·모바일', 8], ['links', '링크', 6], ['social', '소셜', 5], ['local', '로컬', 5]];
 
 function doGet(e) {
@@ -156,7 +159,7 @@ function analyze(html, env) {
   var iframes = (body.match(/<(iframe|frame|embed|object)\b/gi) || []).length;
   var siteName = ogSite || (orgs[0] && orgs[0].name) || title.split(/\s[|\-–·:]\s/)[0] || host;
   var bots = BOTS.map(function (b) { return { ua: b[0], label: b[1], allowed: env.robots === undefined ? null : !botBlocked_(env.robots || '', b[0]) }; });
-  var aiBlocked = bots.filter(function (b) { return b.allowed === false && !/Googlebot|Yeti/.test(b.ua); });
+  var aiBlocked = bots.filter(function (b) { return b.allowed === false && SEARCH_AI.test(b.ua); });
   var locs = (String(env.sitemap || '').match(/<loc>/g) || []).length, lastmod = (String(env.sitemap || '').match(/<lastmod>([^<]{10})/g) || []).map(function (s) { return s.slice(9); }).sort().pop() || '';
 
   var items = [];
@@ -212,7 +215,7 @@ function analyze(html, env) {
 
   // ⑥ GEO
   add('ref', 'llms', 'llms.txt (참고 · 구글 검색은 사용 안 함)', env.llms === undefined ? NA : env.llms || env.llmsFull ? true : W, (env.llms ? 'llms.txt 있음' : 'llms.txt 없음') + (env.llmsFull ? ' · llms-full.txt 있음' : ''), '/llms.txt', '사이트 요약과 주요 페이지를 적은 /llms.txt 를 두면 AI가 구조를 빨리 파악합니다. (구글은 2026년 6월 공식 문서에서 검색·AI 개요에 쓰지 않는다고 밝힘. 점수에는 넣지 않는 참고 항목)', 1, 1, llmsDraft_(siteName, desc[0] || '', origin, inner));
-  add('geo', 'aibots', 'AI 검색 로봇 허용', env.robots === undefined ? NA : !aiBlocked.length ? true : aiBlocked.length > 2 ? false : W, aiBlocked.length ? aiBlocked.map(function (b) { return b.ua; }).join(', ') + ' 차단' : '주요 AI 로봇 모두 허용', 'GPTBot·OAI-SearchBot·ClaudeBot·PerplexityBot·Google-Extended 허용', 'AI 답변에 나오려면 AI 검색 로봇을 막지 마세요.', 3, 1);
+  add('geo', 'aibots', 'AI 검색 로봇 허용', env.robots === undefined ? NA : !aiBlocked.length ? true : aiBlocked.length > 2 ? false : W, aiBlocked.length ? aiBlocked.map(function (b) { return b.ua; }).join(', ') + ' 차단' : '주요 AI 로봇 모두 허용', 'Bingbot·OAI-SearchBot·ChatGPT-User·Claude-SearchBot·PerplexityBot 허용 (학습 로봇 차단은 점수 무관)', 'AI 답변에 나오려면 AI 검색 로봇을 막지 마세요. 학습만 막고 싶으면 GPTBot·ClaudeBot·Google-Extended만 차단하세요.', 3, 1);
   var ratio = Math.round(text.length / Math.max(1, html.length) * 100);
   add('geo', 'ssr', '스크립트 없이 읽히는 본문', text.length >= 500 ? true : false, text.length.toLocaleString() + '자 · HTML 대비 글 ' + ratio + '%', 'JS 실행 전 본문 500자 이상', '글이 스크립트로만 그려지면 대부분의 AI 로봇이 읽지 못합니다.', 3, 3);
   var eeat = ['author', 'publisher', 'dateModified', 'sameAs'].filter(function (k) { return ldAll.indexOf('"' + k + '"') >= 0; });
