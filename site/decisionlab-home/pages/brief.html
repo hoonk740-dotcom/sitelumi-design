@@ -1,0 +1,172 @@
+<!-- title: 홈페이지 제작 의뢰서 - AI 추천 최적화 홈페이지 상담 정보 입력 -->
+<!-- description: 검색·AI 추천 진단 항목에 맞춰 업체 정보, 목표, 상품, 검색어, 자주 묻는 질문을 적으면 디씨젼랩이 기획서를 만들어 드립니다. 방문·비대면 상담 때도 이 양식을 씁니다. -->
+<!-- 화면 동작은 diag/brief.js (jsDelivr). 접수는 디씨젼랩 접수 GAS(ask)로 보내 관리자페이지 접수함에 쌓인다. ?mode=staff 는 상담용(요청서 복사 버튼) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@9bae509/site/decisionlab-home/diag/report.css" />
+<style>
+.dgb fieldset{border:1px solid var(--dl-line,#e2e8e5);border-radius:18px;padding:18px 20px 8px;margin:0 0 16px;background:#fff}
+.dgb legend{font-weight:800;padding:0 8px;font-size:1.05em}
+.dgb legend small{display:block;font-weight:500;color:var(--dl-sub,#5b6662);font-size:.8em}
+.dgb .f{display:grid;gap:4px;margin:0 0 14px}
+.dgb .f > span{font-weight:700;font-size:.93em}
+.dgb .f > span em{font-style:normal;color:#b42318}
+.dgb .f small{color:var(--dl-sub,#5b6662);font-size:.82em}
+.dgb input[type=text],.dgb input[type=tel],.dgb input[type=email],.dgb input[type=date],.dgb select,.dgb textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--dl-line,#e2e8e5);border-radius:12px;font:inherit;font-size:16px;background:#fff;color:var(--dl-ink,#111816)}
+.dgb textarea{min-height:92px;resize:vertical;line-height:1.6}
+.dgb input:focus-visible,.dgb select:focus-visible,.dgb textarea:focus-visible{outline:3px solid rgba(13,122,95,.3);border-color:var(--dl-point,#0d7a5f)}
+.dgb .two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.dgb .chips{display:flex;flex-wrap:wrap;gap:8px}
+.dgb .chips label{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1.5px solid var(--dl-line,#e2e8e5);border-radius:999px;cursor:pointer;font-size:.92em}
+.dgb .chips input{accent-color:var(--dl-point,#0d7a5f)}
+.dgb .chips label:has(input:checked){border-color:var(--dl-point,#0d7a5f);background:#e8f5f0}
+.dgb .diag{padding:14px 16px;border-radius:14px;background:var(--dl-bg,#f5f7f6);font-size:.9em;margin:0 0 16px}
+.dgb .diag[hidden],.dgb .staff[hidden],.dgb .done[hidden]{display:none}
+.dgb .hp{position:absolute;left:-9999px}
+.dgb .done{padding:20px;border-radius:18px;background:#e8f5f0;margin:16px 0}
+.dgb .done pre{white-space:pre-wrap;word-break:break-all;max-height:360px;overflow:auto;background:#fff;border-radius:12px;padding:14px;font-size:.85em}
+@media (max-width:640px){.dgb .two{grid-template-columns:1fr}}
+</style>
+
+<div class="dgx dgb" id="dgbApp" data-intake="https://script.google.com/macros/s/AKfycbzcRM7Tpexe8vIsD-BTCnt72o-e69Cq4voBpXonPnlOytdi_noXjs1RqwghNKMhJSV8xA/exec" data-gas="https://script.google.com/macros/s/AKfycbzEiAb8a-k5cXXuBZH-yVZGeCNmLMbpUaqAnpi88PZf5CR3fqZxiv9WSemf7016vWFSQA/exec">
+<p>아래 내용을 적어 주시면 디씨젼랩이 시장·경쟁을 조사하고 <b>검색·AI 추천 진단 기준에 맞춘 기획서</b>를 만들어 디씨젼랩 글로 보내 드립니다. 모르는 칸은 비워 두셔도 됩니다. 상담 때 함께 채웁니다. 5~10분 걸립니다.</p>
+
+<div class="diag" id="dgbDiag" hidden></div>
+
+<form id="dgbForm" novalidate>
+<input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
+<fieldset class="staff" id="dgbStaff" hidden>
+  <legend>상담 정보 <small>상담할 때만 보이는 칸</small></legend>
+  <div class="chips" role="radiogroup" aria-label="상담 방식">
+    <label><input type="radio" name="via" value="방문 상담" /> 방문 상담</label>
+    <label><input type="radio" name="via" value="비대면 상담" /> 비대면 상담 (전화·화상·메신저)</label>
+  </div>
+  <label class="f" style="margin-top:12px"><span>상담 메모</span><textarea name="memo" placeholder="현장에서 들은 이야기, 분위기, 결정이 필요한 것"></textarea></label>
+</fieldset>
+
+<fieldset>
+  <legend>1. 업체 정보 <small>검색엔진·AI가 실제 업체인지 확인하는 정보 (로컬·GEO)</small></legend>
+  <div class="two">
+    <label class="f"><span>상호 <em>*</em></span><input type="text" name="name" required autocomplete="organization" /></label>
+    <label class="f"><span>업종 <em>*</em></span><input type="text" name="biz" required placeholder="예) 해수온천·사우나" /></label>
+    <label class="f"><span>지역 <em>*</em></span><input type="text" name="area" required placeholder="예) 인천 남동구" /></label>
+    <label class="f"><span>매장 대표번호</span><input type="tel" name="storeTel" placeholder="손님이 거는 번호" /></label>
+  </div>
+  <label class="f"><span>도로명 주소</span><input type="text" name="addr" autocomplete="street-address" /></label>
+  <div class="two">
+    <label class="f"><span>영업시간</span><input type="text" name="hours" placeholder="예) 매일 06:00~22:00, 둘째 화 휴무" /></label>
+    <label class="f"><span>지금 홈페이지 주소</span><input type="text" name="url" inputmode="url" placeholder="없으면 비워 두세요" /></label>
+  </div>
+  <label class="f"><span>네이버 플레이스·지도 주소</span><input type="text" name="place" inputmode="url" /></label>
+  <label class="f"><span>공식 SNS·블로그 주소</span><textarea name="sns" placeholder="인스타그램, 네이버 블로그, 유튜브 등 한 줄에 하나"></textarea></label>
+</fieldset>
+
+<fieldset>
+  <legend>2. 홈페이지 목표 <small>무엇을 늘리고 싶은지에 따라 첫 화면과 버튼이 달라집니다</small></legend>
+  <div class="f"><span>가장 늘리고 싶은 것</span>
+    <div class="chips">
+      <label><input type="checkbox" name="goal" value="전화" /> 전화</label>
+      <label><input type="checkbox" name="goal" value="예약" /> 예약</label>
+      <label><input type="checkbox" name="goal" value="방문" /> 방문</label>
+      <label><input type="checkbox" name="goal" value="상담 신청" /> 상담 신청</label>
+      <label><input type="checkbox" name="goal" value="견적 문의" /> 견적 문의</label>
+      <label><input type="checkbox" name="goal" value="온라인 판매" /> 온라인 판매</label>
+    </div>
+  </div>
+  <label class="f"><span>주로 오는 손님</span><input type="text" name="who" placeholder="예) 주말 가족 손님, 40~60대 단골" /></label>
+  <label class="f"><span>손님이 고르기 전에 걱정하는 것</span><textarea name="worry" placeholder="예) 주차, 가격, 청결, 예약이 되는지"></textarea></label>
+</fieldset>
+
+<fieldset>
+  <legend>3. 상품·가격 <small>가격과 숫자는 AI가 그대로 인용하는 사실입니다 (AEO·GEO)</small></legend>
+  <label class="f"><span>대표 상품·서비스 3개와 가격</span><textarea name="items" placeholder="예) 해수온천 입장 성인 12,000원 / 찜질방 포함 15,000원 / 가족탕 1시간 40,000원"></textarea></label>
+  <label class="f"><span>여기를 고르는 이유와 증명할 자료</span><textarea name="proof" placeholder="예) 지하 800m 천연 해수, 수질 검사 성적서, 2003년부터 운영, 방송 출연"></textarea><small>자격·인증·수상·운영 연수·수치처럼 확인할 수 있는 것</small></label>
+</fieldset>
+
+<fieldset>
+  <legend>4. 검색·AI 노출 <small>이 답이 제목, 질문형 섹션, FAQ, 구조화 데이터가 됩니다 (SEO·AEO)</small></legend>
+  <label class="f"><span>손님이 검색할 것 같은 말 (5개까지)</span><textarea name="keywords" placeholder="예) 인천 해수온천, 남동구 찜질방, 가족탕 예약"></textarea></label>
+  <label class="f"><span>손님이 자주 묻는 질문 (5개까지)</span><textarea name="faq" placeholder="예) 주차되나요? / 아이도 들어갈 수 있나요? / 수건 주나요?"></textarea><small>답을 알면 같이 적어 주세요. 홈페이지 FAQ와 AI 답변용 문장이 됩니다.</small></label>
+</fieldset>
+
+<fieldset>
+  <legend>5. 기능 <small>필요한 것만 고르세요</small></legend>
+  <div class="chips">
+    <label><input type="checkbox" name="feat" value="전화 버튼" /> 전화 버튼</label>
+    <label><input type="checkbox" name="feat" value="상담·문의 폼" /> 상담·문의 폼</label>
+    <label><input type="checkbox" name="feat" value="예약" /> 예약</label>
+    <label><input type="checkbox" name="feat" value="카카오톡 채널" /> 카카오톡 채널</label>
+    <label><input type="checkbox" name="feat" value="견적 계산" /> 견적 계산</label>
+    <label><input type="checkbox" name="feat" value="지도·오시는 길" /> 지도·오시는 길</label>
+    <label><input type="checkbox" name="feat" value="사진 갤러리" /> 사진 갤러리</label>
+    <label><input type="checkbox" name="feat" value="소식·블로그 글" /> 소식·블로그 글</label>
+    <label><input type="checkbox" name="feat" value="결제·쇼핑" /> 결제·쇼핑</label>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>6. 자료와 취향</legend>
+  <div class="f"><span>지금 있는 자료</span>
+    <div class="chips">
+      <label><input type="checkbox" name="assets" value="로고" /> 로고</label>
+      <label><input type="checkbox" name="assets" value="매장·작업 사진" /> 매장·작업 사진</label>
+      <label><input type="checkbox" name="assets" value="영상" /> 영상</label>
+      <label><input type="checkbox" name="assets" value="인증·수상 자료" /> 인증·수상 자료</label>
+      <label><input type="checkbox" name="assets" value="기존 홍보물" /> 기존 홍보물</label>
+    </div>
+  </div>
+  <label class="f"><span>좋아하는 사이트 (1~2개)</span><input type="text" name="like" placeholder="주소나 이름" /></label>
+  <label class="f"><span>피하고 싶은 느낌</span><input type="text" name="avoid" placeholder="예) 너무 화려한 것, 어두운 색" /></label>
+</fieldset>
+
+<fieldset>
+  <legend>7. 운영</legend>
+  <div class="two">
+    <label class="f"><span>제작 방식</span>
+      <select name="platform"><option value="">추천받기</option><option>블로그스팟 (서버비 0원, 섹션별 수정 쉬움)</option><option>타사 호스팅 (Vercel)</option><option>아임웹</option></select></label>
+    <label class="f"><span>희망 플랜</span>
+      <select name="plan"><option value="">상담 후 결정</option><option>무료</option><option>99,000원</option><option>199,000원</option><option>299,000원</option><option>맞춤 549,000원</option></select></label>
+    <label class="f"><span>오픈 희망일</span><input type="date" name="open" /></label>
+    <label class="f"><span>내용은 누가 고치나요?</span>
+      <select name="editor"><option value="">아직 모름</option><option>사장님이 직접</option><option>디씨젼랩에 맡김</option></select></label>
+  </div>
+  <div class="f"><span>도메인</span>
+    <div class="chips">
+      <label><input type="radio" name="domain" value="있음" /> 있음</label>
+      <label><input type="radio" name="domain" value="없음" /> 없음</label>
+      <label><input type="radio" name="domain" value="모름" /> 모름</label>
+    </div>
+  </div>
+  <div class="f"><span>기획서·제작 보고서를 디씨젼랩 글로 공개해도 될까요?</span>
+    <div class="chips">
+      <label><input type="radio" name="publish" value="공개 가능" /> 공개 가능</label>
+      <label><input type="radio" name="publish" value="가격·매출 등 일부 숨김" /> 일부 숨김</label>
+      <label><input type="radio" name="publish" value="공개 불가 (파일로만)" /> 공개 불가</label>
+    </div>
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend>8. 연락받을 분 <small>요청서와 따로 보관하며 기획서에는 넣지 않습니다</small></legend>
+  <div class="two">
+    <label class="f"><span>이름 <em>*</em></span><input type="text" name="contact" required autocomplete="name" /></label>
+    <label class="f"><span>휴대폰 <em>*</em></span><input type="tel" name="phone" required autocomplete="tel" /></label>
+  </div>
+  <label class="f"><span>이메일</span><input type="email" name="email" autocomplete="email" /></label>
+  <div class="chips" style="margin:0 0 14px"><label><input type="checkbox" name="agree" /> 상담과 기획을 위한 개인정보 수집·이용에 동의합니다 (필수)</label></div>
+</fieldset>
+
+<button type="submit" class="dgx-btn" id="dgbBtn">의뢰서 보내기</button>
+<p class="dgx-msg" id="dgbMsg" role="status" aria-live="polite"></p>
+</form>
+
+<div class="done" id="dgbDone" hidden>
+  <h2 id="dgbDoneH" tabindex="-1">의뢰서를 잘 받았습니다</h2>
+  <p id="dgbDoneP"></p>
+  <div class="staff" id="dgbCopyBox" hidden>
+    <p><b>상담용</b> · 아래 요청서를 복사해 클로드에 붙여 넣으면 조사 → 기획서 발행 → 제작이 시작됩니다.</p>
+    <button type="button" class="dgx-btn is-sm" id="dgbCopy">요청서 복사</button>
+    <pre id="dgbText"></pre>
+  </div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@9bae509/site/decisionlab-home/diag/brief.js" defer></script>
