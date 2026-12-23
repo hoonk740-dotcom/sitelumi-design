@@ -13,6 +13,7 @@ var AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-U
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.ping) return out_({ ok: true, ping: 1 });
+  if (p.a === 'speed') return out_(speed_(normUrl_(p.url || '')));
   var url = normUrl_(p.url || '');
   if (!url) return out_({ ok: false, msg: '주소를 http:// 또는 https:// 로 시작하게 적어 주세요.' });
   var cache = CacheService.getScriptCache(), key = 'a1:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, url));
@@ -23,6 +24,22 @@ function doGet(e) {
   var s = JSON.stringify(res);
   if (res.ok && s.length < 90000) cache.put(key, s, 21600);
   return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* 모바일 속도: Google PageSpeed API. 키는 프로젝트 설정 → 스크립트 속성 PSI_KEY 에만 둔다 (페이지에 노출 안 됨) */
+function speed_(url) {
+  if (!url) return { ok: false, msg: 'bad url' };
+  var key = PropertiesService.getScriptProperties().getProperty('PSI_KEY');
+  if (!key) return { ok: false, nokey: 1 };
+  var cache = CacheService.getScriptCache(), ck = 's1:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, url));
+  var hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?category=performance&strategy=mobile&url=' + encodeURIComponent(url) + '&key=' + encodeURIComponent(key), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return { ok: false, code: r.getResponseCode() };
+  var lh = JSON.parse(r.getContentText()).lighthouseResult, a = lh.audits;
+  var res = { ok: true, perf: Math.round(lh.categories.performance.score * 100), lcp: a['largest-contentful-paint'].displayValue, cls: a['cumulative-layout-shift'].displayValue };
+  cache.put(ck, JSON.stringify(res), 21600);
+  return res;
 }
 
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
