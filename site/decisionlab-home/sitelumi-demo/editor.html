@@ -17,6 +17,20 @@ button { cursor: pointer; }
 a { color: var(--ed-key); }
 .ed-boot { display: flex; align-items: center; justify-content: center; min-height: 100vh; color: var(--ed-sub); }
 .ed-hide { display: none !important; }
+.ed-tpls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+.ed-tpl-pick { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.ed-tpl-pick img { display: block; width: 100%; height: auto; margin-bottom: 10px; border: 1px solid var(--ed-line); border-radius: 12px; background: #fff; }
+.ed-tpl-pick b { display: block; font-size: 16px; font-weight: 600; }
+.ed-tpl-pick small { display: block; font-size: 13px; color: var(--ed-sub); }
+.ed-tpl-pick:hover img { border-color: #9CA3AF; }
+.ed-tpl-pick:focus-visible { outline: 2px solid var(--ed-key); outline-offset: 4px; border-radius: 12px; }
+.ed-tpl.is-on img { outline: 3px solid var(--ed-key); outline-offset: -1px; }
+.ed-tpl .ed-link { min-height: 44px; padding: 0; font-size: 13px; }
+.ed-tplbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px; border-bottom: 1px solid var(--ed-line); background: #fff; }
+.ed-tplbar p { flex: 1 1 220px; margin: 0; } .ed-tplbar span { font-size: 13px; color: var(--ed-sub); }
+.ed-tplview .ed-wiz-pv { display: flex; flex-direction: column; position: static; height: calc(100vh - 64px); }
+.ed-wiz-body:has(.ed-tpls) { max-width: 1080px; }
+@media (min-width: 720px) { .ed-tpls { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px 16px; } }
 
  
 .ed-field { display: block; margin: 0 0 14px; }
@@ -2202,7 +2216,7 @@ a.ed-btn.is-main { color: #fff; }
     clearTimeout(pvTimer);
     pvTimer = setTimeout(function () {
       var f = document.getElementById('ed-pv-frame'); if (!f) return;
-      var site = S.view === 'wizard' || S.view === 'demoDone' ? S.wiz.site : S.site; if (!site) return;
+      var site = S.view === 'wizard' || S.view === 'demoDone' || S.view === 'tplView' ? S.wiz.site : S.site; if (!site) return;
       var pg = previewPage(), path = shellPath(site, pg), sh = S.demo ? '' : S.shells && S.shells[path], key = pg + '|' + (S.css || '').length + '|' + (sh ? 'shell' : 'plain');
       var d = null; try { d = f.contentDocument; } catch (e) {}
        
@@ -2307,7 +2321,7 @@ a.ed-btn.is-main { color: #fff; }
   }
   window.addEventListener('resize', function () { fitPc(); });
   function previewHtml(withPages) {
-    var site = S.view === 'wizard' || S.view === 'demoDone' ? S.wiz.site : S.site, cur = previewPage();
+    var site = S.view === 'wizard' || S.view === 'demoDone' || S.view === 'tplView' ? S.wiz.site : S.site, cur = previewPage();
     var opts = withPages && site ? (site.pages || []).filter(function (p) { return !p.hidden; }).map(function (p) {
       return '<option value="' + esc(p.id) + '"' + (p.id === cur ? ' selected' : '') + '>' + esc(p.id === 'home' ? '홈' : p.title) + '</option>';
     }).join('') : '';
@@ -2401,11 +2415,11 @@ a.ed-btn.is-main { color: #fff; }
       drawPreview(true);
       return;
     }
-    var html = S.view === 'setup' ? viewSetup() : S.view === 'login' ? viewLogin() : S.view === 'reset' ? viewReset() : S.view === 'wizard' ? viewWizard() : S.view === 'demoDone' ? viewDemoDone() : S.view === 'edit' ? viewEdit() : '<div class="ed-boot">잠시만요…</div>';
+    var html = S.view === 'setup' ? viewSetup() : S.view === 'login' ? viewLogin() : S.view === 'reset' ? viewReset() : S.view === 'wizard' ? viewWizard() : S.view === 'demoDone' ? viewDemoDone() : S.view === 'tplView' ? viewTpl() : S.view === 'edit' ? viewEdit() : '<div class="ed-boot">잠시만요…</div>';
     $app.innerHTML = html + (S.sheet ? sheetHtml() : S.lockAsk ? lockHtml() : '');
     $app.__view = S.view;
     $app.querySelectorAll('textarea').forEach(grow);
-    if ((S.view === 'wizard' || S.view === 'demoDone') && S.wiz.site) drawPreview(true);
+    if ((S.view === 'wizard' || S.view === 'demoDone' || S.view === 'tplView') && S.wiz.site) drawPreview(true);
     if (S.view === 'edit') drawPreview(true);
   }
 
@@ -2491,7 +2505,67 @@ a.ed-btn.is-main { color: #fff; }
   }
 
    
-  var WSTEPS = ['industry', 'name', 'contact', 'hours', 'services', 'strengths', 'contacts', 'owner', 'skin', 'hero', 'card', 'done'];
+  /* 대표 템플릿 10종: 업종 76개는 모두 이 가운데 하나로 이어집니다. s 는 미리보기용 예시 가게 (실제 업체 아님) */
+  var TEMPLATES = [
+    { id: 'salon', name: '살롱', who: '미용실·네일·피부관리', skin: 'atelier', hero: 'split', ind: ['hair', 'nail', 'skin', 'lash', 'waxing', 'massage', 'barber'],
+      s: { name: '모아 헤어', area: '연수동', tagline: '손질이 쉬운 머리를 만듭니다. 한 분씩 예약으로만 봅니다.', services: [['커트', '25,000원'], ['뿌리 염색', '60,000원부터'], ['셋팅 펌', '120,000원부터']], strengths: ['1:1 맞춤', '경력', '주차 편리'] } },
+    { id: 'bistro', name: '식당', who: '식당·주점·배달·반찬', skin: 'bistro', hero: 'menu', ind: ['restaurant', 'pub', 'delivery', 'catering'],
+      s: { name: '들녘 밥상', area: '구월동', tagline: '아침마다 솥밥을 짓고 반찬은 그날 만듭니다.', services: [['솥밥 정식', '13,000원'], ['제육 솥밥', '15,000원'], ['된장찌개', '9,000원']], strengths: ['합리적 가격', '주차 편리', '친절'] } },
+    { id: 'cafe', name: '카페', who: '카페·베이커리·꽃집', skin: 'film', hero: 'frame', ind: ['cafe', 'bakery', 'florist'],
+      s: { name: '오후 로스터리', area: '용산', tagline: '매주 볶은 원두로 천천히 내립니다.', services: [['핸드드립', '6,000원'], ['라떼', '5,500원'], ['구운 디저트', '4,000원부터']], strengths: ['친절', '주차 편리', '합리적 가격'] } },
+    { id: 'campus', name: '학원', who: '학원·공부방·과외', skin: 'campus', hero: 'sign', ind: ['academy', 'study', 'english', 'music', 'art', 'taekwondo', 'coding', 'tutor'],
+      s: { name: '바른 수학', area: '청라', tagline: '한 반 여섯 명, 틀린 문제는 그날 다시 풉니다.', services: [['중등 수학', '주 3회'], ['고등 수학', '주 3회'], ['방학 특강', '별도 안내']], strengths: ['1:1 맞춤', '경력', '꼼꼼한 사후 관리'] } },
+    { id: 'clinic', name: '의원', who: '의원·치과·한의원·약국', skin: 'care', hero: 'notice', ind: ['clinic', 'dental', 'oriental', 'pharmacy', 'vet', 'physio'],
+      s: { name: '맑은 치과', area: '부평', tagline: '검사 결과를 화면으로 함께 보고 설명합니다.', services: [['정기 검진', ''], ['충치 치료', ''], ['스케일링', '']], strengths: ['경력', '전문 장비', '주차 편리'] } },
+    { id: 'build', name: '시공', who: '인테리어·도배·설비·전기', skin: 'blueprint', hero: 'sign', ind: ['interior', 'wallpaper', 'tile', 'plumbing', 'electric', 'window', 'painting', 'printshop'],
+      s: { name: '온결 인테리어', area: '남동구', tagline: '실측부터 마감까지 한 팀이 맡습니다.', services: [['아파트 전체 시공', '실측 후 견적'], ['주방·욕실', '실측 후 견적'], ['상가 시공', '실측 후 견적']], strengths: ['경력', '꼼꼼한 사후 관리', '합리적 가격'] } },
+    { id: 'service', name: '출장 서비스', who: '청소·이사·수리·자동차', skin: 'handy', hero: 'sign', ind: ['cleaning', 'moving', 'laundry', 'repair', 'locksmith', 'pest', 'aircon', 'phone', 'demolition', 'carrepair', 'carwash', 'tire', 'tint', 'cargo'],
+      s: { name: '한결 청소', area: '인천', tagline: '입주 전 청소, 약속한 시간에 도착합니다.', services: [['입주 청소', '평당 12,000원부터'], ['이사 청소', '평당 13,000원부터'], ['에어컨 청소', '80,000원부터']], strengths: ['당일 가능', '전문 장비', '합리적 가격'] } },
+    { id: 'office', name: '사무소', who: '세무·법률·보험·부동산', skin: 'lawfirm', hero: 'sign', ind: ['tax', 'law', 'labor', 'judicial', 'realestate', 'insurance', 'consulting', 'admin', 'loan'],
+      s: { name: '정담 세무회계', area: '연수구', tagline: '매달 숫자를 쉬운 말로 설명합니다.', services: [['기장 대리', '월 100,000원부터'], ['종합소득세 신고', '상담 후 안내'], ['법인 설립 상담', '상담 후 안내']], strengths: ['경력', '꼼꼼한 사후 관리', '1:1 맞춤'] } },
+    { id: 'fit', name: '운동', who: '헬스·필라테스·요가·골프', skin: 'coach', hero: 'sign', ind: ['gym', 'pilates', 'yoga', 'golf', 'swim', 'martial'],
+      s: { name: '스텝업 짐', area: '논현동', tagline: '처음 오시면 자세부터 봅니다.', services: [['1:1 PT 10회', '550,000원'], ['헬스 3개월', '180,000원'], ['그룹 수업', '월 90,000원']], strengths: ['1:1 맞춤', '전문 장비', '주차 편리'] } },
+    { id: 'stay', name: '공간·공방', who: '숙박·공방·사진·반려동물·단체', skin: 'retreat', hero: 'magazine', ind: ['pension', 'guesthouse', 'camping', 'rental', 'craft', 'photo', 'tailor', 'petgroom', 'pethotel', 'petshop', 'religion'],
+      s: { name: '숲결 스테이', area: '강화', tagline: '하루 두 팀만 받는 조용한 집입니다.', services: [['숲방 2인', '140,000원부터'], ['마당방 4인', '190,000원부터'], ['바비큐', '20,000원']], strengths: ['친절', '주차 편리', '1:1 맞춤'] } }
+  ];
+  var TPL_IMG = 'https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@539c79c57ee01b147cb3b0ca639cab2d7e54da65/site/decisionlab-home/sitelumi-demo/tpl/';
+  function tplOf(ind) { return TEMPLATES.filter(function (t) { return t.ind.indexOf(ind) >= 0; })[0]; }
+  function tplById(id) { return TEMPLATES.filter(function (t) { return t.id === id; })[0]; }
+  function tplPick(ind) { var t = tplOf(ind), a = S.wiz.a; a.industry = ind; a.skin = t ? t.skin : ''; a.hero = t ? t.hero : ''; S.wiz.site = null; }
+  /* sv 4의 배수 = 왼쪽 정렬 배치. bigtype(푸터 큰 상호)는 긴 상호가 잘리고 상호가 두 번 나와 뺍니다 */
+  function tplFx(site) { var F = site.fx = site.fx || {}; F.sv = 4; F.footer = (F.footer || []).filter(function (k) { return k !== 'bigtype'; }); }
+  function tplGrid() {
+    var cur = tplOf(S.wiz.a.industry);
+    return '<div class="ed-tpls">' + TEMPLATES.map(function (t) {
+      return '<div class="ed-tpl' + (cur === t ? ' is-on' : '') + '"><button type="button" class="ed-tpl-pick" data-act="wtpl" data-v="' + t.id + '" aria-pressed="' + (cur === t) + '">' +
+        '<img src="' + TPL_IMG + t.id + '.webp" alt="' + esc(t.name) + ' 템플릿 첫 화면" width="390" height="488" loading="lazy">' +
+        '<b>' + esc(t.name) + '</b><small>' + esc(t.who) + '</small></button>' +
+        '<button type="button" class="ed-link" data-act="wtplview" data-v="' + t.id + '">전체 화면 미리보기</button></div>';
+    }).join('') + '</div>';
+  }
+  /* 예시 가게로 완성된 화면을 바로 보여 줍니다 (저장되지 않음) */
+  function tplView(id) {
+    var t = tplById(id); if (!t) { S.view = 'wizard'; draw(); return; }
+    var a = newWizard().a, s = t.s; S.wiz.tpl = id;
+    a.industry = t.ind[0]; a.skin = t.skin; a.hero = t.hero; a.name = s.name; a.area = s.area; a.phone = '032-000-0000'; a.tagline = s.tagline; a.strengths = s.strengths.slice();
+    a.services = s.services.map(function (x) { return { name: x[0], price: x[1] }; });
+    var keep = S.wiz.a; S.wiz.a = a; busy('템플릿을 그리는 중…');
+    api({ a: 'demoDraft', answers: wizAnswers() }).then(function (r) {
+      busy(''); S.wiz.a = keep;
+      if (!r.ok) { S.err = r.error; S.view = 'wizard'; draw(); return; }
+      S.wiz.site = r.site; tplFx(r.site); r.site.style.skin = t.skin; r.site.style.hero = t.hero;
+      if (r.site.sections.hero) r.site.sections.hero.data.image = NEEDS_PHOTO[t.hero] ? TPL_IMG + 'photo-' + t.id + '.webp' : '';
+      S.view = 'tplView'; S.device = window.innerWidth < 700 ? 'm' : 'pc'; window.scrollTo(0, 0); draw();
+    });
+  }
+  function viewTpl() {
+    var t = tplById(S.wiz.tpl), i = TEMPLATES.indexOf(t), nx = TEMPLATES[(i + 1) % TEMPLATES.length];
+    return '<div class="ed-wiz ed-tplview"><div class="ed-tplbar"><button class="ed-btn is-small" data-act="tplback">템플릿 목록</button><p><b>' + esc(t.name) + '</b> <span>' + esc(t.who) + ' · 예시 가게로 채운 화면입니다</span></p>' +
+      '<button class="ed-btn is-small" data-act="wtplview" data-v="' + nx.id + '">다음: ' + esc(nx.name) + '</button><button class="ed-btn is-main is-small" data-act="tpluse" data-v="' + t.id + '">이 템플릿으로 시작</button></div>' +
+      '<div class="ed-wiz-pv">' + previewHtml(false) + '</div></div>';
+  }
+
+  var WSTEPS = ['industry', 'name', 'contact', 'hours', 'services', 'strengths', 'contacts', 'owner', 'skin', 'card', 'done'];
   function newWizard() {
     return { step: 0, site: null, fam: '', q: '', a: {
       industry: '', name: '', nameEn: '', area: '', years: '', staff: '', phone: '', address: '', email: '',
@@ -2503,7 +2577,7 @@ a.ed-btn.is-main { color: #fff; }
   }
   function wizCheck() {
     var a = S.wiz.a, st = WSTEPS[S.wiz.step];
-    if (st === 'industry' && !a.industry) return '업종을 골라 주세요.';
+    if (st === 'industry' && !a.industry) return '템플릿을 골라 주세요.';
     if (st === 'name' && (!a.name.trim() || !a.area.trim())) return '상호와 지역을 넣어 주세요.';
     if (st === 'contact' && !a.phone.trim()) return '손님이 연락할 전화번호를 넣어 주세요.';
     return '';
@@ -2513,12 +2587,9 @@ a.ed-btn.is-main { color: #fff; }
     var D = (S.boot.defaults || {})[a.industry] || {};
     var head = function (t, d) { return '<h1 class="ed-h2">' + esc(t) + '</h1><p class="ed-sub">' + esc(d) + '</p>'; };
     if (st === 'industry') {
-      var fams = S.boot.industries || {}, q = (w.q || '').trim();
-      body = head('어떤 가게인가요?', '업종에 맞는 페이지 구성과 기본 문구를 만들어 드립니다.') +
-        '<input class="ed-input" placeholder="업종 검색 (예: 미용실, 세무사)" data-wiz="q" value="' + esc(w.q) + '">' +
-        '<div class="ed-chips" style="margin-top:12px"><button class="ed-chip' + (!w.fam ? ' is-on' : '') + '" data-act="wfam" data-v="">전체</button>' +
-        Object.keys(fams).map(function (f) { return '<button class="ed-chip' + (w.fam === f ? ' is-on' : '') + '" data-act="wfam" data-v="' + f + '">' + esc(fams[f].name) + '</button>'; }).join('') + '</div>' +
-        '<div class="ed-ind-list" id="ed-ind-list">' + indList() + '</div>' +
+      var cur = tplOf(a.industry);
+      body = head('템플릿을 골라 주세요', '대표 템플릿 10종입니다. 고르면 업종에 맞는 페이지 구성과 기본 문구가 채워집니다.') + tplGrid() +
+        (cur ? '<h3 class="ed-h3" id="ed-tpl-ind">어떤 업종인가요?</h3><div class="ed-chips">' + cur.ind.map(function (x) { var I = findInd(x); return I ? '<button class="ed-chip' + (a.industry === x ? ' is-on' : '') + '" data-act="wind" data-v="' + x + '">' + esc(I.name) + '</button>' : ''; }).join('') + '</div>' : '') +
         (S.demo ? '' : '<details class="ed-card" style="margin-top:16px"><summary style="cursor:pointer;font-weight:700">만든 내용·접수 내용 불러오기</summary>' +
         '<p class="ed-help">「내 사이트 만들어 보기」에서 복사한 코드, 또는 관리자 모드 접수 글의 「편집기용 데이터 복사」 내용을 붙여 넣으면 모든 단계가 채워져요.</p>' +
         '<textarea class="ed-input" id="ed-import" rows="4" style="font-family:monospace;font-size:12px" placeholder="{&quot;industry&quot;:…}"></textarea>' +
@@ -2561,10 +2632,7 @@ a.ed-btn.is-main { color: #fff; }
         field('w:owner', T, '대표자 이름', a.owner) + field('w:role', T, '명함 직함 (예: 원장, 대표 세무사)', a.role) +
         field('w:bizNo', T, '사업자등록번호', a.bizNo, null, '000-00-00000') + field('w:parking', TA, '주차 안내', a.parking);
     } else if (st === 'skin') {
-      body = head('디자인 스타일', '오른쪽(휴대폰은 위쪽) 미리보기에서 바로 확인하세요. 업종 추천이 기본으로 골라져 있어요.') + skinGrid(a.skin, D.skin, 'wskin') +
-        '<h3 class="ed-h3">대표색</h3>' + colorPicker(a.color, 'wcolor');
-    } else if (st === 'hero') {
-      body = head('첫 화면 모양', '사진이 필요한 모양은 사진을 넣기 전까지 "간판" 모양으로 보입니다.') + heroGrid(a.hero, D.hero, 'whero');
+      body = head('대표색', '간판이나 로고에 쓰는 색을 고르세요. 오른쪽(휴대폰은 위쪽) 미리보기에 바로 보입니다.') + colorPicker(a.color, 'wcolor');
     } else if (st === 'card') {
       var defStyle = cardDefault(w.site, 'style');
       body = head('모바일 명함 모양', '홈페이지와 같은 색으로 만들어집니다. 손님에게 홈페이지 대신 명함 주소를 보낼 수 있어요.') + cardStyleGrid(a.card.style, defStyle, 'wcard');
@@ -2575,7 +2643,7 @@ a.ed-btn.is-main { color: #fff; }
         '<p class="ed-help">디자인: ' + esc((R.SKINS[a.skin || D.skin] || {}).name || '') + ' · 첫 화면: ' + esc((HERO_NAMES[a.hero || D.hero] || [''])[0]) + ' · 명함: ' + esc((R.CARD_STYLES[a.card.style || cardDefault(w.site, 'style')] || {}).name || '') + '</p></div>' +
         '<p class="ed-help" style="margin-top:14px">만든 뒤에도 편집기에서 모든 문구·사진·순서를 바꿀 수 있습니다.</p>';
     }
-    var pv = (st === 'skin' || st === 'hero' || st === 'card') && w.site;
+    var pv = (st === 'skin' || st === 'card') && w.site;
     return '<div class="ed-wiz"><div class="ed-wiz-top"><div class="ed-wiz-progress"><i style="width:' + Math.round((w.step + 1) / n * 100) + '%"></i></div>' +
       '<p class="ed-wiz-meta"><span>' + (S.demo ? '내 사이트 만들어 보기 · 체험 (저장되지 않아요)' : '처음 세팅') + '</span><span>' + (w.step + 1) + ' / ' + n + '</span></p></div>' +
       '<div class="ed-wiz-grid' + (pv ? ' has-preview' : '') + '"><div class="ed-wiz-body">' + (S.err ? '<p class="ed-err" role="alert">' + esc(S.err) + '</p>' : '') + body + '</div>' +
@@ -3466,7 +3534,7 @@ a.ed-btn.is-main { color: #fff; }
   function wizSiteSync() {
     var w = S.wiz; if (!w.site) return;
     var D = (S.boot.defaults || {})[w.a.industry] || {};
-    w.site.style.skin = w.a.skin || D.skin; w.site.style.hero = w.a.hero || D.hero; w.site.style.color = w.a.color || '';
+    w.site.style.skin = w.a.skin || D.skin; w.site.style.hero = w.a.hero || D.hero; w.site.style.color = w.a.color || ''; tplFx(w.site);
     w.site.sections.card.data.style = w.a.card.style || '';
   }
   function wizAnswers() {
@@ -3534,7 +3602,11 @@ a.ed-btn.is-main { color: #fff; }
         return;
        
       case 'wfam': w.fam = v; dirty = false; break;
-      case 'wind': w.a.industry = v; w.site = null; w.a.skin = ''; w.a.hero = ''; dirty = false; break;
+      case 'wind': tplPick(v); dirty = false; break;
+      case 'wtpl': tplPick(tplById(v).ind[0]); dirty = false; setTimeout(function () { var x = document.getElementById('ed-tpl-ind'); if (x) x.scrollIntoView({ block: 'center' }); }, 60); break;
+      case 'wtplview': tplView(v); return;
+      case 'tplback': w.site = null; S.view = 'wizard'; dirty = false; window.scrollTo(0, 0); break;
+      case 'tpluse': tplPick(tplById(v).ind[0]); S.view = 'wizard'; w.step = 1; dirty = false; window.scrollTo(0, 0); break;
       case 'whours':
         var H = v === 'std' ? { mon: '10:00-20:00', tue: '10:00-20:00', wed: '10:00-20:00', thu: '10:00-20:00', fri: '10:00-20:00', sat: '10:00-18:00', sun: '휴무' }
           : v === 'all' ? { mon: '10:00-21:00', tue: '10:00-21:00', wed: '10:00-21:00', thu: '10:00-21:00', fri: '10:00-21:00', sat: '10:00-21:00', sun: '10:00-21:00' }
@@ -3986,7 +4058,7 @@ a.ed-btn.is-main { color: #fff; }
   Promise.all([api({ a: 'boot' }), api({ a: 'themeCss' })]).then(function (rs) {
     S.boot = rs[0].ok ? rs[0] : { industries: {}, strengths: [], defaults: {}, ver: '?' };
     S.css = rs[1].ok ? rs[1].css : '';
-    if (window.SL_DEMO) { S.demo = true; S.view = 'wizard'; S.wiz = newWizard(); draw(); return; }   
+    if (window.SL_DEMO) { S.demo = true; S.view = 'wizard'; S.wiz = newWizard(); draw(); if (window.SL_T && tplById(SL_T)) tplView(SL_T); return; }   
     if (!S.boot.hasAdmin && rs[0].ok) { S.view = 'setup'; S.setup = { step: 1 }; draw(); if (/^\d{6}$/.test(window.SL_SETUP || '')) setupGo(SL_SETUP); return; }
     if (S.tok) {
       api({ a: 'whoami' }).then(function (r) { if (r.ok) loadSite(); else { S.tok = ''; lsSet('slTok', ''); S.view = 'login'; draw(); } });
