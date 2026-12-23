@@ -200,6 +200,8 @@
 .aiv-mark.n{background:var(--nob);color:var(--no)}
 .aiv-mark.e{background:var(--soft);color:var(--mute)}
 .aiv-quote{margin:0;padding:14px 18px;border:1px solid var(--line);background:var(--soft);border-radius:12px;white-space:pre-wrap;font-size:.92em}
+.aiv-src{margin:6px 0 0;font-size:.8em;color:var(--mute)}
+.aiv-src a,.aiv-quote a{color:var(--k);text-decoration:underline}
 .aiv-quote mark{background:#fff1b8;color:inherit;padding:0 2px;border-radius:3px}
 .aiv-wait{padding:22px;border:1.5px dashed var(--line);border-radius:18px;background:var(--soft)}
 .aiv-wait ol{margin:.6em 0 0;padding-left:1.4em}

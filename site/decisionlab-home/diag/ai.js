@@ -1,7 +1,8 @@
 /* 디씨젼랩 AI 검색 노출 진단 화면 (/p/ai-visibility.html, #aivApp data-gas=진단 서버 주소)
-   진단 서버 ?a=ai 가 실제 AI 엔진(ChatGPT·Gemini)에 업종 질문을 묻고 센 결과를 그린다.
+   진단 서버 ?a=ai 가 ChatGPT(웹 검색 켬)에 업종 질문을 묻고 센 결과를 그린다.
    엔진 키가 아직 없으면 서버가 ready:false 와 질문 목록만 주므로 「연결 준비 중」 화면을 보여 준다.
-   AI 답변·업체 이름은 외부 글이라 모두 textContent로만 넣는다. */
+   AI 답변·업체 이름은 외부 글이라 모두 textContent로만 넣는다.
+   인용 출처는 눌러 볼 수 있는 링크로 보여야 한다 (OpenAI 웹 검색 표시 조건). */
 (function () {
   'use strict';
   var D = document, app = D.getElementById('aivApp');
@@ -20,7 +21,7 @@
   }
   function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
   function norm(u) { u = (u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { var x = new URL(u); return /\./.test(x.hostname) ? x.href : ''; } catch (e) { return ''; } }
-  function plain(t) { return String(t || '').replace(/\*\*|__|`/g, '').replace(/^#{1,4}\s*/gm, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1'); }
+  function link(url, txt) { return /^https?:\/\//i.test(url) ? el('a', null, txt, { href: url, target: '_blank', rel: 'nofollow noopener noreferrer' }) : D.createTextNode(txt); }
   function bars(list, max, usName) {
     var ul = el('ul', 'aiv-bars');
     list.forEach(function (x) {
@@ -31,20 +32,26 @@
     });
     return ul;
   }
-  // 답변 글 안의 우리 이름에 형광 표시 (텍스트 노드로만 조립)
-  function marked(text, names) {
+  // 답변 글: 마크다운 기호는 빼고, 인용 링크는 살리고, 우리 이름에 형광 표시 (노드로만 조립)
+  function answer(text, names) {
     var box = el('blockquote', 'aiv-quote'), list = names.filter(function (n) { return n && n.length >= 2; });
-    if (!list.length) { box.textContent = text; return box; }
-    var re = new RegExp('(' + list.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'gi');
-    String(text).split(re).forEach(function (part, i) { box.appendChild(i % 2 ? el('mark', null, part) : D.createTextNode(part)); });
+    var re = list.length && new RegExp('(' + list.map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')', 'gi');
+    var put = function (t) {
+      t = t.replace(/\*\*|__|`/g, '').replace(/^#{1,4}\s*/gm, '');
+      (re ? t.split(re) : [t]).forEach(function (part, i) { if (part) box.appendChild(i % 2 ? el('mark', null, part) : D.createTextNode(part)); });
+    };
+    String(text).split(/(\[[^\]]+\]\(https?:\/\/[^)\s]+\))/).forEach(function (part, i) {
+      if (!(i % 2)) return put(part);
+      var m = part.match(/^\[([^\]]+)\]\((.+)\)$/); box.appendChild(link(m[2], m[1]));
+    });
     return box;
   }
 
   function waiting(j) {
     var host = j.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
     var w = el('section', 'aiv-wait', null, { 'aria-labelledby': 'aivH0' });
-    add(w, el('span', 'dgx-kick', 'AI 엔진 연결 준비 중'), el('h2', null, 'AI에 물어볼 질문은 준비됐습니다', { id: 'aivH0' }),
-      el('p', null, '이 진단은 ChatGPT·Gemini에 아래 질문을 실제로 물어, 답변에 ' + (j.brand || host) + '이(가) 나오는지와 대신 어느 업체가 나오는지 셉니다. 지금은 AI 엔진 연결을 마무리하는 중이라 질문만 먼저 보여 드립니다.'));
+    add(w, el('span', 'dgx-kick', 'AI 연결 준비 중'), el('h2', null, '아직 AI에 물어볼 수 없습니다', { id: 'aivH0' }),
+      el('p', null, '이 진단은 ChatGPT에 아래 질문을 물어, 답변에 「' + (j.brand || host) + '」 이름이 나오는지와 대신 어느 업체가 나오는지 셉니다. 아직 AI 연결 전이라 실제 결과는 나오지 않고, 물어볼 질문만 미리 보여 드립니다.'));
     var ol = el('ol'); j.questions.forEach(function (q) { ol.appendChild(el('li', null, q)); }); w.appendChild(ol);
     var cta = el('div', 'dgx-cta');
     add(cta, el('a', 'dgx-btn', '무료 구조 진단 먼저 받기', { href: '/p/diagnosis.html?url=' + encodeURIComponent(j.url) }), el('a', 'dgx-btn is-line', 'AI 노출 진단 상담 신청', { href: '/p/brief.html?from=ai&url=' + encodeURIComponent(j.url) }));
@@ -56,22 +63,22 @@
     rep.textContent = '';
     if (!j || !j.ok) { msg.textContent = (j && j.msg) || '진단하지 못했어요. 잠시 뒤 다시 해 주세요.'; return; }
     if (!j.ready) { waiting(j); rep.hidden = false; return; }
-    var host = j.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), dom = host.replace(/^www\./, '').split('/')[0], brand = j.brand || host;
+    var host = j.url.replace(/^https?:\/\//, '').replace(/\/$/, ''), dom = j.host || host.replace(/^www\./, '').split('/')[0], brand = j.brand || host;
     var names = {}; j.engines.forEach(function (e) { names[e.id] = e.name; });
     var hits = j.perEngine.reduce(function (s, e) { return s + e.hit; }, 0), n = j.answered, top = j.competitors[0];
-    var on = j.engines.filter(function (e) { return e.on; }), off = j.engines.filter(function (e) { return !e.on; });
+    var on = j.engines.filter(function (e) { return e.on; });
     var date = (j.at || '').slice(0, 10);
 
     // 1. 요약
     var p1 = el('section', 'dgx-pg', null, { 'aria-labelledby': 'aivH1' }), head = el('div', 'aiv-head'), who = el('div'), chips = el('div', 'aiv-chips');
     add(who, el('span', 'dgx-kick', '01 · AI 답변 속 내 업체'), el('h2', null, brand, { id: 'aivH1' }), el('small', null, host));
     add(chips, el('span', hits ? 'good' : 'bad', '언급 ' + hits + '/' + n + '건'), el('span', j.score >= 55 ? 'good' : 'bad', '종합 ' + j.score + '점 · ' + j.grade), el('span', null, '질문 ' + j.questions.length + '개 × ' + on.map(function (e) { return e.name; }).join('·') + ' · ' + date));
-    off.forEach(function (e) { chips.appendChild(el('span', null, e.name + ' 연결 전')); });
+    if (j.answered < j.asked) chips.appendChild(el('span', 'bad', '응답 못 받은 질문 ' + (j.asked - j.answered) + '개 제외'));
     add(head, who, chips);
     var loss = el('p', 'aiv-loss');
-    add(loss, D.createTextNode('「' + j.questions[0] + '」 같은 질문에 AI가 한 답 ' + n + '건 중 ' + brand + '이(가) 나온 답은 '), el('em', hits ? 'ok' : null, hits + '건'), D.createTextNode('입니다.'));
+    add(loss, D.createTextNode('「' + j.questions[0] + '」 같은 질문에 AI가 한 답 ' + n + '건 중 「' + brand + '」 이름이 나온 답은 '), el('em', hits ? 'ok' : null, hits + '건'), D.createTextNode('입니다.'));
     if (top) add(loss, D.createTextNode(' 가장 자주 나온 곳은 ' + top.name + '(' + top.n + '건)입니다.'));
-    add(p1, head, loss);
+    add(p1, head, loss, el('p', 'dgx-hint', '답변에서 찾은 이름: ' + (j.names || [brand]).join(', ') + '. 실제 상호와 다르면 위 「업체 이름·질문 직접 정하기」에 이름을 적고 다시 진단하세요.'));
 
     var two = el('div', 'dgx-two'), ca = el('div', 'dgx-card'), cb = el('div', 'dgx-card');
     var t = el('table'), tb = el('tbody'), tr0 = el('tr');
@@ -87,9 +94,8 @@
     add(two, ca, cb); p1.appendChild(two);
 
     if (j.cites.length) {
-      var cc = el('div', 'dgx-card'), ours = 0;
-      j.rows.forEach(function (r) { r.cells.forEach(function (c) { if ((c.cites || []).some(function (d) { return d.indexOf(dom) >= 0; })) ours++; }); });
-      add(cc, el('h3', null, 'AI가 근거로 인용한 사이트'), bars([{ name: dom, n: ours }].concat(j.cites.slice(0, 7)), Math.max(ours, j.cites[0].n), dom), el('p', 'dgx-hint', 'AI는 이 사이트들의 글을 읽고 답을 만들었습니다. 여기에 내 업체 정보가 있으면 답변에 나올 가능성이 커집니다.'));
+      var cc = el('div', 'dgx-card'), ours = j.ownCites || 0;
+      add(cc, el('h3', null, 'AI가 근거로 인용한 사이트'), bars([{ name: dom, n: ours }].concat(j.cites.slice(0, 7)), Math.max(ours, j.cites[0].n), dom), el('p', 'dgx-hint', 'AI가 답변에 출처로 단 사이트와 그 답변 수입니다. 이런 곳에 내 업체 정보가 있는지 먼저 확인해 보세요.'));
       add(p1, el('div', null, null, { style: 'height:14px' }), cc);
     }
     rep.appendChild(p1);
@@ -109,6 +115,7 @@
           td.appendChild(el('span', 'aiv-mark ' + (c.hit ? 'y' : 'n'), c.hit ? (c.rank ? c.rank + '위로 언급' : '언급') : '언급 없음'));
           var ol = el('ol'); (c.names || []).slice(0, 6).forEach(function (x, i) { ol.appendChild(el('li', c.rank === i + 1 ? 'us' : null, x)); });
           if (ol.children.length) td.appendChild(ol);
+          if ((c.src || []).length) { var sp1 = el('p', 'aiv-src', '출처 '); c.src.forEach(function (x, i) { if (i) sp1.appendChild(D.createTextNode(' · ')); sp1.appendChild(link(x.url, x.d)); }); td.appendChild(sp1); }
         }
         tr.appendChild(td);
       });
@@ -117,7 +124,7 @@
     add(qt, add(el('thead'), qh), qb);
     add(p2, add(el('div', 'dgx-tablewrap'), qt));
     if (j.sample) {
-      add(p2, el('h3', null, 'AI가 실제로 한 답변', { style: 'margin-top:22px' }), el('p', 'dgx-hint', (names[j.sample.engine] || '') + ' · 「' + j.sample.q + '」'), marked(plain(j.sample.text) + (j.sample.text.length >= 700 ? ' …' : ''), [brand, dom.split('.')[0]]));
+      add(p2, el('h3', null, 'AI가 실제로 한 답변', { style: 'margin-top:22px' }), el('p', 'dgx-hint', (names[j.sample.engine] || '') + ' · 「' + j.sample.q + '」'), answer(j.sample.text + (j.sample.more ? '\n… (뒷부분 생략)' : ''), j.names || [brand]));
     }
     rep.appendChild(p2);
 
@@ -132,7 +139,7 @@
     ].forEach(function (x) { var li = el('li'); add(li, el('b', null, x[0]), el('p', null, x[1])); todo.appendChild(li); });
     var cta = el('div', 'dgx-cta');
     add(cta, el('a', 'dgx-btn', '이대로 고치는 기획 받기 (의뢰서)', { href: '/p/brief.html?from=ai&url=' + encodeURIComponent(j.url) }), el('a', 'dgx-btn is-line', '무료 구조 진단', { href: '/p/diagnosis.html?url=' + encodeURIComponent(j.url) }));
-    add(p3, todo, cta, el('p', 'dgx-note', 'AI 답변은 물을 때마다 조금씩 달라집니다. 이 결과는 ' + date + '에 한 번 물은 값이며, 같은 입력은 6시간 동안 같은 결과를 보여 줍니다. 점수는 답변마다 목록 1위 100점, 한 칸 내려갈 때마다 15점 감점(최저 40점), 목록 밖 언급 60점, 언급 없음 0점을 평균한 값입니다. 입력한 주소는 저장하지 않습니다. · 디씨젼랩 decisionlabx.com'));
+    add(p3, todo, cta, el('p', 'dgx-note', '이 결과는 OpenAI API의 ChatGPT 모델에 웹 검색을 켜고 ' + date + '에 질문마다 한 번씩 물은 값입니다. 물을 때마다 답이 달라지고, 로그인한 ChatGPT 앱의 답과도 다를 수 있습니다. 같은 입력은 6시간 동안 같은 결과를 보여 줍니다. 점수는 답변마다 목록 1위 100점, 한 칸 내려갈 때마다 15점 감점(최저 40점), 목록 밖 언급·출처 인용 60점, 언급 없음 0점을 평균한 값입니다(디씨젼랩 기준). · 디씨젼랩 decisionlabx.com'));
     rep.appendChild(p3);
     rep.hidden = false;
   }
