@@ -11,6 +11,9 @@
   var q = new URLSearchParams(location.search), staff = q.get('mode') === 'staff', diag = null;
   if (staff) $('dgbStaff').hidden = false;
   if (q.get('url')) form.url.value = q.get('url');
+  // 사이트루미 체험에서 넘어온 템플릿 (?tpl=cafe&ind=bakery)
+  var ind = /^[a-z]{2,16}$/.test(q.get('ind') || '') ? q.get('ind') : '';
+  if (q.get('tpl')) [].forEach.call(form.elements.tpl, function (x) { if (x.value.indexOf('(' + q.get('tpl') + ')') > 0) x.checked = true; });
 
   // 진단 결과 붙이기
   var ST = { fail: '즉시 조치', warn: '보완' };
@@ -38,12 +41,12 @@
   function brief() {
     var d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     var L = ['[제작 의뢰서] ' + val('name'), '접수일 ' + today + ' \u00b7 방식 ' + (val('via') || '고객 직접 입력') + (q.get('from') ? ' \u00b7 경로 ' + q.get('from') : ''), ''];
-    L.push('## 1. 업체 (로컬·GEO)', line('상호', val('name')), line('업종', val('biz')), line('지역', val('area')), line('매장 대표번호', val('storeTel')), line('도로명 주소', val('addr')), line('영업시간', val('hours')), line('지금 홈페이지', val('url')), line('플레이스·지도', val('place')), line('공식 SNS·블로그', val('sns')), '');
+    L.push('## 1. 업체 (로컬·GEO)', line('상호', val('name')), line('업종', val('biz')), line('지역', val('area')), line('매장 대표번호', val('storeTel')), line('도로명 주소', val('addr')), line('영업시간', val('hours')), line('주차', val('parking')), line('한 줄 소개', val('intro')), line('사업자 정보', val('bizinfo')), line('지금 홈페이지', val('url')), line('플레이스·지도', val('place')), line('공식 SNS·블로그', val('sns')), '');
     L.push('## 2. 목표', line('늘리고 싶은 것', val('goal')), line('주요 손님', val('who')), line('손님 걱정', val('worry')), '');
     L.push('## 3. 상품·가격·근거 (AEO·GEO 사실)', line('대표 상품·가격', val('items')), line('고르는 이유·증명 자료', val('proof')), '');
     L.push('## 4. 검색·AI 노출 (SEO·AEO)', line('검색어', val('keywords')), line('자주 묻는 질문', val('faq')), '');
     L.push('## 5. 기능', line('필요 기능', val('feat')), '');
-    L.push('## 6. 자료·취향', line('있는 자료', val('assets')), line('좋아하는 사이트', val('like')), line('피할 느낌', val('avoid')), '');
+    L.push('## 6. 디자인·자료', line('템플릿', val('tpl') || '추천받기'), line('업종코드', ind), line('대표색', val('color')), line('있는 자료', val('assets')), line('좋아하는 사이트', val('like')), line('피할 느낌', val('avoid')), '');
     L.push('## 7. 운영', line('제작 방식', val('platform') || '추천받기'), line('희망 플랜', val('plan') || '상담 후 결정'), line('오픈 희망일', val('open')), line('고칠 사람', val('editor')), line('도메인', val('domain')), line('디씨젼랩 공개', val('publish')), '');
     if (val('memo')) L.push('## 상담 메모', val('memo'), '');
     if (diag) {
@@ -56,7 +59,7 @@
       });
       L.push('');
     }
-    L.push('→ decisionlab-web-skills: 조사(RS) → 기획서(PL) 디씨젼랩 발행 → 블로그스팟 섹션별 가젯 모듈로 기본 페이지 제작 (디자인은 검색 최적화 후 다듬기)');
+    L.push('→ decisionlab-web-skills 1일 제작: 조사(RS) → 기획서(PL) → 시안(DS) → 제작·검수 → 보고서(RP), 디씨젼랩 글로 의뢰인 확인');
     return L.join('\n');
   }
 
