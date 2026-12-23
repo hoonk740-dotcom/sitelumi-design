@@ -1,16 +1,16 @@
 <!-- 01 AI 추천 진단 띠 (홈 맨 위, 첫 화면 HTML24 바로 앞 가젯). 주소를 받아 /p/diagnosis.html?url= 로 넘김. 스크립트 글자는 \u 이스케이프 (블로거가 · … 를 엔티티로 바꿈) -->
 <style>
-.dgx-strip{padding:18px 0 20px;background:linear-gradient(180deg,#eef7f3,#fff);border-bottom:1px solid var(--dl-line,#e2e8e5);word-break:keep-all}
+.dgx-strip{padding:calc(var(--dl-head,72px) + 16px) 0 20px;background:#141310;border-bottom:1px solid rgba(255,255,255,.08);color:#fff;word-break:keep-all}
 .dgx-strip .in{max-width:1200px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;align-items:center}
-.dgx-strip .t{font-weight:800;font-size:clamp(18px,2.2vw,24px);line-height:1.35;margin:0 0 4px;color:var(--dl-ink,#111816);text-wrap:balance}
-.dgx-strip .t em{font-style:normal;color:var(--dl-point,#0d7a5f)}
-.dgx-strip p{margin:0 0 4px;color:var(--dl-sub,#5b6662);font-size:.92em}
+.dgx-strip .t{font-weight:800;font-size:clamp(18px,2.2vw,24px);line-height:1.35;margin:0 0 4px;color:#fff;text-wrap:balance}
+.dgx-strip .t em{font-style:normal;color:var(--dl-point-l,#34b38a)}
+.dgx-strip p{margin:0 0 4px;color:rgba(255,255,255,.72);font-size:.92em}
 .dgx-strip form{display:flex;gap:8px}
-.dgx-strip input{flex:1 1 auto;min-width:0;min-height:52px;padding:0 16px;border:1.5px solid var(--dl-line,#e2e8e5);border-radius:14px;font:inherit;font-size:16px;background:#fff;color:var(--dl-ink,#111816)}
-.dgx-strip input:focus-visible{outline:3px solid rgba(13,122,95,.3);border-color:var(--dl-point,#0d7a5f)}
+.dgx-strip input{flex:1 1 auto;min-width:0;min-height:52px;padding:0 16px;border:1.5px solid transparent;border-radius:14px;font:inherit;font-size:16px;background:#fff;color:var(--dl-ink,#111816)}
+.dgx-strip input:focus-visible{outline:3px solid rgba(52,179,138,.55);border-color:var(--dl-point-l,#34b38a)}
 .dgx-strip button{flex:none;min-height:52px;padding:0 20px;border:0;border-radius:14px;background:var(--dl-point,#0d7a5f);color:#fff;font:inherit;font-weight:800;cursor:pointer;transition:background .2s}
 .dgx-strip button:hover{background:var(--dl-point-d,#095c47)}
-.dgx-strip .msg{min-height:1.3em;margin-top:4px;font-size:.85em;color:#b42318}
+.dgx-strip .msg{min-height:1.3em;margin-top:4px;font-size:.85em;color:#ffb4ab}
 .dgx-strip .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:860px){.dgx-strip .in{grid-template-columns:1fr;gap:12px}}
 @media (max-width:420px){.dgx-strip form{flex-direction:column}}
