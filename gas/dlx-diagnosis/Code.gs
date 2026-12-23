@@ -211,7 +211,7 @@ function analyze(html, env) {
   add('aeo', 'tldr', '요약·핵심 정리 블록', tldr ? true : W, tldr ? '있음' : '없음', '요약 제목 1개', '페이지 위나 아래에 「한눈에 보기」 같은 요약을 두세요.', 1, 1);
 
   // ⑥ GEO
-  add('geo', 'llms', 'llms.txt', env.llms === undefined ? NA : env.llms || env.llmsFull ? true : W, (env.llms ? 'llms.txt 있음' : 'llms.txt 없음') + (env.llmsFull ? ' · llms-full.txt 있음' : ''), '/llms.txt', '사이트 요약과 주요 페이지를 적은 /llms.txt 를 두면 AI가 구조를 빨리 파악합니다. (효과는 아직 검증 중인 신호)', 1, 1, llmsDraft_(siteName, desc[0] || '', origin, inner));
+  add('ref', 'llms', 'llms.txt (참고 · 구글 검색은 사용 안 함)', env.llms === undefined ? NA : env.llms || env.llmsFull ? true : W, (env.llms ? 'llms.txt 있음' : 'llms.txt 없음') + (env.llmsFull ? ' · llms-full.txt 있음' : ''), '/llms.txt', '사이트 요약과 주요 페이지를 적은 /llms.txt 를 두면 AI가 구조를 빨리 파악합니다. (구글은 2026년 6월 공식 문서에서 검색·AI 개요에 쓰지 않는다고 밝힘. 점수에는 넣지 않는 참고 항목)', 1, 1, llmsDraft_(siteName, desc[0] || '', origin, inner));
   add('geo', 'aibots', 'AI 검색 로봇 허용', env.robots === undefined ? NA : !aiBlocked.length ? true : aiBlocked.length > 2 ? false : W, aiBlocked.length ? aiBlocked.map(function (b) { return b.ua; }).join(', ') + ' 차단' : '주요 AI 로봇 모두 허용', 'GPTBot·OAI-SearchBot·ClaudeBot·PerplexityBot·Google-Extended 허용', 'AI 답변에 나오려면 AI 검색 로봇을 막지 마세요.', 3, 1);
   var ratio = Math.round(text.length / Math.max(1, html.length) * 100);
   add('geo', 'ssr', '스크립트 없이 읽히는 본문', text.length >= 500 ? true : false, text.length.toLocaleString() + '자 · HTML 대비 글 ' + ratio + '%', 'JS 실행 전 본문 500자 이상', '글이 스크립트로만 그려지면 대부분의 AI 로봇이 읽지 못합니다.', 3, 3);
