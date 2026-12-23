@@ -188,7 +188,7 @@
       add(sec, h3, u); road.appendChild(sec);
     });
     var cta = el('div', 'dgx-cta dgx-noprint');
-    add(cta, el('a', 'dgx-btn', '이대로 고치는 기획 받기', { href: '/p/order.html?from=diag&url=' + encodeURIComponent(R.url) }), el('a', 'dgx-btn is-line', 'AI 추천 최적화 홈페이지 상담', { href: '/#contact' }));
+    add(cta, el('a', 'dgx-btn', '이대로 고치는 기획 받기 (의뢰서)', { href: '/p/brief.html?from=diag&url=' + encodeURIComponent(R.url) }), el('a', 'dgx-btn is-line', 'AI 추천 최적화 홈페이지 상담', { href: '/#contact' }));
     add(p6, road, cta, el('p', 'dgx-note', '이 결과지는 페이지 원본 HTML, robots.txt, llms.txt, sitemap.xml, DNS 기록, 페이지 리소스를 외부 AI나 유료 도구 없이 디씨젼랩 자체 규칙으로 점검한 결과입니다. 백링크 수와 검색어 순위처럼 유료 자료가 필요한 항목, 실제 AI 답변 노출 여부는 포함하지 않습니다. 같은 주소의 결과는 6시간 동안 같게 보이며, 입력한 주소는 저장하지 않습니다. · 디씨젼랩 decisionlabx.com'));
     rep.appendChild(p6);
     rep.hidden = false;
