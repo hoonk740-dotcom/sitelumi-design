@@ -1,48 +1,31 @@
 /* =================================================
-   디씨젼랩 AI 추천 진단 서버 (Google Apps Script 웹앱)
-   GET ?url=https://example.com  →  JSON { ok, url, grade, score, cats[], items[], tips[] }
-   - 다른 사이트의 HTML·robots.txt·llms.txt·sitemap.xml 을 읽어 규칙으로 채점한다.
-   - 속도(PageSpeed)는 브라우저가 Google PageSpeed API를 직접 부른다(이 서버는 HTML만).
-   - 결과는 6시간 캐시. 진단한 주소는 저장하지 않는다.
-   배포: 배포 → 새 배포 → 웹 앱 · 실행: 나 · 액세스: 모든 사용자
+   디씨젼랩 AI 추천 진단 서버 v2 (Google Apps Script 웹앱)
+   GET ?url=…            → 10개 영역 규칙 진단 JSON (6시간 캐시, 주소 저장 안 함)
+   GET ?a=speed&url=…     → Google PageSpeed(모바일) 실사용자(CrUX)·실험실 값 (키: 스크립트 속성 PSI_KEY)
+   배포: 배포 → 배포 관리 → 수정 → 새 버전 (주소 그대로)
 ================================================= */
 
-var UA = 'Mozilla/5.0 (compatible; DecisionLabAudit/1.0; +https://www.decisionlabx.com/p/diagnosis.html)';
-var AI_BOTS = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'anthropic-ai', 'Google-Extended', 'PerplexityBot', 'CCBot'];
+var UA = 'Mozilla/5.0 (compatible; DecisionLabAudit/2.0; +https://www.decisionlabx.com/p/diagnosis.html)';
+var BOTS = [['Googlebot', '구글 검색'], ['Yeti', '네이버 검색'], ['GPTBot', 'ChatGPT 학습'], ['OAI-SearchBot', 'ChatGPT 검색'], ['ChatGPT-User', 'ChatGPT 열람'], ['ClaudeBot', 'Claude'], ['PerplexityBot', 'Perplexity'], ['Google-Extended', 'Gemini']];
+var AREAS = [['technical', '색인·기술', 16], ['onpage', '온페이지 SEO', 16], ['performance', '속도·성능', 14], ['naver', '네이버·국내', 11], ['aeo', 'AEO 답변', 10], ['geo', 'GEO AI 인용', 9], ['usability', '사용성·모바일', 8], ['links', '링크', 6], ['social', '소셜', 5], ['local', '로컬', 5]];
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.ping) return out_({ ok: true, ping: 1 });
-  if (p.a === 'speed') return out_(speed_(normUrl_(p.url || '')));
+  if (p.ping) return out_({ ok: true, ping: 2 });
   var url = normUrl_(p.url || '');
+  if (p.a === 'speed') return out_(speed_(url));
   if (!url) return out_({ ok: false, msg: '주소를 http:// 또는 https:// 로 시작하게 적어 주세요.' });
-  var cache = CacheService.getScriptCache(), key = 'a1:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, url));
-  var hit = cache.get(key);
+  var cache = CacheService.getScriptCache(), key = 'a2:' + md5_(url), hit = cache.get(key);
   if (hit && !p.fresh) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
   var res;
   try { res = audit_(url); } catch (err) { res = { ok: false, msg: '사이트를 읽지 못했어요: ' + String(err.message || err).slice(0, 120) }; }
   var s = JSON.stringify(res);
-  if (res.ok && s.length < 90000) cache.put(key, s, 21600);
+  if (res.ok && s.length < 95000) cache.put(key, s, 21600);
   return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
 }
 
-/* 모바일 속도: Google PageSpeed API. 키는 프로젝트 설정 → 스크립트 속성 PSI_KEY 에만 둔다 (페이지에 노출 안 됨) */
-function speed_(url) {
-  if (!url) return { ok: false, msg: 'bad url' };
-  var key = PropertiesService.getScriptProperties().getProperty('PSI_KEY');
-  if (!key) return { ok: false, nokey: 1 };
-  var cache = CacheService.getScriptCache(), ck = 's1:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, url));
-  var hit = cache.get(ck);
-  if (hit) return JSON.parse(hit);
-  var r = UrlFetchApp.fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?category=performance&strategy=mobile&url=' + encodeURIComponent(url) + '&key=' + encodeURIComponent(key), { muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) return { ok: false, code: r.getResponseCode() };
-  var lh = JSON.parse(r.getContentText()).lighthouseResult, a = lh.audits;
-  var res = { ok: true, perf: Math.round(lh.categories.performance.score * 100), lcp: a['largest-contentful-paint'].displayValue, cls: a['cumulative-layout-shift'].displayValue };
-  cache.put(ck, JSON.stringify(res), 21600);
-  return res;
-}
-
 function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function md5_(s) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s)); }
 
 function normUrl_(u) {
   u = String(u).trim();
@@ -51,108 +34,247 @@ function normUrl_(u) {
   var m = u.match(/^(https?):\/\/([^\/?#\s]+)([^\s]*)$/i);
   if (!m || u.length > 400) return '';
   var host = m[2].toLowerCase();
-  if (!/\./.test(host) || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)) return ''; // 내부망 주소는 받지 않는다
+  if (!/\./.test(host) || /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|0\.)/.test(host)) return ''; // 내부망 주소는 받지 않는다
   return m[1].toLowerCase() + '://' + host + (m[3] || '/');
 }
 
+function req_(u, follow) { return { url: u, muteHttpExceptions: true, followRedirects: follow !== false, headers: { 'User-Agent': UA, 'Accept-Language': 'ko,en;q=0.8' } }; }
+function txt_(r) { if (!r || r.getResponseCode() >= 400) return ''; var t = r.getContentText(); return /<html/i.test(t.slice(0, 400)) ? '' : t; } // 없는 파일을 홈으로 돌려주는 사이트
+function hdr_(r, k) { var h = r.getAllHeaders ? r.getAllHeaders() : r.getHeaders(); for (var n in h) if (n.toLowerCase() === k) return [].concat(h[n]).join(','); return ''; }
+
 function audit_(url) {
-  var origin = url.match(/^https?:\/\/[^\/]+/)[0];
-  var reqs = [url, origin + '/robots.txt', origin + '/llms.txt', origin + '/sitemap.xml'].map(function (u) {
-    return { url: u, muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': UA, 'Accept-Language': 'ko,en;q=0.8' } };
-  });
-  var t0 = Date.now(), rs = UrlFetchApp.fetchAll(reqs), ms = Date.now() - t0;
+  var m = url.match(/^(https?):\/\/([^\/]+)/), origin = m[0], host = m[2];
+  var alt = /^www\./.test(host) ? host.slice(4) : 'www.' + host, root = host.replace(/^www\./, '');
+  var dns = 'https://dns.google/resolve?type=TXT&name=';
+  var rs = UrlFetchApp.fetchAll([
+    req_(url), req_(origin + '/robots.txt'), req_(origin + '/llms.txt'), req_(origin + '/llms-full.txt'), req_(origin + '/sitemap.xml'),
+    req_('http://' + host + '/', false), req_('https://' + alt + '/', false), req_(url, false),
+    { url: dns + '_dmarc.' + root, muteHttpExceptions: true }, { url: dns + root, muteHttpExceptions: true }
+  ]);
   var page = rs[0];
   if (page.getResponseCode() >= 400) return { ok: false, msg: '페이지가 ' + page.getResponseCode() + ' 응답을 돌려줬어요. 주소를 확인해 주세요.' };
-  var txt = function (r) { var t = r.getResponseCode() < 400 ? r.getContentText() : ''; return /<html/i.test(t.slice(0, 400)) ? '' : t; }; // 없는 파일을 홈으로 돌려주는 사이트
-  return analyze(page.getContentText(), {
-    url: url, https: /^https:/.test(url), ms: ms, bytes: page.getBlob().getBytes().length,
-    robots: txt(rs[1]), llms: txt(rs[2]), sitemap: /<(urlset|sitemapindex)/i.test(txt(rs[3]))
+  var html = page.getContentText();
+  // 리디렉션 단계 수 (최대 4번까지 따라간다)
+  var chain = [], cur = rs[7], next = url;
+  for (var i = 0; i < 4; i++) {
+    var c = cur.getResponseCode(); chain.push(c);
+    if (c < 300 || c >= 400) break;
+    next = resolve_(next, hdr_(cur, 'location')); if (!next) break;
+    cur = UrlFetchApp.fetch(next, req_(next, false));
+  }
+  var dnsTxt = function (r) { try { return (JSON.parse(r.getContentText()).Answer || []).map(function (a) { return a.data; }).join(' '); } catch (e) { return ''; } };
+  // 내부 링크 5개 표본으로 깨진 링크 확인
+  var inner = links_(html, origin).filter(function (l) { return l.internal; }).map(function (l) { return l.abs; });
+  inner = inner.filter(function (u, i) { return inner.indexOf(u) === i && u !== url; }).slice(0, 5);
+  var sample = inner.length ? UrlFetchApp.fetchAll(inner.map(function (u) { return req_(u); })).map(function (r, i) { return { url: inner[i], code: r.getResponseCode() }; }) : [];
+  return analyze(html, {
+    url: url, ms: 0, bytes: page.getBlob().getBytes().length, xrobots: hdr_(page, 'x-robots-tag'),
+    robots: txt_(rs[1]), llms: txt_(rs[2]), llmsFull: txt_(rs[3]), sitemap: txt_(rs[4]),
+    httpRedirect: { code: rs[5].getResponseCode(), loc: hdr_(rs[5], 'location') },
+    altHost: { host: alt, code: rs[6].getResponseCode(), loc: hdr_(rs[6], 'location') },
+    chain: chain, dmarc: dnsTxt(rs[8]), spf: dnsTxt(rs[9]), sample: sample
   });
 }
 
-/* ===== 채점 (GAS·노드 공용 순수 함수) ===== */
+function resolve_(base, loc) {
+  if (!loc) return '';
+  if (/^https?:\/\//i.test(loc)) return loc;
+  var o = base.match(/^https?:\/\/[^\/]+/)[0];
+  return loc.charAt(0) === '/' ? o + loc : o + '/' + loc;
+}
+
+function links_(html, origin) {
+  var out = [], re = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi, m, host = origin.replace(/^https?:\/\//, '').replace(/^www\./, '');
+  while ((m = re.exec(html))) {
+    var h = (m[1].match(/href=["']([^"'#][^"']*)["']/i) || [])[1];
+    if (!h || /^(mailto|tel|javascript|data):/i.test(h)) continue;
+    var abs = /^https?:/i.test(h) ? h : (/^\/\//.test(h) ? 'https:' + h : resolve_(origin + '/', h));
+    var hh = (abs.match(/^https?:\/\/([^\/?#]+)/i) || [])[1] || '';
+    out.push({ abs: abs, internal: hh.replace(/^www\./, '') === host, text: m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), title: (m[1].match(/(?:title|aria-label)=["']([^"']+)/i) || [])[1] || '' });
+  }
+  return out;
+}
+
+/* ===== 채점 (GAS·노드 공용 순수 함수). 값이 없는 검사는 na(채점 제외) ===== */
 function analyze(html, env) {
-  var strip = function (s) { return s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, ' '); };
-  var body = strip(html);
-  var text = body.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim();
-  var ent = function (s) { return String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).trim(); };
+  var ent = function (s) { return String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).trim(); };
+  var body = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<noscript[\s\S]*?<\/noscript>|<!--[\s\S]*?-->/gi, ' ');
+  var plain = function (s) { return ent(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim(); };
+  var text = plain(body);
   var meta = function (k) {
-    var m = html.match(new RegExp('<meta[^>]+(?:name|property)=["\']' + k + '["\'][^>]*>', 'gi')) || [];
-    return m.map(function (t) { var c = t.match(/content=["']([^"']*)["']/i); return c ? ent(c[1]) : ''; });
+    return (html.match(new RegExp('<meta[^>]+(?:name|property)=["\']' + k + '["\'][^>]*>', 'gi')) || []).map(function (t) { var c = t.match(/content=["']([^"']*)["']/i); return c ? ent(c[1]) : ''; });
   };
+  var px = function (s) { var w = 0; for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) >= 0x1100 ? 2 : 1; return w; };
+  var origin = env.url.match(/^https?:\/\/[^\/]+/)[0], host = origin.replace(/^https?:\/\//, '');
   var title = ent(((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '').replace(/\s+/g, ' '));
-  var desc = meta('description');
-  var heads = (body.match(/<h[1-6][\s>]/gi) || []).map(function (h) { return +h.charAt(2); });
-  var h1 = heads.filter(function (l) { return l === 1; }).length;
-  var skips = heads.filter(function (l, i) { return i && l > heads[i - 1] + 1; }).length;
-  var canon = /<link[^>]+rel=["']canonical["']/i.test(html);
-  var robotsMeta = meta('robots').join(',').toLowerCase();
+  var desc = meta('description'), ogTitle = meta('og:title')[0] || '', ogSite = meta('og:site_name')[0] || '';
+  var heads = [], hre = /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, hm;
+  while ((hm = hre.exec(body))) heads.push({ l: +hm[1], t: plain(hm[2]), i: hm.index, end: hre.lastIndex });
+  var h1 = heads.filter(function (h) { return h.l === 1; });
+  var skips = heads.filter(function (h, i) { return i && h.l > heads[i - 1].l + 1; }).length;
+  var canons = (html.match(/<link[^>]+rel=["']canonical["'][^>]*>/gi) || []).map(function (t) { return (t.match(/href=["']([^"']+)/i) || [])[1] || ''; });
+  var robotsMeta = (meta('robots').join(',') + ',' + (env.xrobots || '')).toLowerCase();
   var lang = (html.match(/<html[^>]+lang=["']([^"']+)/i) || [])[1] || '';
-  var viewport = meta('viewport').length > 0;
-  var lds = [], ldBad = 0;
+  var charset = /<meta[^>]+charset=["']?utf-8/i.test(html) || /charset=utf-8/i.test(html);
+  // 구조화 데이터
+  var ldRaw = [], lds = [], ldBad = 0, ldBadWhy = [], faqQ = [], orgs = [];
   (html.match(/<script[^>]+application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) || []).forEach(function (s) {
-    try { walkLd_(JSON.parse(s.replace(/^<script[^>]*>|<\/script>$/gi, '')), lds); } catch (e) { ldBad++; }
+    var j = s.replace(/^<script[^>]*>|<\/script>$/gi, ''); ldRaw.push(j);
+    try { walk_(JSON.parse(j), function (o) {
+      [].concat(o['@type'] || []).forEach(function (t) { t = String(t); if (lds.indexOf(t) < 0) lds.push(t); if (/Organization|LocalBusiness|Person|Store|Restaurant|Clinic|Spa|HealthAndBeauty|Service/.test(t)) orgs.push(o); });
+      if ([].concat(o['@type'] || []).indexOf('Question') >= 0 && o.name) faqQ.push(String(o.name));
+    }); } catch (e) { ldBad++; ldBadWhy.push(((j.match(/"@type"\s*:\s*"([^"]+)"/) || [])[1] || '?') + (/\/\*|^\s*\/\//m.test(j) ? '(주석 포함)' : /,\s*[}\]]/.test(j) ? '(끝 쉼표)' : '(문법 오류)')); }
   });
+  var ldAll = ldRaw.join(' ');
   var has = function (re) { return lds.some(function (t) { return re.test(t); }); };
   var imgs = body.match(/<img\b[^>]*>/gi) || [];
-  var noAlt = imgs.filter(function (t) { return !/\salt=["'][^"']+["']/i.test(t); }).length;
-  var qHeads = (body.match(/<(h[2-4]|summary|dt)[^>]*>[^<]{4,120}\?\s*<\/(h[2-4]|summary|dt)>/gi) || []).length;
-  var phone = /(tel:|0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}|\+82)/.test(html);
-  var addr = /(시|도)\s?\S{1,10}(구|군|시)\s?\S{1,12}(로|길|동)\s?\d/.test(text) || has(/PostalAddress|LocalBusiness/);
-  var dateSig = /20\d\d[-.년\/]\s?\d{1,2}/.test(text) || /datePublished|dateModified/.test(html);
-  var numbers = (text.match(/\d[\d,.]*\s?(%|원|명|개|건|년|분|초|만|억)/g) || []).length;
-  var blocked = AI_BOTS.filter(function (b) { return botBlocked_(env.robots || '', b); });
-  var ratio = Math.round(text.length / Math.max(1, html.length) * 100);
-  var ogImg = meta('og:image')[0] || '';
+  var noAlt = imgs.filter(function (t) { return !/\salt=["'][^"']+["']/i.test(t); });
+  var noSize = imgs.filter(function (t) { return !(/\swidth=/i.test(t) && /\sheight=/i.test(t)); });
+  var src = function (t) { return ((t.match(/\s(?:data-)?src=["']([^"']+)/i) || [])[1] || '').slice(0, 120); };
+  var links = links_(html, origin), inner = links.filter(function (l) { return l.internal; });
+  var vague = links.filter(function (l) { return !l.title && (!l.text || /^(여기|클릭|click|here|more|더\s?보기|바로가기|자세히|go)$/i.test(l.text)); }).length;
+  var sns = {}; links.forEach(function (l) { var hh = ((l.abs.match(/^https?:\/\/([^\/?#]+)/i) || [])[1] || '').toLowerCase().replace(/^(www|m)\./, ''); var m = hh.match(/^(facebook\.com|instagram\.com|youtube\.com|youtu\.be|linkedin\.com|twitter\.com|x\.com|blog\.naver\.com|pf\.kakao\.com|tiktok\.com|threads\.net)$/); if (m) sns[m[1]] = l.abs; });
+  var snsList = Object.keys(sns).map(function (k) { return sns[k]; });
+  var qWord = /\?|무엇|어떻게|왜|방법|차이|얼마|추천|비용|가요|나요|까요|인가|할까/;
+  var qHeads = heads.filter(function (h) { return h.l >= 2 && h.l <= 4 && qWord.test(h.t); });
+  (body.match(/<(summary|dt)[^>]*>[\s\S]*?<\/(summary|dt)>/gi) || []).forEach(function (s) { var t = plain(s); if (qWord.test(t)) qHeads.push({ t: t, end: body.indexOf(s) + s.length }); });
+  var answered = qHeads.filter(function (q) {
+    var after = body.slice(q.end, q.end + 1500), m = after.match(/<(p|dd|div)\b[^>]*>([\s\S]*?)<\/\1>/i);
+    var t = m ? plain(m[2]) : plain(after).slice(0, 200), first = t.split(/(?<=[.!?。]|다\.)\s/)[0] || t;
+    return t.length >= 40 && first.length <= 150;
+  });
+  var lists = (body.match(/<(ul|ol|table|dl)\b/gi) || []).length;
+  var numbers = (text.match(/\d[\d,.]*\s?(%|원|명|개|건|년|분|초|만|억|mg|㎡|평|km|시간)/g) || []).length;
+  var proofs = (text.match(/기준|출처|인증|조사|측정|분석|통계|자격|등록번호|허가/g) || []).length;
+  var tldr = heads.some(function (h) { return /요약|핵심|정리|한눈에|결론|TL;?DR/i.test(h.t); });
+  var phone = (text.match(/(\+82[\s-]?|0)\d{1,2}[\s.-]?\d{3,4}[\s.-]?\d{4}/) || [])[0] || ((html.match(/tel:([+\d-]+)/i) || [])[1] || '');
+  var addr = (text.match(/[가-힣]+(?:특별시|광역시|도|시)\s?[가-힣]+(?:구|군|시)\s?[가-힣0-9]+(?:로|길|동)\s?\d+[\d-]*/) || [])[0] || '';
+  var bizNo = /\d{3}-\d{2}-\d{5}/.test(text);
+  var mapLink = links.some(function (l) { return /map\.naver\.com|naver\.me|map\.kakao\.com|place\.map\.kakao|kko\.to|google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps/i.test(l.abs); });
+  var emails = (text.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) || []);
+  var ga = /gtag\(|googletagmanager\.com|google-analytics\.com|G-[A-Z0-9]{6,}/.test(html), nlog = /wcs\.naver\.net|wcslog|wcs_add/.test(html);
+  var iframes = (body.match(/<(iframe|frame|embed|object)\b/gi) || []).length;
+  var siteName = ogSite || (orgs[0] && orgs[0].name) || title.split(/\s[|\-–·:]\s/)[0] || host;
+  var bots = BOTS.map(function (b) { return { ua: b[0], label: b[1], allowed: env.robots === undefined ? null : !botBlocked_(env.robots || '', b[0]) }; });
+  var aiBlocked = bots.filter(function (b) { return b.allowed === false && !/Googlebot|Yeti/.test(b.ua); });
+  var locs = (String(env.sitemap || '').match(/<loc>/g) || []).length, lastmod = (String(env.sitemap || '').match(/<lastmod>([^<]{10})/g) || []).map(function (s) { return s.slice(9); }).sort().pop() || '';
 
   var items = [];
-  var add = function (cat, id, name, ok, w, now, fix, pri) { items.push({ cat: cat, id: id, name: name, st: ok === true ? 'pass' : ok === 'warn' ? 'warn' : 'fail', w: w, now: now, fix: fix, pri: pri || '중' }); };
-  var tl = title.length, dl = (desc[0] || '').length;
-  add('SEO', 'title', '제목 태그(title)', !tl ? false : (tl >= 15 && tl <= 60 ? true : 'warn'), 8, tl ? tl + '자 · ' + title.slice(0, 60) : '없음', '검색 결과에 그대로 보이는 제목입니다. 업종·지역·상호를 넣어 15~60자로 쓰세요.', '상');
-  add('SEO', 'desc', '검색 설명(description)', !dl ? false : (desc.length > 1 ? 'warn' : (dl >= 50 && dl <= 160 ? true : 'warn')), 7, dl ? dl + '자' + (desc.length > 1 ? ' · ' + desc.length + '번 중복' : '') : '없음', '한 페이지에 하나, 50~160자로 이 페이지가 답하는 질문과 행동 유도를 쓰세요.', '상');
-  add('SEO', 'h1', '대표 제목(h1)', h1 === 1 ? true : (h1 ? 'warn' : false), 7, h1 + '개', '화면마다 h1은 하나. 대표 키워드가 들어간 첫 화면 제목을 h1로 쓰세요.', '상');
-  add('SEO', 'heads', '제목 단계', skips ? 'warn' : true, 3, skips ? skips + '곳 건너뜀' : '순서대로', 'h1 다음 h3처럼 단계를 건너뛰지 말고 h2부터 차례로 쓰세요.', '하');
-  add('SEO', 'canon', '대표 주소(canonical)', canon, 4, canon ? '있음' : '없음', '같은 내용이 여러 주소로 열려도 하나로 모이도록 canonical을 넣으세요.');
-  add('SEO', 'index', '검색 허용', !/noindex/.test(robotsMeta), 6, /noindex/.test(robotsMeta) ? 'noindex 설정됨' : '허용', '홈에 noindex가 있으면 검색에 나오지 않습니다.', '상');
-  add('SEO', 'sitemap', '사이트맵', env.sitemap ? true : 'warn', 3, env.sitemap ? '있음' : '못 찾음', '/sitemap.xml 을 만들고 네이버·구글 웹마스터 도구에 제출하세요.', '하');
-  add('SEO', 'alt', '이미지 대체 글(alt)', imgs.length && noAlt ? (noAlt / imgs.length > .3 ? false : 'warn') : true, 3, imgs.length + '개 중 ' + noAlt + '개 없음', '사진마다 무엇이 보이는지 alt에 짧게 적으세요.', '하');
-  add('SEO', 'og', '공유 미리보기(og)', ogImg && !/^data:/.test(ogImg) && meta('og:title').length ? true : 'warn', 3, ogImg ? '있음' : '없음', '카카오톡·네이버 공유용 og:title·og:image(1200×630)를 넣으세요.', '하');
+  var add = function (area, id, name, st, now, expect, fix, imp, eff, code, ev) {
+    items.push({ area: area, id: id, name: name, st: st === true ? 'pass' : st === false ? 'fail' : st, now: now, expect: expect, fix: fix, imp: imp || 2, eff: eff || 1, code: code || '', ev: ev || '' });
+  };
+  var W = 'warn', NA = 'na', q = function (s) { return String(s).replace(/"/g, '&quot;'); };
 
-  add('AEO', 'faq', '질문형 제목·FAQ', qHeads >= 3 ? true : (qHeads ? 'warn' : false), 8, qHeads + '개', '고객이 실제로 묻는 질문을 제목으로 쓰고 바로 아래에 두 문장 답을 두세요.', '상');
-  add('AEO', 'faqld', 'FAQ 구조화 데이터', has(/FAQPage/) ? true : 'warn', 5, has(/FAQPage/) ? '있음' : '없음', '자주 묻는 질문을 FAQPage JSON-LD로도 표시하세요.');
-  add('AEO', 'text', '읽을 수 있는 본문 양', text.length >= 1500 ? true : (text.length >= 600 ? 'warn' : false), 5, text.length.toLocaleString() + '자', '스크립트가 아니라 HTML에 글로 쓰인 설명이 1,500자 이상 있어야 답변에 인용됩니다.');
-  add('AEO', 'lang', '언어 표시(lang)', lang ? true : 'warn', 2, lang || '없음', '<html lang="ko"> 를 넣으세요.', '하');
+  // ① 색인·기술
+  var hr = env.httpRedirect;
+  add('technical', 'https', 'HTTPS 보안 연결', !/^https:/.test(env.url) ? false : !hr ? NA : (hr.code >= 300 && hr.code < 400 && /^https:/i.test(hr.loc) ? true : W), /^https:/.test(env.url) ? 'HTTPS 사용' + (hr ? ' · http 접속 시 ' + hr.code + (hr.loc ? ' → ' + hr.loc.slice(0, 60) : '') : '') : 'HTTP만 사용', 'https 200, http는 301로 https 이동', 'SSL 인증서를 적용하고 http 주소는 301로 https에 넘기세요.', 3, 2);
+  add('technical', 'canon', '대표 주소(canonical) 1개', canons.length === 1 && /^https?:\/\//.test(canons[0]) ? true : (canons.length ? W : false), canons.length ? canons.length + '개 · ' + canons.join(' , ').slice(0, 160) : '없음', '절대 주소 1개', canons.length > 1 ? '중복된 canonical을 지우고 하나만 남기세요. 블로그스팟은 테마의 기본 머리말(all-head-content)과 직접 넣은 태그가 겹치는 경우가 많습니다.' : '페이지마다 대표 주소 하나를 알려 주세요.', 2, 1, '<link rel="canonical" href="' + q(canons[0] || env.url) + '" />');
+  var robAll = env.robots ? botBlocked_(env.robots, '*') : false;
+  add('technical', 'robots', 'robots.txt', env.robots === undefined ? NA : !env.robots ? W : (robAll ? false : true), env.robots === undefined ? '-' : env.robots ? (robAll ? '전체 차단(Disallow: /)' : '있음 · ' + env.robots.split('\n').length + '줄') : '없음', '200 응답, 전체 차단 없음', '검색·AI 로봇이 읽을 수 있게 robots.txt를 두고 사이트맵 주소를 적으세요.', 2, 1, robotsDraft_(origin));
+  add('technical', 'sitemap', 'XML 사이트맵', env.sitemap === undefined ? NA : /<(urlset|sitemapindex)/i.test(env.sitemap) ? true : W, /<(urlset|sitemapindex)/i.test(env.sitemap || '') ? '있음 · 주소 ' + locs + '개' + (lastmod ? ' · 최근 수정 ' + lastmod : '') : '못 찾음', '/sitemap.xml 유효', '/sitemap.xml 을 만들고 구글 서치콘솔·네이버 서치어드바이저에 제출하세요.', 2, 1);
+  var noidx = /noindex/.test(robotsMeta), nosnip = /nosnippet|max-snippet:\s*0/.test(robotsMeta);
+  add('technical', 'index', '색인·스니펫 허용', noidx ? false : nosnip ? W : true, noidx ? 'noindex' : nosnip ? 'nosnippet / max-snippet:0 (AI 개요 인용 제한)' : '허용' + (env.xrobots ? ' · X-Robots-Tag: ' + env.xrobots : ''), 'noindex·nosnippet 없음', 'noindex가 있으면 검색에 나오지 않고, nosnippet이 있으면 구글 AI 개요에 인용되지 않습니다.', 3, 1);
+  var ch = env.chain;
+  add('technical', 'chain', 'HTTP 응답·리디렉션', !ch ? NA : ch[ch.length - 1] >= 400 ? false : ch.length === 1 ? true : ch.length === 2 ? W : false, ch ? ch.join(' → ') : '-', '200 바로 응답 (리디렉션 0~1회)', '여러 번 넘어가는 주소는 최종 주소로 바로 연결하세요.', 2, 2);
+  var ah = env.altHost;
+  add('technical', 'www', 'www 주소 통일', !ah ? NA : ah.code >= 300 && ah.code < 400 ? true : ah.code >= 400 || ah.code === 0 ? W : W, ah ? ah.host + ' → ' + ah.code + (ah.loc ? ' ' + ah.loc.slice(0, 60) : '') : '-', '한쪽 주소로 301 이동', 'www와 www 없는 주소 중 하나로 301 이동하게 도메인을 설정하세요.', 1, 2);
 
-  add('GEO', 'org', '업체 정보 구조화 데이터', has(/Organization|LocalBusiness|Service|Store|Restaurant|Clinic|Dentist|Physician|Attorney|Person/), 8, lds.length ? lds.slice(0, 5).join(', ') : '없음', 'LocalBusiness(또는 업종 유형)와 Organization JSON-LD로 상호·주소·전화·영업시간을 알려 주세요.', '상');
-  add('GEO', 'ldok', '구조화 데이터 문법', !ldBad, 3, ldBad ? ldBad + '개 깨짐' : '정상', '깨진 JSON-LD는 무시됩니다. 따옴표·쉼표를 확인하세요.');
-  add('GEO', 'contact', '연락처·주소 공개', phone && addr ? true : (phone || addr ? 'warn' : false), 5, ((phone ? '전화 ' : '') + (addr ? '주소' : '')) || '없음', 'AI가 업체를 확인할 수 있게 전화·주소를 글로 적으세요.');
-  add('GEO', 'facts', '인용할 수 있는 사실(숫자)', numbers >= 8 ? true : (numbers >= 3 ? 'warn' : false), 4, numbers + '개', '가격·경력·시간·수량처럼 그대로 인용할 수 있는 숫자 문장을 넣으세요.');
-  add('GEO', 'fresh', '최신 날짜 신호', dateSig ? true : 'warn', 2, dateSig ? '있음' : '없음', '작성일·수정일이나 기준일을 표시하세요.', '하');
-  add('GEO', 'aibots', 'AI 검색 로봇 허용', blocked.length ? (blocked.length > 3 ? false : 'warn') : true, 6, blocked.length ? blocked.join(', ') + ' 차단' : '허용', 'robots.txt에서 GPTBot·ClaudeBot·PerplexityBot 등을 막으면 AI 답변에 나오기 어렵습니다.', '상');
-  add('GEO', 'llms', 'llms.txt', env.llms ? true : 'warn', 2, env.llms ? '있음' : '없음', '사이트 요약과 주요 주소를 적은 /llms.txt 를 두면 AI가 구조를 빨리 파악합니다. (효과는 아직 검증 중)', '하');
+  // ② 온페이지
+  var tp = px(title), dp = px(desc[0] || '');
+  add('onpage', 'title', '제목 태그 길이(한글 기준)', !title ? false : tp >= 40 && tp <= 72 ? true : W, title ? title.length + '자(' + tp + 'pt) · ' + title.slice(0, 70) : '없음', '40~72pt (한글 20~36자)', '검색 결과에 그대로 보이는 제목입니다. 상호 + 업종·지역 + 강점 순으로 쓰세요.', 3, 1, '<title>' + (siteName || '상호') + ' | 업종·지역 키워드 - 대표 강점</title>');
+  add('onpage', 'desc', '검색 설명 길이·중복', !desc.length || !desc[0] ? false : desc.length > 1 ? W : dp >= 100 && dp <= 180 ? true : W, desc[0] ? desc[0].length + '자(' + dp + 'pt)' + (desc.length > 1 ? ' · ' + desc.length + '번 중복' : '') + ' · ' + desc[0].slice(0, 80) : '없음', '1개, 100~180pt (한글 50~90자)', '이 페이지가 답하는 질문과 행동 유도를 한 문장으로 쓰세요.', 3, 1, '<meta name="description" content="' + q((desc[0] || title).slice(0, 80)) + '" />');
+  add('onpage', 'h1', '대표 제목(h1) 1개', h1.length === 1 ? true : h1.length ? W : false, h1.length + '개' + (h1[0] ? ' · ' + h1[0].t.slice(0, 50) : ''), '정확히 1개', '화면마다 h1은 하나. 첫 화면 대표 문장을 h1로 쓰세요.', 2, 1);
+  var firstNotH1 = heads.length && heads[0].l !== 1;
+  add('onpage', 'heads', '제목 단계 순서', !heads.length ? false : skips || firstNotH1 ? W : true, heads.length ? (firstNotH1 ? '첫 제목이 h' + heads[0].l + ' · ' : '') + skips + '곳 건너뜀 · h2 ' + heads.filter(function (h) { return h.l === 2; }).length + ' / h3 ' + heads.filter(function (h) { return h.l === 3; }).length : '제목 태그 없음', 'h1 → h2 → h3 차례', '논리적인 제목 순서는 검색엔진과 AI가 내용을 나눠 읽는 기준이 됩니다.', 1, 2);
+  add('onpage', 'alt', '이미지 대체 글(alt)', !imgs.length || !noAlt.length ? true : noAlt.length / imgs.length > .3 ? false : W, imgs.length + '개 중 ' + noAlt.length + '개 없음', '누락 0개', '사진마다 무엇이 보이는지 alt에 짧게 적으세요.', 1, 1, noAlt.slice(0, 5).map(function (t) { return '<img src="' + src(t) + '" alt="(무엇이 보이는지)" />'; }).join('\n'));
+  add('onpage', 'text', '본문 글 양', text.length >= 500 ? true : text.length >= 200 ? W : false, text.length.toLocaleString() + '자', '500자 이상', '사진만 있는 페이지는 검색과 AI가 읽을 내용이 없습니다. 설명 글을 HTML로 쓰세요.', 2, 2);
+  add('onpage', 'analytics', '방문 분석 도구', ga || nlog ? true : W, [ga ? 'GA4/구글 태그' : '', nlog ? '네이버 애널리틱스' : ''].filter(String).join(' · ') || '찾지 못함', 'GA4 또는 네이버 애널리틱스 1개 이상', '유입과 전환을 재야 개선 효과를 확인할 수 있습니다.', 1, 1);
 
-  add('기술', 'https', 'HTTPS 보안 연결', !!env.https, 5, env.https ? '사용' : '미사용', 'SSL 인증서를 적용하고 http는 https로 넘기세요.', '상');
-  add('기술', 'viewport', '모바일 화면 설정', viewport, 4, viewport ? '있음' : '없음', '<meta name="viewport" content="width=device-width, initial-scale=1"> 을 넣으세요.', '상');
-  add('기술', 'resp', '서버 응답·HTML 크기', env.ms < 1500 && env.bytes < 300000 ? true : 'warn', 3, (env.ms / 1000).toFixed(1) + '초 · ' + Math.round(env.bytes / 1024) + 'KB', 'HTML이 크거나 느리면 첫 화면이 늦습니다. 사진·스크립트를 줄이세요.');
-  add('기술', 'render', 'HTML에 쓰인 글 비율', ratio >= 10 ? true : 'warn', 2, ratio + '%', '글이 스크립트로만 그려지면 일부 AI 로봇이 읽지 못합니다.', '하');
+  // ④ 네이버·국내
+  var nv = meta('naver-site-verification'), gv = meta('google-site-verification');
+  add('naver', 'nv', '네이버 서치어드바이저 소유확인', nv.length ? true : W, nv.length ? '있음' : '메타 태그 없음 (파일 방식이면 정상일 수 있음)', 'naver-site-verification', '네이버 서치어드바이저에 사이트를 등록하고 사이트맵·RSS를 제출하세요.', 2, 1, '<meta name="naver-site-verification" content="(서치어드바이저에서 받은 값)" />');
+  add('naver', 'gv', '구글 서치콘솔 소유확인', gv.length ? true : W, gv.length ? '있음' : '메타 태그 없음 (DNS·파일 방식이면 정상일 수 있음)', 'google-site-verification', '구글 서치콘솔에 등록해 색인·검색어를 확인하세요.', 2, 1);
+  var yeti = bots[1].allowed;
+  add('naver', 'yeti', '네이버 로봇(Yeti) 허용', yeti === null ? NA : yeti, yeti === false ? '차단됨' : yeti ? '허용' : '-', 'robots.txt에서 허용', '네이버 검색 수집 로봇 Yeti를 막지 마세요.', 3, 1);
+  add('naver', 'lang', '한국어·UTF-8 선언', /^ko/i.test(lang) && charset ? true : W, (lang || 'lang 없음') + ' · ' + (charset ? 'UTF-8' : '문자셋 미확인'), '<html lang="ko"> · UTF-8', '<html lang="ko"> 와 UTF-8 선언을 넣으세요.', 1, 1);
+  var rss = /<link[^>]+type=["']application\/(rss|atom)\+xml/i.test(html);
+  add('naver', 'rss', 'RSS 피드', rss ? true : W, rss ? '있음' : '없음', 'RSS(또는 Atom) 링크', 'RSS를 서치어드바이저에 제출하면 새 글이 빨리 수집됩니다. 요약보다 본문 전체 공개가 좋습니다.', 2, 1);
 
-  var cats = ['SEO', 'AEO', 'GEO', '기술'].map(function (c) {
-    var its = items.filter(function (i) { return i.cat === c; });
-    var tot = its.reduce(function (s, i) { return s + i.w; }, 0), got = its.reduce(function (s, i) { return s + (i.st === 'pass' ? i.w : i.st === 'warn' ? i.w / 2 : 0); }, 0);
-    return { cat: c, score: Math.round(got / tot * 100) };
+  // ⑤ AEO
+  add('aeo', 'qhead', '질문형 제목', qHeads.length >= 3 ? true : qHeads.length ? W : false, qHeads.length + '개' + (qHeads[0] ? ' · 예) ' + qHeads[0].t.slice(0, 40) : ''), '3개 이상', '고객이 실제로 묻는 질문을 h2·h3 제목으로 쓰세요.', 3, 2);
+  add('aeo', 'answer', '질문 바로 아래 두괄식 답', !qHeads.length ? false : answered.length / qHeads.length >= .6 ? true : W, qHeads.length ? qHeads.length + '개 중 ' + answered.length + '개' : '질문형 제목 없음', '질문 직후 40~150자 결론', '질문 바로 아래 첫 문장에 결론을 쓰세요. AI는 그 문장을 그대로 인용합니다.', 3, 2);
+  add('aeo', 'struct', '목록·표 구조', lists >= 4 ? true : lists ? W : false, '목록·표 ' + lists + '개', '4개 이상', '비교·절차·가격은 목록이나 표로 정리하세요.', 1, 1);
+  var faqVis = faqQ.filter(function (x) { return text.replace(/\s/g, '').indexOf(x.replace(/\s/g, '')) >= 0; }).length;
+  var faqCode = qHeads.length ? faqLd_(qHeads.slice(0, 6), body, plain) : '';
+  add('aeo', 'faqld', 'FAQ 구조화 데이터 (화면과 일치)', has(/FAQPage|QAPage|HowTo/) ? (faqQ.length && faqVis < faqQ.length ? W : true) : W, has(/FAQPage|QAPage|HowTo/) ? '있음 · 질문 ' + faqQ.length + '개 중 화면에 보이는 것 ' + faqVis + '개' : '없음', '화면에 보이는 FAQ와 같은 내용의 FAQPage', '화면에 실제로 보이는 질문·답만 FAQPage JSON-LD로 표시하세요. 숨긴 FAQ 스키마는 정책 위반입니다.', 2, 1, faqCode);
+  add('aeo', 'facts', '숫자·근거 문장', numbers >= 8 && proofs >= 2 ? true : numbers >= 3 ? W : false, '숫자 ' + numbers + '개 · 근거 표현 ' + proofs + '개', '숫자 8개+ · 근거 2개+', '가격·시간·수량·인증처럼 그대로 인용할 수 있는 사실을 쓰세요.', 2, 2);
+  add('aeo', 'tldr', '요약·핵심 정리 블록', tldr ? true : W, tldr ? '있음' : '없음', '요약 제목 1개', '페이지 위나 아래에 「한눈에 보기」 같은 요약을 두세요.', 1, 1);
+
+  // ⑥ GEO
+  add('geo', 'llms', 'llms.txt', env.llms === undefined ? NA : env.llms || env.llmsFull ? true : W, (env.llms ? 'llms.txt 있음' : 'llms.txt 없음') + (env.llmsFull ? ' · llms-full.txt 있음' : ''), '/llms.txt', '사이트 요약과 주요 페이지를 적은 /llms.txt 를 두면 AI가 구조를 빨리 파악합니다. (효과는 아직 검증 중인 신호)', 1, 1, llmsDraft_(siteName, desc[0] || '', origin, inner));
+  add('geo', 'aibots', 'AI 검색 로봇 허용', env.robots === undefined ? NA : !aiBlocked.length ? true : aiBlocked.length > 2 ? false : W, aiBlocked.length ? aiBlocked.map(function (b) { return b.ua; }).join(', ') + ' 차단' : '주요 AI 로봇 모두 허용', 'GPTBot·OAI-SearchBot·ClaudeBot·PerplexityBot·Google-Extended 허용', 'AI 답변에 나오려면 AI 검색 로봇을 막지 마세요.', 3, 1);
+  var ratio = Math.round(text.length / Math.max(1, html.length) * 100);
+  add('geo', 'ssr', '스크립트 없이 읽히는 본문', text.length >= 500 ? true : false, text.length.toLocaleString() + '자 · HTML 대비 글 ' + ratio + '%', 'JS 실행 전 본문 500자 이상', '글이 스크립트로만 그려지면 대부분의 AI 로봇이 읽지 못합니다.', 3, 3);
+  var eeat = ['author', 'publisher', 'dateModified', 'sameAs'].filter(function (k) { return ldAll.indexOf('"' + k + '"') >= 0; });
+  add('geo', 'entity', '업체·작성자 구조화 데이터', has(/Organization|LocalBusiness|Person|Store|Restaurant|Clinic|Spa|Service/) ? (eeat.length >= 2 ? true : W) : false, (lds.length ? lds.slice(0, 6).join(', ') : '없음') + (eeat.length ? ' · ' + eeat.join('/') : ''), 'Organization 또는 LocalBusiness + sameAs·dateModified', '상호·주소·전화·SNS(sameAs)를 Organization/LocalBusiness로 알려 주세요.', 2, 1, orgLd_(siteName, origin, phone, addr, meta('og:image')[0] || '', snsList, false));
+  add('geo', 'ldok', '구조화 데이터 문법', !ldBad, ldBad ? ldBad + '개 깨짐 · ' + ldBadWhy.join(', ') + ' 정보가 검색엔진에 전달되지 않음' : (ldRaw.length ? ldRaw.length + '개 정상' : '없음'), '오류 0개', 'JSON-LD 안에는 주석(/* */)·끝 쉼표를 쓸 수 없습니다. 하나라도 있으면 그 블록 전체가 무시됩니다.', 3, 1);
+  add('geo', 'trust', '운영 주체·연락처 공개', phone && (addr || bizNo) ? true : phone || addr ? W : false, [phone ? '전화 ' + phone : '', addr ? '주소' : '', bizNo ? '사업자번호' : ''].filter(String).join(' · ') || '없음', '상호·전화·주소·사업자정보', 'AI가 실제 업체인지 확인할 수 있게 연락처와 사업자 정보를 글로 쓰세요.', 2, 1);
+
+  // ⑦ 사용성
+  add('usability', 'viewport', '모바일 화면 설정', meta('viewport').length > 0, meta('viewport')[0] || '없음', 'width=device-width', '<meta name="viewport" content="width=device-width, initial-scale=1"> 을 넣으세요.', 3, 1);
+  add('usability', 'favicon', '파비콘', /<link[^>]+rel=["'][^"']*icon/i.test(html) ? true : W, /<link[^>]+rel=["'][^"']*icon/i.test(html) ? '있음' : '링크 없음', 'rel="icon"', '탭과 검색 결과에 보이는 아이콘을 지정하세요.', 1, 1);
+  add('usability', 'imgsize', '이미지 크기 지정(화면 밀림 방지)', !imgs.length || !noSize.length ? true : noSize.length / imgs.length > .3 ? false : W, imgs.length + '개 중 ' + noSize.length + '개 미지정', 'width·height 모두 지정', '이미지에 width·height를 넣으면 로딩 중 화면이 밀리지 않습니다.', 2, 1, noSize.slice(0, 5).map(function (t) { return '<img src="' + src(t) + '" width="(가로)" height="(세로)" ... />'; }).join('\n'));
+  add('usability', 'iframe', 'iframe·frame 사용', iframes ? W : true, iframes ? iframes + '개' : '없음', '0개 (지도·영상은 예외)', 'iframe 안의 내용은 검색에 잡히지 않습니다. 꼭 필요한 지도·영상만 쓰세요.', 1, 2);
+
+  // ⑧ 링크
+  var bad = (env.sample || []).filter(function (s) { return s.code >= 400 || s.code === 0; });
+  add('links', 'inner', '내부 링크', inner.length >= 10 ? true : inner.length >= 3 ? W : false, inner.length + '개', '10개 이상', '주요 페이지끼리 서로 연결해 검색엔진이 따라가게 하세요.', 2, 2);
+  add('links', 'broken', '깨진 링크(표본 5개)', !env.sample ? NA : !env.sample.length ? NA : !bad.length, env.sample ? env.sample.length + '개 중 ' + bad.length + '개 오류' : '-', '오류 0개', '404가 나는 링크를 고치거나 지우세요.', 2, 1, bad.map(function (b) { return b.code + '  ' + b.url; }).join('\n'));
+  add('links', 'anchor', '설명형 링크 글자', !links.length ? NA : vague / links.length <= .2 ? true : W, links.length + '개 중 ' + vague + '개가 「여기·더보기」 등', '80% 이상 설명형', '링크 글자에 무엇으로 가는지 쓰세요.', 1, 1);
+  var path = env.url.replace(/^https?:\/\/[^\/]+/, '');
+  add('links', 'url', '읽기 쉬운 주소', path.length <= 75 && !/%[0-9a-f]{2}/i.test(path) ? true : W, path.slice(0, 80) || '/', '짧고 영문·숫자 위주', '한글이 %로 바뀐 긴 주소보다 짧은 영문 주소가 공유·인용에 좋습니다.', 1, 2);
+
+  // ⑨ 소셜
+  var og4 = ['og:title', 'og:type', 'og:image', 'og:url'].filter(function (k) { var v = meta(k)[0]; return v && !/^data:/.test(v); });
+  add('social', 'og', '공유 미리보기(OG) 4종', og4.length === 4 ? true : og4.length ? W : false, og4.length + '/4 · ' + og4.join(', '), 'og:title·type·image·url', '카카오톡·네이버 공유용 OG 태그를 넣으세요 (이미지 1200×630).', 2, 1, '<meta property="og:title" content="' + q(title) + '" />\n<meta property="og:type" content="website" />\n<meta property="og:image" content="(1200×630 이미지 주소)" />\n<meta property="og:url" content="' + q(env.url) + '" />');
+  add('social', 'tw', 'X(트위터) 카드', meta('twitter:card').length ? true : W, meta('twitter:card')[0] || '없음', 'twitter:card', '<meta name="twitter:card" content="summary_large_image"> 를 넣으세요.', 1, 1);
+  add('social', 'sns', '공식 SNS 연결', snsList.length >= 2 ? true : snsList.length ? W : false, snsList.length ? Object.keys(sns).join(', ') : '없음', '2곳 이상', '인스타그램·블로그·유튜브 등 공식 채널을 연결하고 sameAs에도 적으세요.', 1, 1);
+
+  // ⑩ 로컬
+  add('local', 'lb', '지역 업체(LocalBusiness) 스키마', has(/LocalBusiness|Store|Restaurant|Clinic|Spa|Dentist|Physician|HealthAndBeauty|LodgingBusiness|AutoRepair/) ? true : W, has(/LocalBusiness|Store|Restaurant|Clinic|Spa/) ? '있음' : '없음', 'LocalBusiness(업종 유형)', '매장이 있다면 LocalBusiness로 주소·전화·영업시간을 알려 주세요.', 2, 1, orgLd_(siteName, origin, phone, addr, meta('og:image')[0] || '', snsList, true));
+  add('local', 'nap', '주소·전화번호 표기', phone && addr ? true : phone || addr ? W : false, (phone ? '전화 ' + phone : '전화 없음') + ' · ' + (addr ? '주소 ' + addr : '주소 없음'), '전화·주소 모두 글로', '주소와 전화번호를 이미지가 아닌 글로 쓰세요.', 2, 1);
+  add('local', 'map', '지도 연결', mapLink ? true : W, mapLink ? '있음' : '없음', '네이버·카카오·구글 지도 링크', '찾아오는 길에 지도 링크를 연결하세요.', 1, 1);
+
+  // 참고 (점수 제외)
+  add('ref', 'dmarc', 'DMARC 메일 레코드', env.dmarc === undefined ? NA : /v=DMARC1/i.test(env.dmarc) ? true : W, /v=DMARC1/i.test(env.dmarc || '') ? '있음' : '없음', 'v=DMARC1', '도메인으로 메일을 보낸다면 DMARC를 등록해 사칭 메일을 막으세요.', 1, 2, 'TXT  _dmarc  "v=DMARC1; p=none; rua=mailto:(받을 메일)"');
+  add('ref', 'spf', 'SPF 메일 레코드', env.spf === undefined ? NA : /v=spf1/i.test(env.spf) ? true : W, /v=spf1/i.test(env.spf || '') ? '있음' : '없음', 'v=spf1', '도메인으로 메일을 보낸다면 SPF를 등록하세요.', 1, 2, 'TXT  @  "v=spf1 include:_spf.google.com ~all"');
+  add('ref', 'email', '평문 이메일 노출', emails.length ? W : true, emails.length ? emails.length + '개' : '없음', '문의 폼 사용', '평문 이메일은 스팸 수집 대상이 됩니다. 문의 폼이나 링크로 바꾸는 것을 권합니다.', 1, 1);
+  add('ref', 'pixel', '메타(페이스북) 픽셀', /fbq\(|connect\.facebook\.net/.test(html) ? true : W, /fbq\(/.test(html) ? '있음' : '없음', '광고를 한다면 설치', '인스타그램·페이스북 광고를 할 계획이면 픽셀을 설치하세요.', 1, 1);
+
+  // 채점
+  var areas = AREAS.map(function (a) {
+    var its = items.filter(function (i) { return i.area === a[0] && i.st !== 'na'; });
+    var wsum = its.reduce(function (s, i) { return s + i.imp; }, 0), got = its.reduce(function (s, i) { return s + (i.st === 'pass' ? i.imp : i.st === 'warn' ? i.imp / 2 : 0); }, 0);
+    return { id: a[0], name: a[1], w: a[2], score: its.length ? Math.round(got / wsum * 100) : null };
   });
-  var score = Math.round(cats.reduce(function (s, c) { return s + c.score; }, 0) / cats.length);
-  var order = { '상': 0, '중': 1, '하': 2 };
-  var tips = items.filter(function (i) { return i.st !== 'pass'; }).sort(function (a, b) { return (a.st === 'fail' ? 0 : 1) - (b.st === 'fail' ? 0 : 1) || order[a.pri] - order[b.pri] || b.w - a.w; });
-  return { ok: true, url: env.url, at: new Date().toISOString(), grade: grade_(score), score: score, cats: cats, items: items, tips: tips.map(function (i) { return i.id; }), title: title };
+  var tot = total_(areas);
+  var cnt = { pass: 0, warn: 0, fail: 0 };
+  items.forEach(function (i) { if (i.area !== 'ref' && cnt[i.st] !== undefined) cnt[i.st]++; });
+  return { ok: true, v: 2, url: env.url, at: new Date().toISOString(), title: title, siteName: siteName, desc: desc[0] || '', score: tot, grade: grade_(tot), areas: areas, items: items, bots: bots, counts: cnt };
 }
 
-function walkLd_(j, out) {
-  if (!j) return;
-  if (Array.isArray(j)) { j.forEach(function (x) { walkLd_(x, out); }); return; }
-  if (typeof j !== 'object') return;
-  if (j['@type']) [].concat(j['@type']).forEach(function (t) { if (out.indexOf(String(t)) < 0) out.push(String(t)); });
-  if (j['@graph']) walkLd_(j['@graph'], out);
+function total_(areas) {
+  var w = 0, s = 0;
+  areas.forEach(function (a) { if (a.score !== null) { w += a.w; s += a.score * a.w; } });
+  return w ? Math.round(s / w) : 0;
+}
+function grade_(s) { return s >= 95 ? 'A+' : s >= 88 ? 'A' : s >= 80 ? 'B+' : s >= 72 ? 'B' : s >= 64 ? 'C+' : s >= 55 ? 'C' : s >= 45 ? 'D' : 'F'; }
+
+function walk_(j, fn) {
+  if (!j || typeof j !== 'object') return;
+  if (Array.isArray(j)) { j.forEach(function (x) { walk_(x, fn); }); return; }
+  fn(j);
+  for (var k in j) if (j[k] && typeof j[k] === 'object') walk_(j[k], fn);
 }
 
 function botBlocked_(robots, bot) {
@@ -166,6 +288,52 @@ function botBlocked_(robots, bot) {
   return hit === null ? all : hit;
 }
 
-function grade_(s) { return s >= 95 ? 'A+' : s >= 88 ? 'A' : s >= 80 ? 'B+' : s >= 72 ? 'B' : s >= 64 ? 'C+' : s >= 55 ? 'C' : s >= 45 ? 'D' : 'F'; }
+/* ===== 바로 붙여 넣는 수정 코드 ===== */
+function robotsDraft_(origin) {
+  return 'User-agent: *\nAllow: /\n\nUser-agent: Yeti\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /\n\nUser-agent: PerplexityBot\nAllow: /\n\nUser-agent: Google-Extended\nAllow: /\n\nSitemap: ' + origin + '/sitemap.xml';
+}
+function llmsDraft_(name, desc, origin, inner) {
+  var seen = {}, rows = [];
+  inner.forEach(function (l) { var t = (l.text || l.title).slice(0, 40); if (t && t.length > 1 && !seen[l.abs] && rows.length < 10) { seen[l.abs] = 1; rows.push('- [' + t + '](' + l.abs + ')'); } });
+  return '# ' + name + '\n\n> ' + (desc || '(한 문장 소개: 무엇을, 어디서, 누구에게)') + '\n\n## 주요 페이지\n' + (rows.join('\n') || '- [홈](' + origin + '/)') + '\n\n## 연락처\n- 홈페이지: ' + origin + '/';
+}
+function orgLd_(name, origin, phone, addr, img, sns, local) {
+  var o = { '@context': 'https://schema.org', '@type': local ? 'LocalBusiness' : 'Organization', name: name, url: origin + '/' };
+  if (img) o.image = img;
+  if (phone) o.telephone = phone;
+  if (local) o.address = { '@type': 'PostalAddress', streetAddress: addr || '(도로명 주소)', addressCountry: 'KR' };
+  if (local) o.openingHours = '(예: Mo-Su 06:00-22:00)';
+  if (sns.length) o.sameAs = sns;
+  return '<script type="application/ld+json">\n' + JSON.stringify(o, null, 2) + '\n</script>';
+}
+function faqLd_(qs, body, plain) {
+  var ents = qs.map(function (q) {
+    var after = body.slice(q.end, q.end + 1500), m = after.match(/<(p|dd|div)\b[^>]*>([\s\S]*?)<\/\1>/i);
+    var a = (m ? plain(m[2]) : plain(after)).slice(0, 300);
+    return { '@type': 'Question', name: q.t, acceptedAnswer: { '@type': 'Answer', text: a || '(화면에 보이는 답 그대로)' } };
+  });
+  return '<script type="application/ld+json">\n' + JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: ents }, null, 2) + '\n</script>';
+}
 
-if (typeof module !== 'undefined') module.exports = { analyze: analyze, botBlocked_: botBlocked_, normUrl_: normUrl_ };
+/* ===== 속도: Google PageSpeed (모바일). 키는 스크립트 속성 PSI_KEY ===== */
+function speed_(url) {
+  if (!url) return { ok: false, msg: 'bad url' };
+  var key = PropertiesService.getScriptProperties().getProperty('PSI_KEY');
+  if (!key) return { ok: false, nokey: 1 };
+  var cache = CacheService.getScriptCache(), ck = 's2:' + md5_(url), hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/pagespeedonline/v5/runPagespeed?category=performance&strategy=mobile&url=' + encodeURIComponent(url) + '&key=' + encodeURIComponent(key), { muteHttpExceptions: true });
+  if (r.getResponseCode() !== 200) return { ok: false, code: r.getResponseCode() };
+  var j = JSON.parse(r.getContentText()), lh = j.lighthouseResult, a = lh.audits;
+  var le = (j.loadingExperience && j.loadingExperience.metrics) ? j.loadingExperience : j.originLoadingExperience;
+  var cm = le && le.metrics, pick = function (k, div) { var m = cm && cm[k]; return m ? { v: m.percentile / (div || 1), cat: m.category } : null; };
+  var crux = cm ? { scope: le === j.loadingExperience ? 'page' : 'origin', lcp: pick('LARGEST_CONTENTFUL_PAINT_MS', 1000), inp: pick('INTERACTION_TO_NEXT_PAINT'), cls: pick('CUMULATIVE_LAYOUT_SHIFT_SCORE', 100) } : null;
+  var num = function (k) { return a[k] ? a[k].numericValue : null; };
+  var opps = Object.keys(a).map(function (k) { var x = a[k], ms = (x.details && x.details.overallSavingsMs) || (x.metricSavings && x.metricSavings.LCP) || 0; return { t: x.title, ms: Math.round(ms) }; })
+    .filter(function (o) { return o.ms >= 100; }).sort(function (p, q) { return q.ms - p.ms; }).slice(0, 5);
+  var res = { ok: true, crux: crux, lab: { perf: Math.round(lh.categories.performance.score * 100), fcp: num('first-contentful-paint') / 1000, lcp: num('largest-contentful-paint') / 1000, tbt: num('total-blocking-time'), si: num('speed-index') / 1000, cls: num('cumulative-layout-shift') }, opps: opps };
+  cache.put(ck, JSON.stringify(res), 21600);
+  return res;
+}
+
+if (typeof module !== 'undefined') module.exports = { analyze: analyze, botBlocked_: botBlocked_, normUrl_: normUrl_, links_: links_, total_: total_ };
