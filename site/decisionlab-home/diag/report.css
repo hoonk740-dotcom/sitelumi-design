@@ -191,6 +191,7 @@
 .aiv-bars li.us i::before{background:var(--k)}
 .aiv-bars li b{text-align:right}
 .aiv-q td{min-width:150px}
+.dgx-two td:first-child{white-space:nowrap}
 .aiv-q td:first-child{min-width:180px;font-weight:700}
 .aiv-q ol{margin:6px 0 0;padding-left:1.3em;font-size:.86em;color:var(--sub)}
 .aiv-q ol li.us{color:var(--k);font-weight:800}
@@ -198,7 +199,7 @@
 .aiv-mark.y{background:var(--okb);color:var(--ok)}
 .aiv-mark.n{background:var(--nob);color:var(--no)}
 .aiv-mark.e{background:var(--soft);color:var(--mute)}
-.aiv-quote{margin:0;padding:14px 18px;border-left:4px solid var(--line);background:var(--soft);border-radius:0 12px 12px 0;white-space:pre-wrap;font-size:.92em}
+.aiv-quote{margin:0;padding:14px 18px;border:1px solid var(--line);background:var(--soft);border-radius:12px;white-space:pre-wrap;font-size:.92em}
 .aiv-quote mark{background:#fff1b8;color:inherit;padding:0 2px;border-radius:3px}
 .aiv-wait{padding:22px;border:1.5px dashed var(--line);border-radius:18px;background:var(--soft)}
 .aiv-wait ol{margin:.6em 0 0;padding-left:1.4em}
