@@ -75,10 +75,10 @@ var D={2027:207,2028:127,2029:213,2030:203,2031:123,2032:211,2033:131,2034:219,2
 var Z=[['rat','쥐'],['ox','소'],['tiger','호랑이'],['rabbit','토끼'],['dragon','용'],['snake','뱀'],['horse','말'],['sheep','양'],['monkey','원숭이'],['rooster','닭'],['dog','개'],['pig','돼지']],HUE=['푸른','붉은','노란','흰','검은'],DAY=864e5;
 /*PICK*/
 function conf(x){ /* 설정 글을 읽는다. 잘못 적힌 줄은 기본값을 쓴다 */
-var num=function(k){var m=x.match(new RegExp(k+'\\s*[:：]([^\\n]*)'));return(m&&m[1].match(/\d+/g)||[]).map(Number)};
-var md=function(k,d){var a=num(k).slice(-2),m=a[0],n=a[1];return m>=1&&m<=12&&n>=1&&n<=31?m*100+n:d};
-var day=function(k,d){var a=num(k);return a.length===1&&a[0]<=30?a[0]:d};
-return{from:md('새해 시작',1226),to:md('새해 종료',130),pre:day('설 시작',7),post:day('설 종료',2)}}
+var a=x.match(/새해([^~]*)~([^설]*)설([^~]*)~(.*)/)||[],num=function(i){return((a[i]||'').match(/\d+/g)||[]).map(Number)};
+var md=function(i,d){var v=num(i).slice(-2);return v[0]>=1&&v[0]<=12&&v[1]>=1&&v[1]<=31?v[0]*100+v[1]:d};
+var day=function(i,d){var v=num(i);return v.length===1&&v[0]<=30?v[0]:d};
+return{from:md(1,1226),to:md(2,130),pre:day(3,7),post:day(4,2)}}
 function pick(t,c){ /* t: 한국 날짜를 UTC 자정으로 나타낸 값 → {seol,y} 또는 null */
 var d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth()+1,n=m*100+d.getUTCDate(),k=D[y];
 var utc=function(v){return Date.UTC(y,Math.floor(v/100)-1,v%100)};
@@ -87,7 +87,7 @@ if(t>=s-c.pre*DAY&&t<=e)return{seol:1,y:y}}
 if(c.from<=c.to?n>=c.from&&n<=c.to:n>=c.from||n<=c.to)return{seol:0,y:m>6?y+1:y};
 return null}
 /*END*/
-var set=document.getElementById('so-greet-set');if(!set)return;
+var set=document.querySelector('#HTML46 p');if(!set)return;
 var q=/[?&]greet=(\d{4})-(\d\d)-(\d\d)/.exec(location.search),now=Date.now()+9*36e5,p=pick(q?Date.UTC(+q[1],q[2]-1,+q[3]):now-now%DAY,conf(set.textContent));
 if(!p)return;
 var el=document.getElementById('so-greet'),B='https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@1033e4cf8d511d21103711fce6727068ef7e31ee/newyear/',i=((p.y-2027)%7+7)%7,z=Z[(p.y-4)%12],c=HUE[Math.floor((p.y-4)%10/2)]+' '+z[1],bg=(p.seol?['seol-hanok','seol-hills']:['ny-sea','ny-spring'])[(p.y+1)%2];
