@@ -20,11 +20,15 @@ function doGet(e) {
   var url = normUrl_(p.url || '');
   if (p.a === 'speed') return out_(speed_(url, p.fresh));
   if (p.a === 'ai') { try { return out_(aiCheck_(url, p)); } catch (err) { console.error(err); return out_({ ok: false, msg: 'AI 답변이 늦어 진단하지 못했어요. 잠시 뒤 다시 해 주세요.' }); } }
-  if (!url) return out_({ ok: false, msg: '주소를 http:// 또는 https:// 로 시작하게 적어 주세요.' });
+  if (!url) return out_({ ok: false, msg: '홈페이지 주소를 확인해 주세요. 예) www.내가게.com' });
   var cache = CacheService.getScriptCache(), key = 'a3:' + md5_(url), hit = cache.get(key);
   if (hit && !p.fresh) return ContentService.createTextOutput(hit).setMimeType(ContentService.MimeType.JSON);
   var res;
-  try { res = audit_(url); } catch (err) { res = { ok: false, msg: '사이트를 읽지 못했어요: ' + String(err.message || err).slice(0, 120) }; }
+  try {
+    var o = openUrl_(url);
+    if (!o.ok) return out_(o);
+    res = audit_(o.url, o.chain); res.moved = o.moved;
+  } catch (err) { res = { ok: false, msg: '사이트를 읽지 못했어요: ' + String(err.message || err).slice(0, 120) }; }
   var s = JSON.stringify(res);
   if (res.ok) cachePut_(cache, key, s);
   return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
@@ -50,22 +54,64 @@ function req_(u, follow) { return { url: u, muteHttpExceptions: true, followRedi
 function txt_(r) { if (!r || r.getResponseCode() >= 400) return ''; var t = r.getContentText(); return /<html/i.test(t.slice(0, 400)) ? '' : t; } // 없는 파일을 홈으로 돌려주는 사이트
 function hdr_(r, k) { var h = r.getAllHeaders ? r.getAllHeaders() : r.getHeaders(); for (var n in h) if (n.toLowerCase() === k) return [].concat(h[n]).join(','); return ''; }
 
-function audit_(url) {
+/* 실제로 열리는 주소 찾기: 적은 주소가 안 열리면 www 를 붙이거나 떼고, https 가 안 되면 http 로 열어 본다.
+   같은 사이트 안에서 옮겨 가면(예: 내가게.com → www.내가게.com) 옮겨 간 주소를 진단한다 */
+function altHost_(host) { // blogspot.com 같은 하위 주소는 www 주소가 없다
+  if (/^www\./.test(host)) return host.slice(4);
+  return host.split('.').length === (/\.(co|or|go|re|pe|ne|ac)\.kr$/.test(host) ? 3 : 2) ? 'www.' + host : '';
+}
+function openUrl_(url) {
+  var cache = CacheService.getScriptCache(), ck = 'u1:' + md5_(url), hit = cache.get(ck);
+  if (hit) return JSON.parse(hit);
+  var m = url.match(/^https?:\/\/([^\/?#]+)(.*)$/), alt = altHost_(m[1]), t0 = Date.now(), first = null, dns = true;
+  var tries = ['https://' + m[1]].concat(alt ? 'https://' + alt : [], 'http://' + m[1], alt ? 'http://' + alt : []);
+  for (var i = 0; i < tries.length && Date.now() - t0 < 25000; i++) {
+    var next = tries[i] + (m[2] || '/'), chain = [], code = 0;
+    try {
+      for (var n = 0; n < 5; n++) {
+        var r = UrlFetchApp.fetch(next, req_(next, false)); code = r.getResponseCode(); chain.push(code); dns = false;
+        var to = code >= 300 && code < 400 ? normUrl_(resolve_(next, hdr_(r, 'location'))) : '';
+        if (!to || to === next) break;
+        next = to;
+      }
+    } catch (e) { if (!/DNS/i.test(String(e.message || e))) dns = false; continue; }
+    if (code < 300) {
+      var h = next.match(/^https?:\/\/([^\/?#]+)/)[1], bare = function (x) { return x.replace(/^www\./, ''); }, msg = '';
+      if (bare(h) !== bare(m[1])) msg = m[1] + ' 은(는) ' + h + ' 로 옮겨 가는 주소라 옮겨 간 곳을 진단했습니다.';
+      else if (h !== m[1]) msg = '실제로 열리는 주소는 ' + h + ' 라서 이 주소로 진단했습니다.';
+      if (/^http:/.test(next)) msg += (msg ? ' ' : '') + 'https:// 로는 열리지 않아 http:// 로 진단했습니다.';
+      var ok = { ok: true, url: next, moved: msg, chain: chain };
+      cache.put(ck, JSON.stringify(ok), 21600);
+      return ok;
+    }
+    if (!first) first = { code: code, origin: next.match(/^https?:\/\/[^\/?#]+/)[0] + '/', home: /^\/?$/.test(m[2]) };
+  }
+  if (first) {
+    if ((first.code === 404 || first.code === 410) && !first.home) return { ok: false, msg: '이 페이지는 없어졌거나 주소가 다릅니다. 첫 화면 주소로 진단해 보세요.', suggest: first.origin };
+    if (first.code === 401 || first.code === 403 || first.code === 429) return { ok: false, msg: '주소는 맞지만 사이트가 자동 접속을 막고 있어 진단하지 못했습니다. (응답 ' + first.code + ')' };
+    if (first.code < 400) return { ok: false, msg: '다른 주소로 계속 넘어가기만 해서 화면을 읽지 못했습니다. 주소창에서 마지막에 열리는 주소를 복사해 넣어 주세요.' };
+    return { ok: false, msg: '사이트가 오류 화면을 보내고 있습니다. (응답 ' + first.code + ') 주소를 확인하거나 잠시 뒤 다시 해 주세요.' };
+  }
+  if (dns) return { ok: false, msg: m[1] + ' 은(는) 등록되지 않았거나 연결이 끊긴 주소입니다. 철자와 끝부분(.com, .co.kr, .kr)을 확인해 주세요.' };
+  return { ok: false, msg: m[1] + ' 에 연결하지 못했습니다. 주소창에서 열리는 주소를 그대로 복사해 넣거나 잠시 뒤 다시 해 주세요.' };
+}
+
+function audit_(url, walked) {
   var m = url.match(/^(https?):\/\/([^\/]+)/), origin = m[0], host = m[2];
-  var alt = /^www\./.test(host) ? host.slice(4) : 'www.' + host, root = host.replace(/^www\./, '');
-  // blogspot.com 같은 하위 주소는 www 주소가 없어 요청하면 SSL 오류로 진단 전체가 멈춘다
-  var hasAlt = /^www\./.test(host) || host.split('.').length === (/\.(co|or|go|re|pe|ne|ac)\.kr$/.test(host) ? 3 : 2);
+  var alt = altHost_(host), root = host.replace(/^www\./, '');
   var dns = 'https://dns.google/resolve?type=TXT&name=';
   var rs = UrlFetchApp.fetchAll([
     req_(url), req_(origin + '/robots.txt'), req_(origin + '/llms.txt'), req_(origin + '/llms-full.txt'), req_(origin + '/sitemap.xml'),
-    req_('http://' + host + '/', false), req_(hasAlt ? 'https://' + alt + '/' : url, false), req_(url, false),
+    req_(url, false),
     { url: dns + '_dmarc.' + root, muteHttpExceptions: true }, { url: dns + root, muteHttpExceptions: true }
   ]);
+  // 한쪽 주소가 아예 없으면 요청이 오류를 던지므로 따로 확인한다 (code 0 = 연결 안 됨)
+  var probe = function (u) { try { var r = UrlFetchApp.fetch(u, req_(u, false)); return { code: r.getResponseCode(), loc: hdr_(r, 'location') }; } catch (e) { return { code: 0, loc: '' }; } };
   var page = rs[0];
   if (page.getResponseCode() >= 400) return { ok: false, msg: '페이지가 ' + page.getResponseCode() + ' 응답을 돌려줬어요. 주소를 확인해 주세요.' };
   var html = page.getContentText();
   // 리디렉션 단계 수 (최대 4번까지 따라간다)
-  var chain = [], cur = rs[7], next = url;
+  var chain = [], cur = rs[5], next = url;
   for (var i = 0; i < 4; i++) {
     var c = cur.getResponseCode(); chain.push(c);
     if (c < 300 || c >= 400) break;
@@ -80,9 +126,10 @@ function audit_(url) {
   return analyze(html, {
     url: url, ms: 0, bytes: page.getBlob().getBytes().length, xrobots: hdr_(page, 'x-robots-tag'),
     robots: txt_(rs[1]), llms: txt_(rs[2]), llmsFull: txt_(rs[3]), sitemap: txt_(rs[4]),
-    httpRedirect: { code: rs[5].getResponseCode(), loc: hdr_(rs[5], 'location') },
-    altHost: hasAlt ? { host: alt, code: rs[6].getResponseCode(), loc: hdr_(rs[6], 'location') } : null,
-    chain: chain, dmarc: dnsTxt(rs[8]), spf: dnsTxt(rs[9]), sample: sample
+    httpRedirect: probe('http://' + host + '/'),
+    altHost: alt ? Object.assign({ host: alt }, probe('https://' + alt + '/')) : null,
+    // www 를 빼고 적은 것만으로 감점하지 않는다. 두 번 이상 넘어가는 주소만 그대로 보여 준다
+    chain: walked && walked.length > 2 ? walked : chain, dmarc: dnsTxt(rs[6]), spf: dnsTxt(rs[7]), sample: sample
   });
 }
 
@@ -353,6 +400,8 @@ function speed_(url, fresh) {
   if (!url) return { ok: false, msg: 'bad url' };
   var cache = CacheService.getScriptCache(), ck = 's4:' + md5_(url), hit = cache.get(ck);
   if (hit && !fresh) return JSON.parse(hit);
+  var o = openUrl_(url); if (!o.ok) return o;
+  url = o.url;
   var t0 = Date.now(), page = UrlFetchApp.fetch(url, req_(url)), ms = Date.now() - t0;
   if (page.getResponseCode() >= 400) return { ok: false, code: page.getResponseCode() };
   var html = page.getContentText(), base = url;
@@ -605,4 +654,4 @@ function aiScore_(answers, brands, host, qs, engines) {
     perEngine: Object.keys(eng).map(function (k) { var e = eng[k]; return { id: e.id, name: e.name, hit: e.hit, total: e.total, leader: top(e.top, 1)[0] || null }; }) };
 }
 
-if (typeof module !== 'undefined') module.exports = { measure_: measure_, perfItems_: perfItems_, analyze: analyze, botBlocked_: botBlocked_, normUrl_: normUrl_, links_: links_, total_: total_, keywords_: keywords_, cachePut_: cachePut_, aiQuestions_: aiQuestions_, aiBrands_: aiBrands_, aiNames_: aiNames_, aiParse_: aiParse_, aiScore_: aiScore_ };
+if (typeof module !== 'undefined') module.exports = { measure_: measure_, perfItems_: perfItems_, analyze: analyze, botBlocked_: botBlocked_, normUrl_: normUrl_, openUrl_: openUrl_, links_: links_, total_: total_, keywords_: keywords_, cachePut_: cachePut_, aiQuestions_: aiQuestions_, aiBrands_: aiBrands_, aiNames_: aiNames_, aiParse_: aiParse_, aiScore_: aiScore_ };

@@ -6,8 +6,6 @@
   var D = document, W = window;
   var PAGE = '/p/diagnosis.html';
 
-  function norm(u) { u = (u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { var x = new URL(u); return /\./.test(x.hostname) ? x.href : ''; } catch (e) { return ''; } }
-
   var app = D.getElementById('dgxApp');
   if (!app) return;
   var GAS = app.getAttribute('data-gas');
@@ -349,32 +347,34 @@
     timer = setInterval(function () { if (i < steps.length - 1) { steps[i].className = 'done'; i++; steps[i].className = 'on'; } }, 1800);
   }
 
-  function start(url, fresh) {
+  function start(url, fresh, note) {
     if (!GAS) { msg.textContent = '진단 서버를 준비 중입니다.'; return; }
-    btn.disabled = true; msg.textContent = ''; rep.hidden = true; R = null; SP = null; cwvMode = 'self';
+    btn.disabled = true; msg.textContent = (note ? note + ' ' : '') + url + ' 진단 중입니다.'; rep.hidden = true; R = null; SP = null; cwvMode = 'self';
     progress(true);
     try { history.replaceState(null, '', PAGE + '?url=' + encodeURIComponent(url)); } catch (e) {}
     fetch(GAS + '?a=speed&url=' + encodeURIComponent(url) + (fresh ? '&fresh=1' : '')).then(function (r) { return r.json(); }).catch(function () { return { ok: false }; }).then(function (j) { SP = j; if (R) render(); });
     fetch(GAS + '?url=' + encodeURIComponent(url) + (fresh ? '&fresh=1' : '')).then(function (r) { return r.json(); }).then(function (r) {
       btn.disabled = false; progress(false);
-      if (!r || !r.ok) { msg.textContent = (r && r.msg) || '진단하지 못했어요. 주소를 확인해 주세요.'; return; }
+      if (!r || !r.ok) { box.ask((r && r.msg) || '진단하지 못했어요. 주소를 확인해 주세요.', r && r.suggest); return; }
       if (r.v !== 2) { msg.textContent = '진단 서버를 새 버전으로 바꾸는 중입니다. 잠시 뒤 다시 시도해 주세요.'; return; }
       R = r; render();
-      msg.textContent = r.url + ' 진단을 마쳤어요.';
+      inp.value = r.url; // 서버가 찾은 실제 주소
+      try { history.replaceState(null, '', PAGE + '?url=' + encodeURIComponent(r.url)); } catch (e) {}
+      msg.textContent = (r.moved ? r.moved + ' ' : note ? note + ' ' : '') + r.url + ' 진단을 마쳤어요.';
       rep.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
       if (W.gtag) W.gtag('event', 'diagnosis_done', { grade: r.grade });
     }).catch(function () { btn.disabled = false; progress(false); msg.textContent = '진단 서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.'; });
   }
 
+  var box = W.dlxUrlBox(inp, msg, function (u) { start(u); });
+  function submit() { var r = box.read(); if (r) start(r.url, false, r.note); }
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    var u = norm(inp.value);
-    if (!u) { msg.textContent = '홈페이지 주소를 확인해 주세요. 예) www.내가게.com'; inp.focus(); return; }
-    start(u);
+    submit();
   });
   [].forEach.call(D.querySelectorAll('[data-dgx-sample]'), function (b) {
-    b.addEventListener('click', function () { inp.value = b.getAttribute('data-dgx-sample'); start(norm(inp.value)); });
+    b.addEventListener('click', function () { inp.value = b.getAttribute('data-dgx-sample'); submit(); });
   });
   var q = new URLSearchParams(location.search).get('url');
-  if (q) { inp.value = q; var u0 = norm(q); if (u0) start(u0); }
+  if (q) { inp.value = q; submit(); }
 })();

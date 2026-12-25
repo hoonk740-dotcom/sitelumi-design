@@ -24,7 +24,7 @@
     <div>
       <form id="dgxStripForm" novalidate>
         <label for="dgxStripUrl" class="sr">진단할 홈페이지 주소</label>
-        <input id="dgxStripUrl" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="예) www.내가게.com" />
+        <input id="dgxStripUrl" type="text" inputmode="url" autocomplete="url" spellcheck="false" autocapitalize="none" placeholder="예) 내가게.com" />
         <button type="submit">무료 AI 진단</button>
       </form>
       <div class="msg" id="dgxStripMsg" role="status" aria-live="polite"></div>
@@ -36,9 +36,8 @@
   var f = document.getElementById('dgxStripForm'); if (!f) return;
   f.addEventListener('submit', function (e) {
     e.preventDefault();
-    var v = document.getElementById('dgxStripUrl').value.trim(), u = '';
-    if (v) { if (!/^https?:\/\//i.test(v)) v = 'https://' + v; try { var x = new URL(v); if (/\./.test(x.hostname)) u = x.href; } catch (err) {} }
-    if (!u) { document.getElementById('dgxStripMsg').textContent = '\ud648\ud398\uc774\uc9c0 \uc8fc\uc18c\ub97c \ud655\uc778\ud574 \uc8fc\uc138\uc694.'; document.getElementById('dgxStripUrl').focus(); return; }
+    var u = document.getElementById('dgxStripUrl').value.trim(); // 주소 정리와 안내는 진단 페이지(diag/url.js)가 한다
+    if (!u) { document.getElementById('dgxStripMsg').textContent = '\ud648\ud398\uc774\uc9c0 \uc8fc\uc18c\ub97c \uc801\uc5b4 \uc8fc\uc138\uc694.'; document.getElementById('dgxStripUrl').focus(); return; }
     if (window.gtag) gtag('event', 'diagnosis_start', { from: 'home' });
     location.href = '/p/diagnosis.html?url=' + encodeURIComponent(u);
   });

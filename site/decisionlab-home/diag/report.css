@@ -20,7 +20,7 @@
 .dgx-btn.is-line:hover{border-color:var(--ink)}
 .dgx-btn.is-sm{min-height:40px;padding:0 14px;font-size:.88em;border-radius:10px}
 .dgx-hint{font-size:.88em;color:var(--mute);margin:0}
-.dgx-hint button{border:0;background:none;color:var(--k);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
+.dgx-hint button,.dgx-msg button{border:0;background:none;color:var(--k);font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0}
 .dgx-msg{min-height:1.6em;margin:.6em 0 0;color:var(--sub);font-size:.95em}
 
 /* 진행 표시 */

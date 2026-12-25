@@ -20,7 +20,6 @@
     return e;
   }
   function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.appendChild(arguments[i]); return p; }
-  function norm(u) { u = (u || '').trim(); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'https://' + u; try { var x = new URL(u); return /\./.test(x.hostname) ? x.href : ''; } catch (e) { return ''; } }
   function link(url, txt) { return /^https?:\/\//i.test(url) ? el('a', null, txt, { href: url, target: '_blank', rel: 'nofollow noopener noreferrer' }) : D.createTextNode(txt); }
   function bars(list, max, usName) {
     var ul = el('ul', 'aiv-bars');
@@ -144,14 +143,16 @@
     rep.hidden = false;
   }
 
-  function start() {
-    var url = norm(F.url.value), kind = F.kind.value.trim(), area = F.area.value.trim(), name = F.name.value.trim();
+  var box = window.dlxUrlBox(F.url, msg, start);
+  function start(known) {
+    var kind = F.kind.value.trim(), area = F.area.value.trim(), name = F.name.value.trim();
     msg.textContent = '';
-    if (!url) { msg.textContent = '홈페이지 주소를 확인해 주세요.'; F.url.focus(); return; }
+    var u = known ? { url: known, note: '' } : box.read(); if (!u) return;
+    var url = u.url;
     if (!kind) { msg.textContent = '업종을 적어 주세요. 예) 홈페이지 제작, 치과, 카페'; F.kind.focus(); return; }
     var qs = '?url=' + encodeURIComponent(url) + '&kind=' + encodeURIComponent(kind) + (area ? '&area=' + encodeURIComponent(area) : '') + (name ? '&name=' + encodeURIComponent(name) : '');
     try { history.replaceState(null, '', PAGE + qs); } catch (e) {}
-    btn.disabled = true; run.hidden = false; rep.hidden = true;
+    msg.textContent = u.note; btn.disabled = true; run.hidden = false; rep.hidden = true;
     fetch(GAS + qs + '&a=ai' + (F.q.value.trim() ? '&q=' + encodeURIComponent(F.q.value.trim()) : ''))
       .then(function (r) { return r.json(); })
       .then(render)
