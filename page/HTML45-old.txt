@@ -1,0 +1,108 @@
+<!-- 새해·설 첫 화면 (날짜에 맞춰 자동으로 켜지고 꺼집니다)
+     새해: 매년 12월 26일 ~ 1월 30일 / 설: 설날 7일 전 ~ 설날 이틀 뒤 (한국 시간). 그 밖의 날에는 원래 첫 화면이 나옵니다.
+     연도, 띠 동물, 배경, 문구는 해마다 바뀝니다. 문구는 아래 NY(새해)와 SEOL(설)에서 고치세요. {y}=연도 {c}=붉은 양 같은 띠 이름
+     미리보기: 주소 뒤에 ?greet=2028-01-27 처럼 날짜를 붙이면 그날의 화면이 보입니다.
+     아주 끄려면: 레이아웃 > 이 가젯의 연필 > '이 위젯 표시' 끄기 -->
+<style>
+.so-greet[hidden]{display:none}
+.so-greet{--x:0;--y:0;position:relative;display:flex;align-items:center;min-height:min(82vh,760px);background:#1A2B40;color:#fff;overflow:hidden;isolation:isolate}
+.so-greet img{display:block;max-width:none}
+.so-greet__bg{position:absolute;inset:-2.5%;z-index:-3;transform:translate(calc(var(--x)*-12px),calc(var(--y)*-7px))}
+.so-greet__bg img{width:100%;height:100%;object-fit:cover;object-position:100% 100%}
+.so-greet__body{width:100%;max-width:1200px;margin:0 auto;padding:64px 24px 150px;pointer-events:none}
+.so-greet__body>*{max-width:min(560px,48vw)}
+.so-greet__title{margin:0;font-family:var(--so-serif);font-size:clamp(34px,4.6vw,62px);font-weight:600;line-height:1.25;letter-spacing:-.025em;white-space:pre-line}
+.so-greet__lead{margin:20px 0 0;min-height:3.3em;font-size:clamp(17px,1.5vw,20px);line-height:1.65}
+.so-greet .so-btns{pointer-events:auto}
+.so-greet__near{position:absolute;right:-3%;bottom:-3%;z-index:-1;width:max(62%,560px);transform:translate(calc(var(--x)*16px),calc(var(--y)*6px))}
+.so-greet__ledge{width:100%;height:auto}
+.so-greet__zodiac{position:absolute;right:15%;bottom:38%;width:clamp(210px,24vw,340px);aspect-ratio:520/560;overflow:hidden;filter:drop-shadow(0 10px 10px rgba(10,20,32,.35))}
+.so-greet__zodiac img{position:absolute;left:-100%;top:0;width:300%;height:100%}
+.so-greet[data-look=l] .so-greet__zodiac img{left:0}
+.so-greet[data-look=r] .so-greet__zodiac img{left:-200%}
+.so-greet__pouch{position:absolute;right:56%;bottom:max(46%,54px);width:clamp(92px,9.5vw,132px);padding:0;border:0;background:none;color:var(--so-rock);font:600 15px/1.4 var(--so-sans);cursor:pointer}
+.so-greet__pouch img{width:100%;height:auto;transform-origin:50% 22%;transform:rotate(calc(var(--x)*-9deg));filter:drop-shadow(0 8px 8px rgba(10,20,32,.3))}
+.so-greet__pouch span{position:absolute;left:50%;top:100%;margin-top:2px;padding:1px 10px;border-radius:6px;background:#F3EBDA;transform:translateX(-50%);white-space:nowrap}
+.so-greet__fly{position:absolute;z-index:-2}
+.so-greet__fly img{width:100%;height:auto}
+.so-greet__magpie{left:52%;top:13%;width:clamp(84px,10vw,150px);transform:translate(calc(var(--x)*110px),calc(var(--y)*60px)) rotate(calc(var(--y)*-10deg))}
+.so-greet[data-side=r] .so-greet__magpie img{transform:scaleX(-1)}
+.so-greet__kite{right:7%;top:9%;width:clamp(84px,10vw,150px);transform:translate(calc(var(--x)*46px),calc(var(--y)*30px)) rotate(calc(var(--x)*20deg))}
+.so-greet__plum{right:-3%;top:-3%;width:clamp(210px,29vw,430px);transform-origin:100% 40%;transform:translate(calc(var(--x)*26px),calc(var(--y)*16px)) rotate(calc(var(--y)*3deg))}
+.so-greet__bit{position:absolute;left:50%;top:25%;width:11px;height:15px;pointer-events:none;opacity:0}
+/* 원래 첫 화면: 이름(h1)은 검색과 화면 낭독기를 위해 남기고 사진과 버튼만 숨깁니다 */
+.so-greet-on .so-hero{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
+.so-greet-on .so-hero picture,.so-greet-on .so-hero__lead,.so-greet-on .so-hero .so-btns{display:none}
+@media(max-width:760px){
+.so-greet{align-items:flex-start;min-height:min(88svh,740px)}
+.so-greet__body{padding:44px 20px 330px}.so-greet__body>*{max-width:none}
+.so-greet__near{right:-14%;width:128%}
+.so-greet__zodiac{right:21%;bottom:42%}.so-greet__pouch{right:65%;bottom:max(62%,54px)}
+.so-greet__bg{top:36%;-webkit-mask-image:linear-gradient(transparent,#000 16%);mask-image:linear-gradient(transparent,#000 16%)}
+.so-greet__magpie{left:27%;top:47%}
+.so-greet__kite{display:none}
+.so-greet__plum{right:-14%;top:37%}
+}
+@media(prefers-reduced-motion:no-preference){
+.so-greet__bg,.so-greet__near,.so-greet__fly,.so-greet__pouch img{transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.so-greet__pouch:hover img{transform:rotate(calc(var(--x)*-9deg)) scale(1.06)}
+.so-greet.is-pop .so-greet__pouch img{animation:so-shake .6s}
+.so-greet.is-pop .so-greet__bit{animation:so-bit 1.1s cubic-bezier(.15,.7,.4,1) both}
+}
+@keyframes so-shake{20%{transform:rotate(-14deg)}45%{transform:rotate(11deg)}70%{transform:rotate(-6deg)}100%{transform:none}}
+@keyframes so-bit{0%{opacity:1;transform:none}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+</style>
+<section aria-label="새해 인사" class="so-greet" hidden="hidden" id="so-greet"></section>
+<script>
+(function(){
+var NY=[
+['{y}년 새해\n복 많이 받으세요','{c}의 해, 따뜻한 물에 몸을 담그고 천천히 시작하세요.'],
+['{y}년에도\n늘 건강하세요','{c}의 해에는 쉬어 가는 날도 넉넉하시길 바랍니다. 새해 복 많이 받으세요.'],
+['{y}년에는 웃을 일이\n많아지길 바랍니다','묵은 피로는 씻어 내고 {c}의 해를 가볍게 맞으세요. 새해 복 많이 받으세요.'],
+['새해 복도 온기도\n가득 받으세요','{y}년은 {c}의 해입니다. 몸도 마음도 따뜻한 한 해 보내세요.'],
+['{y}년 한 해\n평안하시길 바랍니다','{c}의 해, 바라시는 일이 하나씩 이루어지길 바랍니다. 새해 복 많이 받으세요.'],
+['{y}년의 첫 목욕,\n새해 복 많이 받으세요','{c}의 해를 맞는 마음을 따뜻한 해수로 채워 보세요.'],
+['고마운 마음으로\n{y}년을 맞습니다','찾아 주신 덕분에 한 해가 따뜻했습니다. {c}의 해에도 새해 복 많이 받으세요.']];
+var SEOL=[
+['{y}년 설날,\n새해 복 많이 받으세요','{c}의 해 설입니다. 가족과 함께 따뜻하고 넉넉한 명절 보내세요.'],
+['오가는 길 모두\n편안한 설 보내세요','먼 길에 쌓인 피로는 따뜻한 해수에 풀어 주세요. {c}의 해, 새해 복 많이 받으세요.'],
+['온 가족이 모이는 설,\n웃음도 가득하세요','{c}의 해를 맞아 온 가족이 건강하시길 바랍니다. 새해 복 많이 받으세요.'],
+['까치가 반가운 소식을\n전하는 설입니다','{y}년 {c}의 해, 좋은 소식이 먼저 찾아오길 바랍니다. 새해 복 많이 받으세요.'],
+['떡국 한 그릇에\n복도 한가득','{c}의 해 설날, 든든하게 드시고 새해 복 많이 받으세요.'],
+['부모님 손 잡고\n따뜻한 설 보내세요','{c}의 해에는 함께하는 시간이 더 많아지길 바랍니다. 새해 복 많이 받으세요.'],
+['설 연휴에는\n푹 쉬어 가세요','{c}의 해, 분주했던 마음을 내려놓고 새해 복 많이 받으세요.']];
+var WISH=['웃을 일이 자꾸 생기는 한 해 되세요.','아픈 데 없이 건강한 한 해 되세요.','뜻밖의 반가운 소식이 찾아올 거예요.','하는 일마다 술술 풀리길 바랍니다.','좋은 사람들과 맛있는 걸 많이 드세요.','푹 자고 개운하게 일어나는 날이 많아지길 바랍니다.','지갑도 마음도 넉넉한 한 해 되세요.','미뤄 둔 여행을 떠나는 한 해 되세요.'];
+/* 설날(한국천문연구원 음력 기준) 월일. 2050년 이후에는 이 표를 이어서 적어야 설 화면이 나옵니다 */
+var D={2027:207,2028:127,2029:213,2030:203,2031:123,2032:211,2033:131,2034:219,2035:208,2036:128,2037:215,2038:204,2039:124,2040:212,2041:201,2042:122,2043:210,2044:130,2045:217,2046:206,2047:126,2048:214,2049:202,2050:123};
+var Z=[['rat','쥐'],['ox','소'],['tiger','호랑이'],['rabbit','토끼'],['dragon','용'],['snake','뱀'],['horse','말'],['sheep','양'],['monkey','원숭이'],['rooster','닭'],['dog','개'],['pig','돼지']],HUE=['푸른','붉은','노란','흰','검은'],DAY=864e5;
+/*PICK*/
+function pick(t){ /* t: 한국 날짜를 UTC 자정으로 나타낸 값 → {seol,y} 또는 null */
+var d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth()+1,n=d.getUTCDate(),k=D[y];
+if(k){var s=Date.UTC(y,Math.floor(k/100)-1,k%100),e=Math.max(s+2*DAY,k<200?Date.UTC(y,0,30):0);if(t>=s-7*DAY&&t<=e)return{seol:1,y:y}}
+if(m===12&&n>=26)return{seol:0,y:y+1};
+if(m===1&&n<=30)return{seol:0,y:y};
+return null}
+/*END*/
+var q=/[?&]greet=(\d{4})-(\d\d)-(\d\d)/.exec(location.search),now=Date.now()+9*36e5,p=pick(q?Date.UTC(+q[1],q[2]-1,+q[3]):now-now%DAY);
+if(!p)return;
+var el=document.getElementById('so-greet'),B='https://cdn.jsdelivr.net/gh/hoonk740-dotcom/sitelumi-design@1033e4cf8d511d21103711fce6727068ef7e31ee/newyear/',i=((p.y-2027)%7+7)%7,z=Z[(p.y-4)%12],c=HUE[Math.floor((p.y-4)%10/2)]+' '+z[1],bg=(p.seol?['seol-hanok','seol-hills']:['ny-sea','ny-spring'])[(p.y+1)%2];
+var tx=(p.seol?SEOL:NY)[i].map(function(s){return s.replace('{y}',p.y).replace('{c}',c)});
+var fly=function(k,w,h){return '<div class="so-greet__fly so-greet__'+k+'"><img alt="" height="'+h+'" src="'+B+'p-'+k+'.webp" width="'+w+'"/></div>'},bits='';
+for(var b=0;b<14;b++){var a=b/14*6.283;bits+='<i class="so-greet__bit" style="background:'+['#E4B65A','#E2492F','#F3EBDA','#5E9C98'][b%4]+';--dx:'+Math.round(Math.cos(a)*(70+b%3*35))+'px;--dy:'+Math.round(Math.sin(a)*90-70)+'px;--r:'+(b*57)+'deg"></i>'}
+el.innerHTML='<picture class="so-greet__bg"><source media="(max-width:760px)" srcset="'+B+'b-'+bg+'-m.webp"/><img alt="" fetchpriority="high" height="1080" src="'+B+'b-'+bg+'.webp" width="1920"/></picture>'
++(p.seol?fly('plum',700,560):fly('kite',420,500))+fly('magpie',420,400)
++'<div class="so-greet__body"><h2 class="so-greet__title"></h2><p aria-live="polite" class="so-greet__lead"></p><div class="so-btns"><a class="so-btn so-btn--main" href="#so-info">요금과 시간 보기</a><a class="so-btn so-btn--ghost" href="#so-way">오시는 길</a></div></div>'
++'<div class="so-greet__near"><img alt="" class="so-greet__ledge" height="215" src="'+B+'p-ledge.webp" width="1400"/><div aria-label="한복을 입고 앉은 '+c+' 종이 인형" class="so-greet__zodiac" role="img"><img alt="" src="'+B+'z-'+z[0]+'.webp"/></div><button class="so-greet__pouch" type="button"><img alt="" height="500" src="'+B+'p-pouch.webp" width="420"/>'+bits+'<span>복주머니 열기</span></button></div>';
+var lead=el.querySelector('.so-greet__lead'),w=-1;el.querySelector('h2').textContent=tx[0];lead.textContent=tx[1];
+el.hidden=false;document.documentElement.classList.add('so-greet-on');
+el.querySelector('button').onclick=function(){var n;do n=Math.floor(Math.random()*WISH.length);while(n===w);w=n;lead.textContent=WISH[n];el.classList.remove('is-pop');void el.offsetWidth;el.classList.add('is-pop')};
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+/* 커서(손가락) 쪽을 바라보고, 층마다 다른 거리로 움직인다. 커서가 없으면 스스로 두리번거린다 */
+var last=0,step=0,zo=el.querySelector('.so-greet__zodiac');
+el.addEventListener('pointermove',function(e){last=Date.now();var r=el.getBoundingClientRect(),o=zo.getBoundingClientRect(),dx=e.clientX-(o.left+o.width/2);
+el.style.setProperty('--x',((e.clientX-r.left)/r.width*2-1).toFixed(3));el.style.setProperty('--y',((e.clientY-r.top)/r.height*2-1).toFixed(3));
+el.dataset.look=Math.abs(dx)<o.width*.3?'c':dx<0?'l':'r';
+if(Math.abs(e.movementX)>1)el.dataset.side=e.movementX>0?'r':'l'});
+setInterval(function(){if(Date.now()-last<4000)return;var s=['c','l','c','r'][step++%4];el.dataset.look=s;var x={c:0,l:-.6,r:.6}[s];el.style.setProperty('--x',x);el.style.setProperty('--y',0);if(x)el.dataset.side=s},2600);
+})();
+</script>
