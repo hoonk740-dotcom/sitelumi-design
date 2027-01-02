@@ -537,7 +537,28 @@
           return h('div', { class: 'mp-row' }, [h('span', { class: 'v' }, [h('span', { class: 'k', text: it.label + '  ' }), document.createTextNode(it.value)])]);
         }))];
       },
-      form: function () { return []; }                         // Phase 4에서 연결
+      /* 손님이 적은 내용을 명함 주인 휴대폰으로 보낼 문자로 만든다. 개인정보를 서버에 쌓지 않으려고 저장하지 않음 */
+      form: function (b) {
+        var to = (card.contact.filter(function (c) { return c.show && c.key === 'mobile'; })[0] ||
+          card.actions.filter(function (a) { return a.show && a.type === 'sms'; })[0] || {}).value;
+        var vis = b.items.filter(function (it) { return it.show && it.label; });
+        if (!to || !vis.length) return [];
+        var fields = vis.map(function (it) {
+          var long = it.kind === 'textarea';
+          return h(long ? 'textarea' : 'input', { type: long ? null : it.kind, rows: long ? '4' : null, maxlength: '500', autocomplete: it.kind === 'tel' ? 'tel' : 'off' });
+        });
+        return [h('form', { class: 'mp-card mp-form', onsubmit: function (e) {
+          e.preventDefault();
+          var lines = vis.map(function (it, i) { var v = fields[i].value.trim(); return v ? it.label + ': ' + v : ''; }).filter(Boolean);
+          if (!lines.length) { toast('내용을 적어 주세요'); fields[0].focus(); return; }
+          var text = ['[' + (b.title || '상담 신청') + ']'].concat(lines).join('\n'), ua = navigator.userAgent;
+          if (/Android|iPhone|iPad|iPod/i.test(ua)) root.location.href = 'sms:' + MP.phone(to) + (/Android/i.test(ua) ? '?' : '&') + 'body=' + encodeURIComponent(text);
+          else copy(text, '내용을 복사했어요. 보낼 번호: ' + to);
+        } }, vis.map(function (it, i) { return h('label', null, [h('span', { text: it.label }), fields[i]]); }).concat([
+          h('button', { class: 'mp-btn', type: 'submit' }, [icon('sms'), h('b', { text: '문자로 보내기' })]),
+          h('p', { text: '누르면 문자 앱이 열려요. 거기서 보내기를 눌러야 전달돼요.' })
+        ]))];
+      }
     };
 
     function blockEl(b, i) {
@@ -727,7 +748,7 @@
 
     /* ── 바로가기 칩 ── */
     function chips(visBlocks) {
-      var seller = !opts.preview && MP.sellerInstall && MP.sellerInstall();
+      var seller = !opts.preview && MP.sellerInstall && MP.sellerInstall() && isOwner();   /* 손님에게는 안 보이게: 주인으로 로그인한 기기에서만 */
       var counsel = false;   /* 상담 질문지를 쓰는 명함 + 이 기기에서 주인으로 로그인한 적 있을 때만 [상담 결과] 탭 */
       /* 상담사 메뉴는 첫 화면 패널(질문지 보내기·받은 결과)로 옮김 → 칩은 쓰지 않음 */
       if (visBlocks.length < 4 && !seller && !counsel) return null;
@@ -759,8 +780,8 @@
     }
 
     /* ── 상담사 전용 패널 (상담 질문지를 쓰는 명함 + 이 기기에서 주인으로 로그인했을 때만) ── */
-    function isCounselor() {
-      if (opts.preview || !MP.SURVEY) return false;
+    function isCounselor() { return !opts.preview && !!MP.SURVEY && isOwner(); }
+    function isOwner() {
       try { return localStorage.getItem('mp:owner') === '1' && !!localStorage.getItem('mp:auth'); } catch (e) { return false; }
     }
     function svForms() {

@@ -548,7 +548,7 @@
       var grid = h('div', { class: 'mpe-types' });
       Object.keys(BLOCK_INFO).forEach(function (t) {
         grid.appendChild(h('button', { type: 'button', onclick: function () {
-          S.draft.blocks.push({ id: rid('b'), type: t, title: BLOCK_INFO[t][0], show: true, items: [newItem(t)], ratio: 'auto', pinned: false });
+          S.draft.blocks.push({ id: rid('b'), type: t, title: BLOCK_INFO[t][0], show: true, items: t === 'form' ? [{ label: '이름', kind: 'text', show: true }, { label: '문의 내용', kind: 'textarea', show: true }] : [newItem(t)], ratio: 'auto', pinned: false });
           changed(true);
           blockSheet(S.draft.blocks.length - 1);
         } }, [h('b', { text: BLOCK_INFO[t][0] }), h('small', { text: BLOCK_INFO[t][1] })]));
@@ -572,7 +572,7 @@
         (FIELDS[bl.type] || []).forEach(function (f) { var el = itemField(it, f); if (el) row.appendChild(el); });
         row.appendChild(sw('보이기', it, 'show', { small: true }));
       }, { add: function () { return newItem(bl.type); }, addText: '항목 추가', max: 60 }));
-      if (bl.type === 'form') b.appendChild(h('p', { class: 'mpe-note', text: '손님이 남긴 문의는 관리 화면에서 볼 수 있어요 (준비 중).' }));
+      if (bl.type === 'form') b.appendChild(h('p', { class: 'mpe-note', text: '손님이 적은 내용은 내 휴대폰 문자로 와요. 연락처에 휴대폰 번호가 보이게 켜져 있어야 명함에 나와요.' }));
     }, { back: blocksSheet });
 
     function bulkPhotos() {
